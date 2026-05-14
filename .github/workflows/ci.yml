@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  # Kept for completeness; the org-scoped ONDE_PACKAGES_PAT bypasses this
+  # workflow-token permission for cross-repo package reads.
+  packages: read
+
+jobs:
+  build:
+    name: build & test (JDK 21)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          # No server-id here: we ship a repo-committed settings.xml with one
+          # <server> per <repository><id> used in pom.xml so Maven can match
+          # credentials to every GitHub Packages endpoint (avoids the 401
+          # caused by server-id / repository-id mismatch).
+
+      - name: Build & test
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          # Cross-repo dep resolution (onde-protocol) needs read access to
+          # other aryamind-tech/* packages, which the auto-provisioned
+          # secrets.GITHUB_TOKEN does NOT grant. Use the org-scoped PAT.
+          GITHUB_TOKEN_READ: ${{ secrets.ONDE_PACKAGES_PAT }}
+          GITHUB_TOKEN: ${{ secrets.ONDE_PACKAGES_PAT }}
+        run: mvn -B -ntp -s settings.xml spotless:check checkstyle:check clean verify
+
+      # Tripwire: onde-verify must stay dependency-minimal so it can be
+      # compiled to native/WASM. Fail the build if a server-side library
+      # ever leaks into its transitive tree.
+      - name: Audit dependency tree
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN_READ: ${{ secrets.ONDE_PACKAGES_PAT }}
+          GITHUB_TOKEN: ${{ secrets.ONDE_PACKAGES_PAT }}
+        run: |
+          mvn -B -ntp -s settings.xml dependency:tree -DoutputFile=verify-deps.txt
+          cat verify-deps.txt
+          if grep -E -i "rocksdb|grpc|etcd|spring|netty|chronicle|mapdb|jetcd" verify-deps.txt; then
+            echo "::error::onde-verify pulled in a forbidden server-side dependency"
+            exit 1
+          fi
