@@ -206,6 +206,13 @@
         </dependency>
 
         <dependency>
+            <!-- v0.2.1 — Micrometer instrumentation for TSA + verify metrics. -->
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-core</artifactId>
+            <version>1.13.0</version>
+        </dependency>
+
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>${junit.version}</version>

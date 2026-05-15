@@ -6,6 +6,9 @@ package io.carvetrace.verify.tsa;
 
 import com.google.protobuf.ByteString;
 import io.carvetrace.protocol.report.proto.TsaAnchor;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Metrics;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -41,13 +45,30 @@ public final class TsaAnchorService {
     private final TsaClient client;
     private final Supplier<byte[]> chainHeadSupplier;
     private final Path anchorsDir;
+    // v0.2.1 — Micrometer: tracks epoch-millis of the latest successful anchor; the gauge
+    // computes age-seconds at scrape time. -1 sentinel = "no anchor yet."
+    private final AtomicLong lastAnchorEpochMillis = new AtomicLong(-1L);
 
     public TsaAnchorService(TsaClient client, Supplier<byte[]> chainHeadSupplier, Path anchorsDir)
             throws IOException {
+        this(client, chainHeadSupplier, anchorsDir, Metrics.globalRegistry);
+    }
+
+    /** v0.2.1 overload accepting an explicit MeterRegistry. */
+    public TsaAnchorService(TsaClient client, Supplier<byte[]> chainHeadSupplier, Path anchorsDir,
+                            MeterRegistry meterRegistry) throws IOException {
         this.client = Objects.requireNonNull(client, "client");
         this.chainHeadSupplier = Objects.requireNonNull(chainHeadSupplier, "chainHeadSupplier");
         this.anchorsDir = Objects.requireNonNull(anchorsDir, "anchorsDir");
         Files.createDirectories(anchorsDir);
+        Objects.requireNonNull(meterRegistry, "meterRegistry");
+        Gauge.builder("carvetrace_tsa_anchor_age_seconds", lastAnchorEpochMillis, last -> {
+                    long v = last.get();
+                    return v < 0 ? Double.POSITIVE_INFINITY
+                            : (System.currentTimeMillis() - v) / 1000.0;
+                })
+                .description("Seconds since the most recent successful TSA anchor")
+                .register(meterRegistry);
     }
 
     /**
@@ -82,6 +103,7 @@ public final class TsaAnchorService {
                         .build();
         Path target = anchorsDir.resolve("anchor-" + anchorHlc + ".tsaa");
         Files.write(target, anchor.toByteArray());
+        lastAnchorEpochMillis.set(anchorHlc);
         return anchor;
     }
 
