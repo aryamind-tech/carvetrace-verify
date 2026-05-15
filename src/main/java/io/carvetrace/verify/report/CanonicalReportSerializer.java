@@ -18,8 +18,8 @@ import java.util.Objects;
  * <p>Uses {@link CodedOutputStream#useDeterministicSerialization()} so map fields are emitted in
  * sorted-key order ; the rest of the proto3 wire format is already deterministic by tag-number
  * order. Two callers that build equivalent {@link CanonicalReport} messages must produce
- * byte-identical encodings ; this is the property the verifier relies on to recompute
- * {@code canonical_hash} and compare with the value in the {@link
+ * byte-identical encodings ; this is the property the verifier relies on to recompute {@code
+ * canonical_hash} and compare with the value in the {@link
  * io.carvetrace.protocol.report.proto.Attestation}.
  */
 public final class CanonicalReportSerializer {
@@ -43,7 +43,9 @@ public final class CanonicalReportSerializer {
         return baos.toByteArray();
     }
 
-    /** Convenience : serialize then SHA-256 — the value that will land in {@code canonical_hash}. */
+    /**
+     * Convenience : serialize then SHA-256 — the value that will land in {@code canonical_hash}.
+     */
     public static byte[] canonicalHash(CanonicalReport report) {
         byte[] bytes = serialize(report);
         try {

@@ -24,7 +24,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.cbor.CBORFactory;
 import com.google.protobuf.ByteString;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import io.carvetrace.verify.spec.ProofSubject;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,20 +34,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Frame-level round-trip tests for {@link OwpFileWriter}. The tests do not exercise the full
+ * Frame-level round-trip tests for {@link CtpFileWriter}. The tests do not exercise the full
  * proof-generation pipeline (that lives in onde-store/store-server); they verify only that the
- * {@code [OWP1] [cbor header] [protobuf payload]} layout matches OWP_SPECIFICATION §3 byte-for-byte
+ * {@code [OWP1] [cbor header] [protobuf payload]} layout matches CTP_SPECIFICATION §3 byte-for-byte
  * and that the header decodes to the expected key set.
  */
-class OwpFileWriterTest {
+class CtpFileWriterTest {
 
     @Test
     void encodesMagicHeaderAndPayloadInThatOrder() throws Exception {
-        OndeWitnessProof proof = sampleProof();
-        byte[] encoded = OwpFileWriter.encode(proof);
+        CtpWitnessProof proof = sampleProof();
+        byte[] encoded = CtpFileWriter.encode(proof);
 
         // Magic is the first four bytes.
-        assertArrayEquals(OwpFileWriter.MAGIC, Arrays.copyOfRange(encoded, 0, 4));
+        assertArrayEquals(CtpFileWriter.MAGIC, Arrays.copyOfRange(encoded, 0, 4));
 
         // The payload at the tail equals proof.toByteArray() exactly.
         byte[] payload = proof.toByteArray();
@@ -60,23 +60,23 @@ class OwpFileWriterTest {
     void headerCarriesAllRequiredKeys() throws Exception {
         byte[] payload = sampleProof().toByteArray();
         byte[] expectedHash = sha256(payload);
-        byte[] header = OwpFileWriter.encodeHeader(payload.length, expectedHash);
+        byte[] header = CtpFileWriter.encodeHeader(payload.length, expectedHash);
 
         ObjectMapper mapper = new ObjectMapper(new CBORFactory());
         JsonNode parsed = mapper.readTree(header);
 
-        assertEquals(OwpFileWriter.HEADER_SCHEMA_VERSION, parsed.get("v").asInt());
+        assertEquals(CtpFileWriter.HEADER_SCHEMA_VERSION, parsed.get("v").asInt());
         assertEquals(payload.length, parsed.get("len").asLong());
-        assertEquals(OwpFileWriter.HASH_ALGORITHM, parsed.get("alg").asText());
+        assertEquals(CtpFileWriter.HASH_ALGORITHM, parsed.get("alg").asText());
         assertArrayEquals(expectedHash, parsed.get("h").binaryValue());
-        assertEquals(OwpFileWriter.CONTENT_TYPE, parsed.get("ct").asText());
-        assertEquals(OwpFileWriter.ENCODING_IDENTITY, parsed.get("enc").asText());
+        assertEquals(CtpFileWriter.CONTENT_TYPE, parsed.get("ct").asText());
+        assertEquals(CtpFileWriter.ENCODING_IDENTITY, parsed.get("enc").asText());
     }
 
     @Test
     void payloadHashInHeaderMatchesActualPayload() throws Exception {
-        OndeWitnessProof proof = sampleProof();
-        byte[] encoded = OwpFileWriter.encode(proof);
+        CtpWitnessProof proof = sampleProof();
+        byte[] encoded = CtpFileWriter.encode(proof);
         byte[] payload = proof.toByteArray();
 
         // Skip magic, decode header, slice tail = payload, recompute SHA-256.
@@ -90,17 +90,17 @@ class OwpFileWriterTest {
 
     @Test
     void writeAndReadRoundTrip(@TempDir Path tempDir) throws Exception {
-        OndeWitnessProof proof = sampleProof();
+        CtpWitnessProof proof = sampleProof();
         Path file = tempDir.resolve("sample.ctp");
-        OwpFileWriter.write(proof, file);
+        CtpFileWriter.write(proof, file);
 
         assertTrue(Files.exists(file));
         byte[] onDisk = Files.readAllBytes(file);
-        assertArrayEquals(OwpFileWriter.encode(proof), onDisk);
+        assertArrayEquals(CtpFileWriter.encode(proof), onDisk);
     }
 
     /**
-     * F-3: OWP §3.2 mandates producers emit canonical (definite-length) CBOR. Verifiers must accept
+     * F-3: CTP §3.2 mandates producers emit canonical (definite-length) CBOR. Verifiers must accept
      * either form, but encoding must be definite-length. Definite-length CBOR map for {@code n}
      * fields where {@code n < 24} is encoded as the single byte {@code 0xA0 | n}. Indefinite-length
      * is {@code 0xBF} followed by key/value pairs and a {@code 0xFF} break byte. Header has 6
@@ -108,11 +108,11 @@ class OwpFileWriterTest {
      */
     @Test
     void headerIsCanonicalDefiniteLengthCbor() throws Exception {
-        byte[] header = OwpFileWriter.encodeHeader(42, sha256("payload".getBytes()));
+        byte[] header = CtpFileWriter.encodeHeader(42, sha256("payload".getBytes()));
         assertEquals(
                 (byte) 0xA6,
                 header[0],
-                "OWP §3.2 — CBOR header MUST be a definite-length map; indefinite-length 0xBF"
+                "CTP §3.2 — CBOR header MUST be a definite-length map; indefinite-length 0xBF"
                         + " is not canonical. First byte must be 0xA6 (definite-length 6-field map).");
         // Also assert NO 0xFF break byte appears at the end (which would indicate indefinite).
         assertTrue(
@@ -123,18 +123,18 @@ class OwpFileWriterTest {
     @Test
     void encodeHeaderRejectsBadHashLength() {
         assertThrows(
-                IllegalArgumentException.class, () -> OwpFileWriter.encodeHeader(10, new byte[16]));
+                IllegalArgumentException.class, () -> CtpFileWriter.encodeHeader(10, new byte[16]));
     }
 
     @Test
     void encodeHeaderRejectsNegativePayloadLength() {
         assertThrows(
-                IllegalArgumentException.class, () -> OwpFileWriter.encodeHeader(-1, new byte[32]));
+                IllegalArgumentException.class, () -> CtpFileWriter.encodeHeader(-1, new byte[32]));
     }
 
     @Test
     void sha256Helper() {
-        byte[] hash = OwpFileWriter.sha256("hello".getBytes());
+        byte[] hash = CtpFileWriter.sha256("hello".getBytes());
         // SHA-256("hello") well-known constant.
         byte[] expected = {
             (byte) 0x2c, (byte) 0xf2, (byte) 0x4d, (byte) 0xba, (byte) 0x5f, (byte) 0xb0,
@@ -147,8 +147,8 @@ class OwpFileWriterTest {
         assertArrayEquals(expected, hash);
     }
 
-    private static OndeWitnessProof sampleProof() {
-        return OndeWitnessProof.newBuilder()
+    private static CtpWitnessProof sampleProof() {
+        return CtpWitnessProof.newBuilder()
                 .setVersion((1 << 16))
                 .setGeneratedAtHlc(1L)
                 .setSubject(

@@ -13,11 +13,11 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * Offline verifier for an {@link Attestation} embedded in a rendered report.
- * CARVETRACE.V01.SHIP Phase 2.2.
+ * Offline verifier for an {@link Attestation} embedded in a rendered report. CARVETRACE.V01.SHIP
+ * Phase 2.2.
  *
- * <p>Returns a structured {@link Result} so callers can render rich verdicts
- * (signature ok, canonical hash mismatch, fingerprint mismatch).
+ * <p>Returns a structured {@link Result} so callers can render rich verdicts (signature ok,
+ * canonical hash mismatch, fingerprint mismatch).
  */
 public final class AttestationVerifier {
 
@@ -49,15 +49,22 @@ public final class AttestationVerifier {
         Objects.requireNonNull(verifyingKey, "verifyingKey");
 
         if (!CanonicalReportBuilder.SCHEMA_VERSION.equals(report.getSchemaVersion())) {
-            return new Result(false, Reason.SCHEMA_VERSION_UNKNOWN,
-                    "report schema_version is '" + report.getSchemaVersion()
-                            + "' ; this verifier knows '" + CanonicalReportBuilder.SCHEMA_VERSION + "'");
+            return new Result(
+                    false,
+                    Reason.SCHEMA_VERSION_UNKNOWN,
+                    "report schema_version is '"
+                            + report.getSchemaVersion()
+                            + "' ; this verifier knows '"
+                            + CanonicalReportBuilder.SCHEMA_VERSION
+                            + "'");
         }
 
         byte[] computedFp = AttestationSigner.fingerprintOf(verifyingKey);
         byte[] declaredFp = attestation.getProducerKeyFingerprint().toByteArray();
         if (!Arrays.equals(computedFp, declaredFp)) {
-            return new Result(false, Reason.FINGERPRINT_MISMATCH,
+            return new Result(
+                    false,
+                    Reason.FINGERPRINT_MISMATCH,
                     "supplied public key fingerprint does not match the attestation's"
                             + " producer_key_fingerprint");
         }
@@ -65,7 +72,9 @@ public final class AttestationVerifier {
         byte[] recomputedHash = CanonicalReportSerializer.canonicalHash(report);
         byte[] declaredHash = attestation.getCanonicalHash().toByteArray();
         if (!Arrays.equals(recomputedHash, declaredHash)) {
-            return new Result(false, Reason.CANONICAL_HASH_MISMATCH,
+            return new Result(
+                    false,
+                    Reason.CANONICAL_HASH_MISMATCH,
                     "recomputed SHA-256 of the canonical report does not match the value the"
                             + " attestation says it signed — the report has been tampered with"
                             + " after signing");
@@ -78,11 +87,15 @@ public final class AttestationVerifier {
             s.update(signedPayload);
             boolean ok = s.verify(attestation.getSignature().toByteArray());
             if (!ok) {
-                return new Result(false, Reason.SIGNATURE_INVALID,
+                return new Result(
+                        false,
+                        Reason.SIGNATURE_INVALID,
                         "ECDSA P-256 signature does not verify under the supplied public key");
             }
         } catch (GeneralSecurityException e) {
-            return new Result(false, Reason.SIGNATURE_FAILURE,
+            return new Result(
+                    false,
+                    Reason.SIGNATURE_FAILURE,
                     "ECDSA verification raised: " + e.getMessage());
         }
 

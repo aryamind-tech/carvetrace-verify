@@ -19,7 +19,7 @@ import io.carvetrace.verify.crypto.SignatureVerifier;
 import io.carvetrace.verify.spec.CausalAssessment;
 import io.carvetrace.verify.spec.CausalLink;
 import io.carvetrace.verify.spec.ChainProof;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import io.carvetrace.verify.spec.ProducerIdentity;
 import io.carvetrace.verify.spec.ProofSubject;
 import io.carvetrace.verify.spec.SchemaEntry;
@@ -36,8 +36,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Runs the cryptographic verification algorithm in OWP_SPECIFICATION §7 against a parsed {@link
- * OwpFile}. Produces a {@link VerificationReport} whose checks correspond to the named groups in
+ * Runs the cryptographic verification algorithm in CTP_SPECIFICATION §7 against a parsed {@link
+ * CtpFile}. Produces a {@link VerificationReport} whose checks correspond to the named groups in
  * the CLI text output:
  *
  * <ul>
@@ -57,19 +57,19 @@ import java.util.Set;
  * ProducerIdentity.public_key_pem}); supply a set of acceptable lowercase-hex fingerprints (must
  * include {@code key_fingerprint}); or pass {@code null} for both, in which case the verifier
  * extracts the embedded key and accepts any fingerprint. PKI-style trust roots are out of scope per
- * OWP §10.
+ * CTP §10.
  */
-public final class OwpVerifier {
+public final class CtpVerifier {
 
-    /** Step-pair length on the wire for sibling-paths per OWP §5.2. */
+    /** Step-pair length on the wire for sibling-paths per CTP §5.2. */
     private static final int WIRE_STEP_BYTES = 33;
 
     private static final int HASH_LENGTH = 32;
 
-    private OwpVerifier() {}
+    private CtpVerifier() {}
 
     /** Verify with no pinned key and a wildcard trust set. Convenience for the common case. */
-    public static VerificationReport verify(OwpFile file) {
+    public static VerificationReport verify(CtpFile file) {
         return verify(file, null, null);
     }
 
@@ -80,10 +80,10 @@ public final class OwpVerifier {
      * attribution {@code ProducerIdentity}.
      */
     public static VerificationReport verify(
-            OwpFile file, PublicKey pinnedKey, Set<String> trustedFingerprints) {
+            CtpFile file, PublicKey pinnedKey, Set<String> trustedFingerprints) {
         Objects.requireNonNull(file, "file");
         VerificationReport.Builder rb = new VerificationReport.Builder();
-        OndeWitnessProof proof = file.proof();
+        CtpWitnessProof proof = file.proof();
         rb.fromProof(proof);
 
         // §7 step 7 — version major must be 1.
@@ -92,7 +92,7 @@ public final class OwpVerifier {
             return rb.buildAsError(
                     "version",
                     "unsupported major version: " + versionMajor + " (verifier supports 1)",
-                    "OndeWitnessProof.version");
+                    "CtpWitnessProof.version");
         }
 
         // §7 step 8 — recompute fingerprint of the embedded key, compare with declared.
@@ -199,7 +199,7 @@ public final class OwpVerifier {
 
         // §7 step 13 — Merkle path reconstruction.
         //
-        // Two encoding shapes per OWP §5.2 + D43.8 (multi-segment leaf-prefix):
+        // Two encoding shapes per CTP §5.2 + D43.8 (multi-segment leaf-prefix):
         //   - Empty path: SKIP reconstruction (single-segment full-audit base case per
         //     SPEC_DECISIONS.md D26 / D43.5; signature binding is sufficient).
         //   - Non-empty path: [32-byte leaf hash][33-byte sibling step]*. Parse the leaf prefix,
@@ -266,7 +266,7 @@ public final class OwpVerifier {
         }
 
         // §7 step 16 — verify the ECDSA signature over canonical fields 1–8.
-        OndeWitnessProof unsigned = proof.toBuilder().clearProofSignature().build();
+        CtpWitnessProof unsigned = proof.toBuilder().clearProofSignature().build();
         byte[] toVerify = unsigned.toByteArray();
         SignatureVerifier signatureVerifier = new SignatureVerifier(verifyingKey);
         boolean signatureOk =
@@ -275,7 +275,7 @@ public final class OwpVerifier {
             rb.fail(
                     "signature",
                     "ECDSA P-256 signature does not verify under the producer's public key",
-                    "OndeWitnessProof.proof_signature");
+                    "CtpWitnessProof.proof_signature");
             return rb.build();
         }
         rb.pass("signature");

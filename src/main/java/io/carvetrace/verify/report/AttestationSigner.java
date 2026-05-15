@@ -28,8 +28,8 @@ import java.util.Objects;
  *   <li>{@code attestation = Attestation{canonical_hash, signature, fingerprint, attestation_hlc}}
  * </ol>
  *
- * <p>The verifier (offline) reverses this : extract Attestation + CanonicalReport from the
- * embedded blob, recompute canonical_hash, reconstruct signed_payload, verify ECDSA signature.
+ * <p>The verifier (offline) reverses this : extract Attestation + CanonicalReport from the embedded
+ * blob, recompute canonical_hash, reconstruct signed_payload, verify ECDSA signature.
  */
 public final class AttestationSigner {
 
@@ -65,8 +65,8 @@ public final class AttestationSigner {
     }
 
     /**
-     * Build the byte sequence that the signature covers. Exposed so the verifier can call the
-     * same function and avoid the two paths drifting.
+     * Build the byte sequence that the signature covers. Exposed so the verifier can call the same
+     * function and avoid the two paths drifting.
      */
     public static byte[] signedPayload(byte[] canonicalHash, CanonicalReport report) {
         Objects.requireNonNull(canonicalHash, "canonicalHash");

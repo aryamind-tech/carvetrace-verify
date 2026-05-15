@@ -5,7 +5,6 @@
 package io.carvetrace.verify.report.render;
 
 import com.google.protobuf.InvalidProtocolBufferException;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -22,7 +21,13 @@ import org.apache.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile;
  */
 public final class RenderedReportParser {
 
-    public enum Format { HTML, PDF, MARKDOWN, JSON, UNKNOWN }
+    public enum Format {
+        HTML,
+        PDF,
+        MARKDOWN,
+        JSON,
+        UNKNOWN
+    }
 
     private RenderedReportParser() {}
 
@@ -32,8 +37,10 @@ public final class RenderedReportParser {
         if (bytes[0] == '%' && bytes[1] == 'P' && bytes[2] == 'D' && bytes[3] == 'F') {
             return Format.PDF;
         }
-        String head = new String(bytes, 0, Math.min(bytes.length, 256), StandardCharsets.UTF_8)
-                .trim().toLowerCase();
+        String head =
+                new String(bytes, 0, Math.min(bytes.length, 256), StandardCharsets.UTF_8)
+                        .trim()
+                        .toLowerCase();
         if (head.startsWith("<!doctype html") || head.startsWith("<html")) return Format.HTML;
         if (head.startsWith("# ") || head.contains("# carvetrace")) return Format.MARKDOWN;
         if (head.startsWith("{")) return Format.JSON;
@@ -47,9 +54,10 @@ public final class RenderedReportParser {
             case PDF -> parsePdf(bytes);
             case MARKDOWN -> parseMarkdown(bytes);
             case JSON -> parseJson(bytes);
-            case UNKNOWN -> throw new IOException(
-                    "could not detect file format ; expected HTML / PDF / Markdown / JSON with"
-                            + " embedded CarveTrace attestation");
+            case UNKNOWN ->
+                    throw new IOException(
+                            "could not detect file format ; expected HTML / PDF / Markdown / JSON with"
+                                    + " embedded CarveTrace attestation");
         };
     }
 
@@ -58,7 +66,8 @@ public final class RenderedReportParser {
         String marker = "type=\"" + AttestationEnvelope.MIME_TYPE + "\"";
         int idx = s.indexOf(marker);
         if (idx < 0) {
-            throw new IOException("HTML does not carry an embedded CarveTrace attestation script tag");
+            throw new IOException(
+                    "HTML does not carry an embedded CarveTrace attestation script tag");
         }
         int openEnd = s.indexOf('>', idx);
         int close = s.indexOf("</script>", openEnd);
@@ -83,8 +92,10 @@ public final class RenderedReportParser {
                 spec = tree.getNames().get(AttestationEnvelope.PDF_ATTACHMENT_NAME);
             }
             if (spec == null) {
-                throw new IOException("PDF embedded file '" + AttestationEnvelope.PDF_ATTACHMENT_NAME
-                        + "' not found");
+                throw new IOException(
+                        "PDF embedded file '"
+                                + AttestationEnvelope.PDF_ATTACHMENT_NAME
+                                + "' not found");
             }
             PDEmbeddedFile ef = spec.getEmbeddedFile();
             byte[] envelope;
@@ -95,7 +106,8 @@ public final class RenderedReportParser {
         }
     }
 
-    private static RenderedReport parseMarkdown(byte[] bytes) throws InvalidProtocolBufferException {
+    private static RenderedReport parseMarkdown(byte[] bytes)
+            throws InvalidProtocolBufferException {
         String s = new String(bytes, StandardCharsets.UTF_8);
         int begin = s.indexOf(MarkdownReportRenderer.ATTESTATION_BEGIN);
         int end = s.indexOf(MarkdownReportRenderer.ATTESTATION_END);
@@ -103,7 +115,8 @@ public final class RenderedReportParser {
             throw new IllegalArgumentException(
                     "Markdown does not carry the [CARVETRACE-ATTESTATION-BEGIN/END] block");
         }
-        String json = s.substring(begin + MarkdownReportRenderer.ATTESTATION_BEGIN.length(), end).trim();
+        String json =
+                s.substring(begin + MarkdownReportRenderer.ATTESTATION_BEGIN.length(), end).trim();
         return AttestationEnvelope.fromJson(json.getBytes(StandardCharsets.UTF_8));
     }
 

@@ -45,10 +45,10 @@ import java.util.TreeMap;
  * @param orderingViolations per-leaf ordering findings (empty in v1 proof-level comparisons)
  * @param perPartitionStats keyed by partition identifier (the v1 default is {@code subject.log});
  *     always single-entry in v1
- * @param sourceIntegrityVerified whether the source side's {@link io.carvetrace.verify.OwpVerifier} run
- *     returned {@code VERIFIED}
- * @param targetIntegrityVerified whether the target side's {@link io.carvetrace.verify.OwpVerifier} run
- *     returned {@code VERIFIED}
+ * @param sourceIntegrityVerified whether the source side's {@link io.carvetrace.verify.CtpVerifier}
+ *     run returned {@code VERIFIED}
+ * @param targetIntegrityVerified whether the target side's {@link io.carvetrace.verify.CtpVerifier}
+ *     run returned {@code VERIFIED}
  * @param reportTimestamp ISO-8601 instant when the report was generated
  * @param comparisonAlgorithmVersion semver string identifying the comparison algorithm version that
  *     produced this report

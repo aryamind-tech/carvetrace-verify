@@ -22,9 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.carvetrace.protocol.chain.HashComputer;
 import io.carvetrace.protocol.crypto.KeyFingerprint;
+import io.carvetrace.protocol.event.CarveEvent;
 import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.protocol.event.MultiPartyMode;
-import io.carvetrace.protocol.event.CarveEvent;
 import io.carvetrace.verify.chain.MultiPartySignatureVerifier.MultiPartyVerificationResult;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -264,9 +264,9 @@ class MultiPartySignatureVerifierTest {
     }
 
     /**
-     * THRESHOLD with one fewer than required signatures present should be rejected at the CarveEvent
-     * constructor level (signatures.size() < threshold). Confirms the canonical constructor
-     * invariant covers this case so the verifier never sees an under-quorum event.
+     * THRESHOLD with one fewer than required signatures present should be rejected at the
+     * CarveEvent constructor level (signatures.size() < threshold). Confirms the canonical
+     * constructor invariant covers this case so the verifier never sees an under-quorum event.
      */
     @Test
     void thresholdMinusOneRejectedAtConstruction() {

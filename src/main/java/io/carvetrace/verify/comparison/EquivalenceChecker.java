@@ -15,8 +15,8 @@
  */
 package io.carvetrace.verify.comparison;
 
-import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.protocol.event.CarveEvent;
+import io.carvetrace.protocol.event.EventHash;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

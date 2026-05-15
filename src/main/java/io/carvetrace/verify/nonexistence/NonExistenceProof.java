@@ -38,7 +38,7 @@ import java.util.Optional;
  * a strong hint that the wrong event source was supplied.
  *
  * @param sourceFile the {@code .ctp} file the proof was framed against; informational only — the
- *     actual integrity verification of this file lives in {@link io.carvetrace.verify.OwpVerifier},
+ *     actual integrity verification of this file lives in {@link io.carvetrace.verify.CtpVerifier},
  *     called separately by the prover
  * @param startHlc inclusive HLC lower bound of the queried range
  * @param endHlc inclusive HLC upper bound of the queried range

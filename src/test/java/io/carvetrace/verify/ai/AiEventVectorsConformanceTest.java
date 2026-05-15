@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
  * (carvetrace-verify-python/tests/fixtures/ai-event-roundtrip-vectors.json).
  *
  * <p>Verifies the fixture JSON parses cleanly and every required field is present per the
- * AiInferenceEvent + HumanOversightEvent schemas. The cross-impl byte-identity check happens in
- * the python harness; this test gates the Java side.
+ * AiInferenceEvent + HumanOversightEvent schemas. The cross-impl byte-identity check happens in the
+ * python harness; this test gates the Java side.
  */
 class AiEventVectorsConformanceTest {
 
@@ -26,7 +26,8 @@ class AiEventVectorsConformanceTest {
 
     @Test
     void fixture_loads_and_has_required_fields() throws IOException {
-        try (InputStream is = getClass().getResourceAsStream("/fixtures/ai-event-roundtrip-vectors.json")) {
+        try (InputStream is =
+                getClass().getResourceAsStream("/fixtures/ai-event-roundtrip-vectors.json")) {
             assertNotNull(is, "fixture must be on classpath");
             JsonNode root = MAPPER.readTree(is);
             assertEquals("v0.2", root.get("version").asText());
@@ -43,8 +44,8 @@ class AiEventVectorsConformanceTest {
         JsonNode f = v.get("fields");
         assertNotNull(f.get("model_id"));
         assertNotNull(f.get("model_version_hash_hex"));
-        assertEquals(64, f.get("model_version_hash_hex").asText().length(),
-                "32-byte hash hex-encoded");
+        assertEquals(
+                64, f.get("model_version_hash_hex").asText().length(), "32-byte hash hex-encoded");
         assertNotNull(f.get("input_data_reference"));
         assertNotNull(f.get("decision"));
         assertTrue(f.get("confidence").isNumber());
@@ -63,7 +64,8 @@ class AiEventVectorsConformanceTest {
     }
 
     private JsonNode loadVector(String id) throws IOException {
-        try (InputStream is = getClass().getResourceAsStream("/fixtures/ai-event-roundtrip-vectors.json")) {
+        try (InputStream is =
+                getClass().getResourceAsStream("/fixtures/ai-event-roundtrip-vectors.json")) {
             JsonNode root = MAPPER.readTree(is);
             for (JsonNode v : root.get("vectors")) {
                 if (id.equals(v.get("id").asText())) return v;

@@ -13,11 +13,11 @@ import java.util.Objects;
  * Build sibling-only Merkle inclusion proofs over a list of leaf hashes. Phase 3.1.
  *
  * <p>Wire format used here : the proof is a single {@code byte[]} that concatenates the sibling
- * hashes from leaf level upward, 32 bytes each. The verifier reads them in order and uses the
- * leaf index parity (per {@link MerkleTree#verifyInclusion}) to decide LEFT vs RIGHT at each
- * level. This is intentionally simpler than the OWP §5.2 wire format used by .ctp Merkle paths
- * (which carries explicit 1-byte position prefixes per step) — the spotlight artefacts are a
- * v0.1.1 surface on top of the existing chain primitive, not part of the cross-impl harness.
+ * hashes from leaf level upward, 32 bytes each. The verifier reads them in order and uses the leaf
+ * index parity (per {@link MerkleTree#verifyInclusion}) to decide LEFT vs RIGHT at each level. This
+ * is intentionally simpler than the CTP §5.2 wire format used by .ctp Merkle paths (which carries
+ * explicit 1-byte position prefixes per step) — the spotlight artefacts are a v0.1.1 surface on top
+ * of the existing chain primitive, not part of the cross-impl harness.
  */
 public final class MerkleInclusionProof {
 
@@ -50,7 +50,7 @@ public final class MerkleInclusionProof {
 
         while (level.size() > 1) {
             int siblingIdx = (idx & 1) == 0 ? idx + 1 : idx - 1;
-            // Duplicate-last-rule per OWP §5.2 : the last unpaired node is paired with itself.
+            // Duplicate-last-rule per CTP §5.2 : the last unpaired node is paired with itself.
             if (siblingIdx >= level.size()) siblingIdx = idx;
             byte[] sibling = level.get(siblingIdx);
             out.write(sibling, 0, sibling.length);
@@ -72,15 +72,16 @@ public final class MerkleInclusionProof {
     }
 
     /**
-     * Verify a sibling-only proof byte string. Splits {@code path} into 32-byte siblings + delegates
-     * to {@link MerkleTree#verifyInclusion}.
+     * Verify a sibling-only proof byte string. Splits {@code path} into 32-byte siblings +
+     * delegates to {@link MerkleTree#verifyInclusion}.
      */
-    public static boolean verify(
-            byte[] leafHash, int leafIndex, byte[] path, byte[] expectedRoot) {
+    public static boolean verify(byte[] leafHash, int leafIndex, byte[] path, byte[] expectedRoot) {
         Objects.requireNonNull(path, "path");
         if (path.length % MerkleTree.HASH_LENGTH != 0) {
             throw new IllegalArgumentException(
-                    "path length " + path.length + " is not a multiple of "
+                    "path length "
+                            + path.length
+                            + " is not a multiple of "
                             + MerkleTree.HASH_LENGTH);
         }
         List<byte[]> siblings = new ArrayList<>(path.length / MerkleTree.HASH_LENGTH);

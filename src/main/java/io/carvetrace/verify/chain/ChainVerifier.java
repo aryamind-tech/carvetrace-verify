@@ -16,16 +16,16 @@
 package io.carvetrace.verify.chain;
 
 import io.carvetrace.protocol.chain.HashComputer;
+import io.carvetrace.protocol.event.CarveEvent;
 import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.protocol.event.MultiPartyMode;
-import io.carvetrace.protocol.event.CarveEvent;
 import java.util.Iterator;
 import java.util.Objects;
 
 /**
- * Walks a sequence of {@link CarveEvent}s and verifies that each event's {@code parent_hash} matches
- * its predecessor and that each event's stored {@code hash} matches the SHA-256 recomputed by
- * {@link HashComputer} from its other fields.
+ * Walks a sequence of {@link CarveEvent}s and verifies that each event's {@code parent_hash}
+ * matches its predecessor and that each event's stored {@code hash} matches the SHA-256 recomputed
+ * by {@link HashComputer} from its other fields.
  *
  * <p>Stops at the first failure and reports the index. This is the machinery behind invariants I2
  * and I5 — any modification to any event breaks the chain at a unique, identifiable position.

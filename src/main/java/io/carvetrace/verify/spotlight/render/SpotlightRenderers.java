@@ -34,8 +34,8 @@ import org.apache.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile;
  * Minimal HTML / PDF / Markdown / JSON renderers for {@link SpotlightProof}. Phase 3.2.
  *
  * <p>The spotlight is the canonical artefact ; rendering layers just present it for human
- * consumption + embed the proto bytes for offline verification. {@link #PDF_ATTACHMENT_NAME}
- * MUST be stable so the unified verifier knows where to look.
+ * consumption + embed the proto bytes for offline verification. {@link #PDF_ATTACHMENT_NAME} MUST
+ * be stable so the unified verifier knows where to look.
  */
 public final class SpotlightRenderers {
 
@@ -48,10 +48,16 @@ public final class SpotlightRenderers {
 
     public static byte[] toJsonEnvelope(SpotlightProof proof) {
         try {
-            String inner = JsonFormat.printer().omittingInsignificantWhitespace()
-                    .preservingProtoFieldNames().print(proof);
-            String full = "{\"schema\":\"carvetrace.spotlight-envelope.v1\","
-                    + "\"spotlight\":" + inner + "}";
+            String inner =
+                    JsonFormat.printer()
+                            .omittingInsignificantWhitespace()
+                            .preservingProtoFieldNames()
+                            .print(proof);
+            String full =
+                    "{\"schema\":\"carvetrace.spotlight-envelope.v1\","
+                            + "\"spotlight\":"
+                            + inner
+                            + "}";
             return full.getBytes(StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new IllegalStateException(e);
@@ -71,8 +77,12 @@ public final class SpotlightRenderers {
         sb.append("| HLC | ").append(proof.getEventHlc()).append(" |\n");
         sb.append("| Event hash | `").append(hex(proof.getEventHash())).append("` |\n");
         sb.append("| Parent hash | `").append(hex(proof.getParentHash())).append("` |\n");
-        sb.append("| Producer fingerprint | `").append(hex(proof.getProducerKeyFingerprint())).append("` |\n");
-        sb.append("| Payload size | ").append(proof.getEventPayload().size()).append(" bytes |\n\n");
+        sb.append("| Producer fingerprint | `")
+                .append(hex(proof.getProducerKeyFingerprint()))
+                .append("` |\n");
+        sb.append("| Payload size | ")
+                .append(proof.getEventPayload().size())
+                .append(" bytes |\n\n");
         sb.append("## Merkle inclusion\n\n");
         sb.append("| Field | Value |\n|---|---|\n");
         sb.append("| Leaf index | ").append(proof.getLeafIndex()).append(" |\n");
@@ -91,40 +101,55 @@ public final class SpotlightRenderers {
         StringBuilder sb = new StringBuilder(4096);
         sb.append("<!DOCTYPE html>\n<html lang=\"en\" xmlns=\"http://www.w3.org/1999/xhtml\">\n");
         sb.append("<head>\n<meta charset=\"utf-8\"/>\n");
-        sb.append("<title>CarveTrace Spotlight Proof — ").append(escape(proof.getTxId())).append("</title>\n");
-        sb.append("<style>\nbody { font-family: Georgia, serif; font-size: 11pt;"
-                + " max-width: 720px; margin: 24pt auto; padding: 0 16pt; }\n"
-                + "h1 { font-size: 18pt; font-weight: normal; }\n"
-                + "h2 { font-size: 13pt; border-bottom: 1px solid #1a1a1a; padding-bottom: 2pt; }\n"
-                + "table { border-collapse: collapse; width: 100%; margin: 8pt 0; }\n"
-                + "td, th { padding: 4pt 8pt; border: 1px solid #c0c0c0; text-align: left; }\n"
-                + "th { background: #f3f3f3; }\n"
-                + ".hash { font-family: Menlo, Consolas, monospace; font-size: 9pt;"
-                + " word-break: break-all; }\n"
-                + "</style>\n");
+        sb.append("<title>CarveTrace Spotlight Proof — ")
+                .append(escape(proof.getTxId()))
+                .append("</title>\n");
+        sb.append(
+                "<style>\nbody { font-family: Georgia, serif; font-size: 11pt;"
+                        + " max-width: 720px; margin: 24pt auto; padding: 0 16pt; }\n"
+                        + "h1 { font-size: 18pt; font-weight: normal; }\n"
+                        + "h2 { font-size: 13pt; border-bottom: 1px solid #1a1a1a; padding-bottom: 2pt; }\n"
+                        + "table { border-collapse: collapse; width: 100%; margin: 8pt 0; }\n"
+                        + "td, th { padding: 4pt 8pt; border: 1px solid #c0c0c0; text-align: left; }\n"
+                        + "th { background: #f3f3f3; }\n"
+                        + ".hash { font-family: Menlo, Consolas, monospace; font-size: 9pt;"
+                        + " word-break: break-all; }\n"
+                        + "</style>\n");
         // Embedded spotlight envelope.
         sb.append("<script type=\"").append(MIME_TYPE).append("\" id=\"carvetrace-spotlight\">\n");
         sb.append(new String(toJsonEnvelope(proof), StandardCharsets.UTF_8));
         sb.append("\n</script>\n</head>\n<body>\n");
         sb.append("<h1>CarveTrace Spotlight Proof</h1>\n");
-        sb.append("<p><strong>Transaction:</strong> ").append(escape(proof.getTxId())).append("</p>\n");
+        sb.append("<p><strong>Transaction:</strong> ")
+                .append(escape(proof.getTxId()))
+                .append("</p>\n");
         sb.append("<h2>Event</h2>\n<table>\n");
         sb.append(row("HLC", String.valueOf(proof.getEventHlc())));
-        sb.append(row("Event hash", "<span class=\"hash\">" + hex(proof.getEventHash()) + "</span>"));
-        sb.append(row("Parent hash", "<span class=\"hash\">" + hex(proof.getParentHash()) + "</span>"));
-        sb.append(row("Producer fingerprint",
-                "<span class=\"hash\">" + hex(proof.getProducerKeyFingerprint()) + "</span>"));
+        sb.append(
+                row("Event hash", "<span class=\"hash\">" + hex(proof.getEventHash()) + "</span>"));
+        sb.append(
+                row(
+                        "Parent hash",
+                        "<span class=\"hash\">" + hex(proof.getParentHash()) + "</span>"));
+        sb.append(
+                row(
+                        "Producer fingerprint",
+                        "<span class=\"hash\">"
+                                + hex(proof.getProducerKeyFingerprint())
+                                + "</span>"));
         sb.append(row("Payload size", proof.getEventPayload().size() + " bytes"));
         sb.append("</table>\n");
         sb.append("<h2>Merkle inclusion</h2>\n<table>\n");
         sb.append(row("Leaf index", String.valueOf(proof.getLeafIndex())));
         sb.append(row("Total leaves", String.valueOf(proof.getTotalLeaves())));
-        sb.append(row("Chain root", "<span class=\"hash\">" + hex(proof.getChainRoot()) + "</span>"));
+        sb.append(
+                row("Chain root", "<span class=\"hash\">" + hex(proof.getChainRoot()) + "</span>"));
         sb.append(row("Path length", proof.getMerklePath().size() + " bytes"));
         sb.append("</table>\n");
-        sb.append("<p style=\"font-size:9pt;color:#555;margin-top:24pt;\">"
-                + "Spotlight envelope embedded in the document head. Verify offline with"
-                + " <code>carvetrace verify &lt;file&gt;</code>.</p>\n");
+        sb.append(
+                "<p style=\"font-size:9pt;color:#555;margin-top:24pt;\">"
+                        + "Spotlight envelope embedded in the document head. Verify offline with"
+                        + " <code>carvetrace verify &lt;file&gt;</code>.</p>\n");
         sb.append("</body>\n</html>\n");
         return sb.toString().getBytes(StandardCharsets.UTF_8);
     }
@@ -217,7 +242,8 @@ public final class SpotlightRenderers {
                 if (names == null || names.getEmbeddedFiles() == null) {
                     throw new IOException("PDF carries no spotlight attachment");
                 }
-                PDComplexFileSpecification spec = names.getEmbeddedFiles().getNames().get(PDF_ATTACHMENT_NAME);
+                PDComplexFileSpecification spec =
+                        names.getEmbeddedFiles().getNames().get(PDF_ATTACHMENT_NAME);
                 if (spec == null) throw new IOException("PDF lacks " + PDF_ATTACHMENT_NAME);
                 try (var in = spec.getEmbeddedFile().createInputStream()) {
                     return parseEnvelope(in.readAllBytes());
@@ -231,19 +257,23 @@ public final class SpotlightRenderers {
             int openEnd = s.indexOf('>', idx);
             int close = s.indexOf("</script>", openEnd);
             if (openEnd < 0 || close < 0) throw new IOException("malformed spotlight script tag");
-            return parseEnvelope(s.substring(openEnd + 1, close).trim().getBytes(StandardCharsets.UTF_8));
+            return parseEnvelope(
+                    s.substring(openEnd + 1, close).trim().getBytes(StandardCharsets.UTF_8));
         }
         // Markdown
         if (s.contains(MARKDOWN_BEGIN)) {
             int begin = s.indexOf(MARKDOWN_BEGIN);
             int end = s.indexOf(MARKDOWN_END);
             if (begin < 0 || end < 0) throw new IOException("malformed spotlight markdown block");
-            return parseEnvelope(s.substring(begin + MARKDOWN_BEGIN.length(), end).trim()
-                    .getBytes(StandardCharsets.UTF_8));
+            return parseEnvelope(
+                    s.substring(begin + MARKDOWN_BEGIN.length(), end)
+                            .trim()
+                            .getBytes(StandardCharsets.UTF_8));
         }
         // JSON envelope
         if (s.trim().startsWith("{")) return parseEnvelope(bytes);
-        throw new IOException("could not detect spotlight format ; expected HTML / PDF / MD / JSON");
+        throw new IOException(
+                "could not detect spotlight format ; expected HTML / PDF / MD / JSON");
     }
 
     private static SpotlightProof parseEnvelope(byte[] envelopeBytes) throws IOException {
@@ -263,7 +293,13 @@ public final class SpotlightRenderers {
         while (end < json.length()) {
             char c = json.charAt(end);
             if (c == '{') depth++;
-            else if (c == '}') { depth--; if (depth == 0) { end++; break; } }
+            else if (c == '}') {
+                depth--;
+                if (depth == 0) {
+                    end++;
+                    break;
+                }
+            }
             end++;
         }
         String inner = json.substring(start, end);
@@ -275,7 +311,11 @@ public final class SpotlightRenderers {
     private static String row(String k, String v) {
         return "<tr><th>" + k + "</th><td>" + v + "</td></tr>\n";
     }
-    private static String hex(ByteString b) { return HexFormat.of().formatHex(b.toByteArray()); }
+
+    private static String hex(ByteString b) {
+        return HexFormat.of().formatHex(b.toByteArray());
+    }
+
     private static String escape(String s) {
         if (s == null) return "";
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");

@@ -1,13 +1,13 @@
-# OWP_SPECIFICATION — Onde Witness Proof File Format
+# CTP_SPECIFICATION — CarveTrace witness proof File Format
 
 | Field        | Value                                              |
 | ------------ | -------------------------------------------------- |
-| Document     | OWP_SPECIFICATION                                  |
+| Document     | CTP_SPECIFICATION                                  |
 | Version      | 1.1.2                                              |
 | Status       | v1 launch — frozen for major version 1 (patches: v1.0.1 §5.1 prose correction; v1.0.2 §5.2 multi-segment leaf-prefix encoding; v1.1.0 §3 event semantics extended with multi-party signing per D49; v1.1.1 §7 verification procedure extended with anchor verification step per D50; v1.1.2 §7 verification procedure prose extended with the evidence-summary presentation as a legitimate verifier output mode per D53 — no algorithmic change) |
 | License      | Apache 2.0                                         |
 | Repository   | `github.com/onde-io/onde-verify` (canonical proto) |
-| Mirror       | `github.com/onde-io/spec/OWP_SPECIFICATION.md`     |
+| Mirror       | `github.com/onde-io/spec/CTP_SPECIFICATION.md`     |
 | Audience     | Implementers of `.ctp` producers and verifiers     |
 | Spec basis   | Onde technical spec v3.0 §3.3, §4 (supersedes v2.3 §T30, §T31) |
 
@@ -120,7 +120,7 @@ Definitive key set for `header schema version 1`:
 | `len` | unsigned int   | yes      | Byte length of the Protobuf payload that follows the header.   |
 | `alg` | text string    | yes      | Payload hash algorithm. MUST be `"SHA256"` in this revision.   |
 | `h`   | byte string    | yes      | Hash of the Protobuf payload bytes under `alg`.                |
-| `ct`  | text string    | yes      | Payload content-type. MUST be `"application/onde.witness.v1"`. |
+| `ct`  | text string    | yes      | Payload content-type. MUST be `"application/carvetrace.witness.v1"`. |
 | `enc` | text string    | no       | Payload encoding: `"identity"` (default) or `"zstd"`.          |
 
 Producers MUST emit canonical CBOR (RFC 8949 §4.2.1): keys in
@@ -146,7 +146,7 @@ in the header. Verifiers MUST reject any file in which the actual
 on-disk byte count after the header does not equal `len`.
 
 The payload MUST decode under Protobuf3 wire-format rules to a single
-`OndeWitnessProof` message as defined in §4.
+`CtpWitnessProof` message as defined in §4.
 
 There is no trailing data. Bytes beyond the end of the Protobuf
 payload constitute a malformed file, and verifiers MUST reject them.
@@ -220,7 +220,7 @@ Field numbers in the schema are frozen. New fields take new numbers.
 Existing field numbers MUST NOT be reused or renumbered across any
 version, major or minor (§6.1).
 
-### 4.1 `OndeWitnessProof` (top-level envelope)
+### 4.1 `CtpWitnessProof` (top-level envelope)
 
 | # | Name              | Type                 | Semantics                                                                              |
 | - | ----------------- | -------------------- | -------------------------------------------------------------------------------------- |
@@ -511,11 +511,11 @@ anchor names that segment's root.
 
 ### 5.3 Signature scope
 
-`OndeWitnessProof.proof_signature` is an ECDSA P-256 signature
+`CtpWitnessProof.proof_signature` is an ECDSA P-256 signature
 covering the canonical Protobuf serialization of fields 1 through 8.
 
 The exact signed bytes are defined as: serialize the
-`OndeWitnessProof` message with field 9 (`proof_signature`) absent —
+`CtpWitnessProof` message with field 9 (`proof_signature`) absent —
 i.e. the bytes that would be produced by encoding all populated
 fields with tag numbers 1–8 in **ascending tag order**, using
 Protobuf3 wire-format rules. The result is the message of fields 1–8
@@ -526,7 +526,7 @@ implementations, the producer MUST emit fields in ascending tag
 order and MUST NOT include the field-9 tag. Verifiers MUST
 reconstruct the same canonical byte sequence by:
 
-1. Decoding the Protobuf payload into an `OndeWitnessProof` message.
+1. Decoding the Protobuf payload into an `CtpWitnessProof` message.
 2. Capturing the value of field 9.
 3. Re-serializing the message with field 9 cleared, with all other
    fields in ascending tag order.
@@ -545,7 +545,7 @@ contract proof — but not itself.
 
 #### Single-party vs multi-party scope (D49 / v1.1.0)
 
-`OndeWitnessProof.proof_signature` is the WITNESS's signature over
+`CtpWitnessProof.proof_signature` is the WITNESS's signature over
 the proof envelope. It is a single ECDSA P-256 signature regardless
 of whether the underlying events covered by the proof are
 single-party or multi-party signed. Multi-party signatures live with
@@ -567,7 +567,7 @@ different keys (the witness's vs. each event signer's).
 ## 6. Versioning
 
 The format follows semantic versioning. The version is encoded both
-in the file magic (`OWP1`) and in `OndeWitnessProof.version`. The
+in the file magic (`OWP1`) and in `CtpWitnessProof.version`. The
 header CBOR map carries an additional schema version (`v`).
 
 ### 6.1 What constitutes each version increment
@@ -590,7 +590,7 @@ header CBOR map carries an additional schema version (`v`).
   - Changing the Merkle construction.
 
 A major increment MUST change both the magic prefix and the high
-byte of `OndeWitnessProof.version`.
+byte of `CtpWitnessProof.version`.
 
 ### 6.2 Compatibility expectations
 
@@ -654,7 +654,7 @@ name, etc.).
     On decode error: FAIL("malformed header", attribution=header).
 
 3.  Validate header field set: v == 1, alg == "SHA256",
-    ct == "application/onde.witness.v1", len present, h present.
+    ct == "application/carvetrace.witness.v1", len present, h present.
     On mismatch: FAIL("unsupported header", attribution=field name).
 
 4.  Verify file length: len(B) == cbor_end + header.len.
@@ -665,12 +665,12 @@ name, etc.).
     On mismatch: FAIL("payload hash mismatch", attribution=header.h).
 
 6.  If header.enc == "zstd", decompress payload bytes; otherwise
-    use them directly. Decode as OndeWitnessProof.
+    use them directly. Decode as CtpWitnessProof.
     On decode error: FAIL("malformed payload", attribution=protobuf).
 
-7.  Validate version: top byte of OndeWitnessProof.version == 1.
+7.  Validate version: top byte of CtpWitnessProof.version == 1.
     On mismatch: FAIL("unsupported major version", attribution=
-                       OndeWitnessProof.version).
+                       CtpWitnessProof.version).
 
 8.  Validate producer identity: recompute SHA-256 of DER-encoded
     SubjectPublicKeyInfo from public_key_pem; compare hex with
@@ -724,7 +724,7 @@ name, etc.).
 16. Verify ECDSA P-256 signature proof_signature over the bytes
     from step 15, using public key from public_key_pem.
     On mismatch: FAIL("signature verification failed",
-                       attribution=OndeWitnessProof.proof_signature).
+                       attribution=CtpWitnessProof.proof_signature).
 
 17. (D50, v1.1.1) For each event in the chain whose schema_hash equals
     LifecycleSchemaHashes.EXTERNAL_TIME_ANCHOR, perform anchor

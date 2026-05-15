@@ -29,8 +29,8 @@ import io.carvetrace.verify.spec.CommitmentTimingAnalysis;
 import io.carvetrace.verify.spec.ContractProof;
 import io.carvetrace.verify.spec.CorroborationAnalysis;
 import io.carvetrace.verify.spec.CorroborationConfidence;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import io.carvetrace.verify.spec.HlcConfidence;
-import io.carvetrace.verify.spec.OndeWitnessProof;
 import io.carvetrace.verify.spec.TimingAssessment;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +44,7 @@ class AnalysisInterpreterTest {
 
     @Test
     void emptyProofProjectsToEmptySummary() {
-        AnalysisSummary s = AnalysisInterpreter.project(OndeWitnessProof.getDefaultInstance());
+        AnalysisSummary s = AnalysisInterpreter.project(CtpWitnessProof.getDefaultInstance());
         assertFalse(s.hasAny());
         assertEquals(0, s.causalLinks().size());
         assertTrue(AnalysisInterpreter.warnings(s).isEmpty());
@@ -53,8 +53,8 @@ class AnalysisInterpreterTest {
 
     @Test
     void corroborationProjectionAndRender() {
-        OndeWitnessProof proof =
-                OndeWitnessProof.newBuilder()
+        CtpWitnessProof proof =
+                CtpWitnessProof.newBuilder()
                         .setChainProof(
                                 ChainProof.newBuilder()
                                         .setCorroboration(
@@ -77,8 +77,8 @@ class AnalysisInterpreterTest {
 
     @Test
     void corroborationWithMismatchedProducerListEmitsWarning() {
-        OndeWitnessProof proof =
-                OndeWitnessProof.newBuilder()
+        CtpWitnessProof proof =
+                CtpWitnessProof.newBuilder()
                         .setChainProof(
                                 ChainProof.newBuilder()
                                         .setCorroboration(
@@ -93,8 +93,8 @@ class AnalysisInterpreterTest {
 
     @Test
     void corroborationWithNegativeIndexEmitsWarning() {
-        OndeWitnessProof proof =
-                OndeWitnessProof.newBuilder()
+        CtpWitnessProof proof =
+                CtpWitnessProof.newBuilder()
                         .setChainProof(
                                 ChainProof.newBuilder()
                                         .setCorroboration(
@@ -108,8 +108,8 @@ class AnalysisInterpreterTest {
 
     @Test
     void commitmentTimingPreTriggerCoherent() {
-        OndeWitnessProof proof =
-                OndeWitnessProof.newBuilder()
+        CtpWitnessProof proof =
+                CtpWitnessProof.newBuilder()
                         .setContract(
                                 ContractProof.newBuilder()
                                         .setCommitmentTimingAnalysis(
@@ -127,8 +127,8 @@ class AnalysisInterpreterTest {
 
     @Test
     void commitmentTimingPreTriggerLabelMismatchEmitsWarning() {
-        OndeWitnessProof proof =
-                OndeWitnessProof.newBuilder()
+        CtpWitnessProof proof =
+                CtpWitnessProof.newBuilder()
                         .setContract(
                                 ContractProof.newBuilder()
                                         .setCommitmentTimingAnalysis(
@@ -146,8 +146,8 @@ class AnalysisInterpreterTest {
 
     @Test
     void causalLinkSuspiciousAssessmentEmitsWarning() {
-        OndeWitnessProof proof =
-                OndeWitnessProof.newBuilder()
+        CtpWitnessProof proof =
+                CtpWitnessProof.newBuilder()
                         .setChainProof(
                                 ChainProof.newBuilder()
                                         .addCausalLinks(
@@ -166,8 +166,8 @@ class AnalysisInterpreterTest {
 
     @Test
     void causalLinkCoherentEmitsNoWarning() {
-        OndeWitnessProof proof =
-                OndeWitnessProof.newBuilder()
+        CtpWitnessProof proof =
+                CtpWitnessProof.newBuilder()
                         .setChainProof(
                                 ChainProof.newBuilder()
                                         .addCausalLinks(

@@ -15,7 +15,7 @@
  */
 package io.carvetrace.verify;
 
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import io.carvetrace.verify.spec.ProofSubject;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -24,10 +24,10 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Structured outcome of {@link OwpVerifier#verify}. The report carries:
+ * Structured outcome of {@link CtpVerifier#verify}. The report carries:
  *
  * <ul>
- *   <li>An overall {@link Result} (VERIFIED or FAILED — 2-state per OWP §7).
+ *   <li>An overall {@link Result} (VERIFIED or FAILED — 2-state per CTP §7).
  *   <li>An ordered map of named checks → per-check {@link CheckStatus}, mirroring the text-output
  *       lines the CLI prints. Order is insertion order so callers can rely on a deterministic
  *       presentation across runs.
@@ -41,7 +41,7 @@ import java.util.Objects;
  * <p>Both the text output and the {@code --json} output of the CLI are derived deterministically
  * from this record — no presentation logic lives outside this type's fields.
  *
- * <p>F-4(a): the public {@link Result} surface is 2-state to match OWP §7's PASS/FAIL contract.
+ * <p>F-4(a): the public {@link Result} surface is 2-state to match CTP §7's PASS/FAIL contract.
  * Earlier revisions distinguished a third {@code ERROR} state for "couldn't structurally complete
  * verification". That distinction now lives in {@link Failure#attribution} so the public API stays
  * 2-state while diagnostic detail is preserved for human / structured consumers.
@@ -64,7 +64,7 @@ public record VerificationReport(
     }
 
     /**
-     * Top-level outcome (OWP §7 — 2-state). The CLI translates VERIFIED → exit 0, FAILED → exit 1.
+     * Top-level outcome (CTP §7 — 2-state). The CLI translates VERIFIED → exit 0, FAILED → exit 1.
      * Structural-failure detail (what previously surfaced as a separate ERROR state) is preserved
      * in {@link Failure#attribution}, NOT in the top-level Result. See F-4(a) in the findings log.
      */
@@ -120,7 +120,7 @@ public record VerificationReport(
             return this;
         }
 
-        public Builder fromProof(OndeWitnessProof proof) {
+        public Builder fromProof(CtpWitnessProof proof) {
             this.subject = proof.getSubject();
             this.eventsVerified = proof.getSubject().getEventCount();
             return this;

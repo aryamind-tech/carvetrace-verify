@@ -23,14 +23,14 @@ import io.carvetrace.verify.spec.CausalAssessment;
 import io.carvetrace.verify.spec.CausalLink;
 import io.carvetrace.verify.spec.CommitmentTimingAnalysis;
 import io.carvetrace.verify.spec.CorroborationAnalysis;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * Projects an {@link OndeWitnessProof} into a {@link AnalysisSummary}, runs internal consistency
+ * Projects an {@link CtpWitnessProof} into a {@link AnalysisSummary}, runs internal consistency
  * checks, and emits human-readable / JSON renderings.
  *
  * <p>Per spec §T31 ("Onde Witness proves. These extensions interpret.") the interpreter does NOT:
@@ -62,7 +62,7 @@ public final class AnalysisInterpreter {
      * non-null; missing components default to their proto default-instance and {@link
      * AnalysisSummary#hasAny()} reports {@code false}.
      */
-    public static AnalysisSummary project(OndeWitnessProof proof) {
+    public static AnalysisSummary project(CtpWitnessProof proof) {
         Objects.requireNonNull(proof, "proof");
         CorroborationAnalysis corroboration =
                 proof.hasChainProof()

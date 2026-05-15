@@ -25,12 +25,12 @@ import org.bouncycastle.tsp.TimeStampToken;
 /**
  * Minimal RFC 3161 TSA client. Phase 4.1.
  *
- * <p>Sends a {@link TimeStampRequest} (BouncyCastle-built) to the configured TSA URL via HTTP
- * POST with {@code Content-Type: application/timestamp-query}, parses the
- * {@link TimeStampResponse}, returns the {@code TimeStampToken} DER bytes.
+ * <p>Sends a {@link TimeStampRequest} (BouncyCastle-built) to the configured TSA URL via HTTP POST
+ * with {@code Content-Type: application/timestamp-query}, parses the {@link TimeStampResponse},
+ * returns the {@code TimeStampToken} DER bytes.
  *
- * <p>Multi-provider failover : the client tries providers in order, returning the first
- * successful token. Use {@link Builder} to configure.
+ * <p>Multi-provider failover : the client tries providers in order, returning the first successful
+ * token. Use {@link Builder} to configure.
  */
 public final class TsaClient {
 
@@ -44,7 +44,9 @@ public final class TsaClient {
         this.timeout = timeout;
     }
 
-    public static Builder builder() { return new Builder(); }
+    public static Builder builder() {
+        return new Builder();
+    }
 
     /**
      * Request a timestamp token over the supplied 32-byte SHA-256 digest. Tries each configured
@@ -62,8 +64,7 @@ public final class TsaClient {
 
         TimeStampRequestGenerator gen = new TimeStampRequestGenerator();
         gen.setCertReq(true);
-        TimeStampRequest req = gen.generate(
-                TSPAlgorithms.SHA256, sha256Digest, randomNonce());
+        TimeStampRequest req = gen.generate(TSPAlgorithms.SHA256, sha256Digest, randomNonce());
         byte[] requestBytes;
         try {
             requestBytes = req.getEncoded();
@@ -81,20 +82,23 @@ public final class TsaClient {
             }
         }
         throw new TsaException(
-                "all " + providers.size() + " TSA providers failed ; last error : "
+                "all "
+                        + providers.size()
+                        + " TSA providers failed ; last error : "
                         + (lastError == null ? "<none>" : lastError.getMessage()),
                 lastError);
     }
 
     private byte[] postOnce(TsaProvider p, byte[] requestBytes, TimeStampRequest req)
             throws Exception {
-        HttpRequest httpReq = HttpRequest.newBuilder()
-                .uri(URI.create(p.url()))
-                .timeout(timeout)
-                .header("Content-Type", "application/timestamp-query")
-                .header("Accept", "application/timestamp-reply")
-                .POST(HttpRequest.BodyPublishers.ofByteArray(requestBytes))
-                .build();
+        HttpRequest httpReq =
+                HttpRequest.newBuilder()
+                        .uri(URI.create(p.url()))
+                        .timeout(timeout)
+                        .header("Content-Type", "application/timestamp-query")
+                        .header("Accept", "application/timestamp-reply")
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(requestBytes))
+                        .build();
         HttpResponse<byte[]> resp = http.send(httpReq, HttpResponse.BodyHandlers.ofByteArray());
         if (resp.statusCode() != 200) {
             throw new TsaException("TSA " + p.name() + " returned HTTP " + resp.statusCode());
@@ -112,8 +116,14 @@ public final class TsaClient {
         }
         TimeStampToken token = tspResp.getTimeStampToken();
         if (token == null) {
-            throw new TsaException("TSA " + p.name() + " returned no TimeStampToken (status="
-                    + tspResp.getStatus() + " ; statusString=" + tspResp.getStatusString() + ")");
+            throw new TsaException(
+                    "TSA "
+                            + p.name()
+                            + " returned no TimeStampToken (status="
+                            + tspResp.getStatus()
+                            + " ; statusString="
+                            + tspResp.getStatusString()
+                            + ")");
         }
         try {
             return token.getEncoded();
@@ -125,16 +135,20 @@ public final class TsaClient {
     /** Inspect a token and pull out the TSA-claimed timestamp. Useful for tests + audits. */
     public static java.time.Instant tokenGenTime(byte[] tokenDer) throws TsaException {
         try {
-            TimeStampToken token = new TimeStampToken(
-                    org.bouncycastle.cms.CMSSignedData.class.getDeclaredConstructor(byte[].class)
-                            .newInstance((Object) tokenDer));
+            TimeStampToken token =
+                    new TimeStampToken(
+                            org.bouncycastle.cms.CMSSignedData.class
+                                    .getDeclaredConstructor(byte[].class)
+                                    .newInstance((Object) tokenDer));
             TSTInfo info = token.getTimeStampInfo().toASN1Structure();
             return info.getGenTime().getDate().toInstant();
         } catch (Exception e) {
             try {
-                TimeStampToken t = new TimeStampToken(
-                        org.bouncycastle.cms.CMSSignedData.class
-                                .getConstructor(byte[].class).newInstance((Object) tokenDer));
+                TimeStampToken t =
+                        new TimeStampToken(
+                                org.bouncycastle.cms.CMSSignedData.class
+                                        .getConstructor(byte[].class)
+                                        .newInstance((Object) tokenDer));
                 return t.getTimeStampInfo().getGenTime().toInstant();
             } catch (Exception ee) {
                 throw new TsaException("could not parse TimeStampToken DER", ee);
@@ -150,13 +164,15 @@ public final class TsaClient {
 
     public record TsaProvider(String name, String url) {
         public TsaProvider {
-            Objects.requireNonNull(name); Objects.requireNonNull(url);
+            Objects.requireNonNull(name);
+            Objects.requireNonNull(url);
         }
     }
 
     public record TsaResult(String provider, byte[] tokenDer) {
         public TsaResult {
-            Objects.requireNonNull(provider); Objects.requireNonNull(tokenDer);
+            Objects.requireNonNull(provider);
+            Objects.requireNonNull(tokenDer);
         }
     }
 
@@ -170,7 +186,10 @@ public final class TsaClient {
             return this;
         }
 
-        public Builder httpClient(HttpClient http) { this.http = http; return this; }
+        public Builder httpClient(HttpClient http) {
+            this.http = http;
+            return this;
+        }
 
         public Builder timeout(Duration timeout) {
             this.timeout = Objects.requireNonNull(timeout);
@@ -178,9 +197,8 @@ public final class TsaClient {
         }
 
         public TsaClient build() {
-            HttpClient cl = http == null
-                    ? HttpClient.newBuilder().connectTimeout(timeout).build()
-                    : http;
+            HttpClient cl =
+                    http == null ? HttpClient.newBuilder().connectTimeout(timeout).build() : http;
             return new TsaClient(providers, cl, timeout);
         }
     }

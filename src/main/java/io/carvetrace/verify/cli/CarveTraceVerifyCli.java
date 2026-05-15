@@ -19,17 +19,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import io.carvetrace.verify.OwpFile;
-import io.carvetrace.verify.OwpFileReader;
-import io.carvetrace.verify.OwpParseException;
-import io.carvetrace.verify.OwpVerifier;
+import io.carvetrace.verify.CtpFile;
+import io.carvetrace.verify.CtpFileReader;
+import io.carvetrace.verify.CtpParseException;
+import io.carvetrace.verify.CtpVerifier;
 import io.carvetrace.verify.VerificationReport;
 import io.carvetrace.verify.analysis.AnalysisInterpreter;
 import io.carvetrace.verify.analysis.AnalysisSummary;
 import io.carvetrace.verify.evidence.EvidenceSummary;
 import io.carvetrace.verify.evidence.EvidenceSummaryPdfRenderer;
 import io.carvetrace.verify.evidence.EvidenceSummaryRenderer;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import io.carvetrace.verify.spec.ProofSubject;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -67,10 +67,11 @@ import picocli.CommandLine.Spec;
  */
 @Command(
         name = "onde-verify",
-        description = "Verify an .ctp (Onde Witness Proof) file. Exit 0 = VERIFIED, 1 = FAILED.",
+        description =
+                "Verify an .ctp (CarveTrace witness proof) file. Exit 0 = VERIFIED, 1 = FAILED.",
         mixinStandardHelpOptions = true,
         version = "onde-verify 0.1.0")
-public final class OndeVerifyCli implements Callable<Integer> {
+public final class CarveTraceVerifyCli implements Callable<Integer> {
 
     // PDFBox + OpenHTMLToPDF emit cosmetic WARNING/INFO chatter on every PDF render
     // (font fallback to LiberationSans for the standard 14 base fonts, CSS word-break
@@ -172,10 +173,10 @@ public final class OndeVerifyCli implements Callable<Integer> {
             return EXIT_FILE_ERROR;
         }
 
-        OwpFile parsed;
+        CtpFile parsed;
         try {
-            parsed = OwpFileReader.read(owpFile);
-        } catch (OwpParseException e) {
+            parsed = CtpFileReader.read(owpFile);
+        } catch (CtpParseException e) {
             return emitParseFailure(out, err, e);
         } catch (IOException e) {
             err.println("error: could not read " + owpFile + ": " + e.getMessage());
@@ -200,7 +201,7 @@ public final class OndeVerifyCli implements Callable<Integer> {
             }
         }
 
-        VerificationReport report = OwpVerifier.verify(parsed, pinnedKey, /* trusted= */ null);
+        VerificationReport report = CtpVerifier.verify(parsed, pinnedKey, /* trusted= */ null);
 
         if (json) {
             out.println(toJson(parsed, report));
@@ -260,7 +261,7 @@ public final class OndeVerifyCli implements Callable<Integer> {
      * Render and write the evidence summary in the requested format. Errors propagate to the caller
      * so the CLI can map them to exit code {@link #EXIT_FILE_ERROR}.
      */
-    private void emitSummary(OwpFile parsed, VerificationReport report, PrintWriter err)
+    private void emitSummary(CtpFile parsed, VerificationReport report, PrintWriter err)
             throws IOException {
         byte[] fileBytes = Files.readAllBytes(owpFile);
         EvidenceSummary.RenderContext ctx =
@@ -311,11 +312,11 @@ public final class OndeVerifyCli implements Callable<Integer> {
 
     /**
      * F-STORE-QUERY-ERGONOMICS item 10 — render parsed header + subject metadata without running
-     * cryptographic verification. Exit code 0 means the bytes parsed; it does NOT mean the
-     * proof verified. The {@code metadata only} banner makes this contract explicit so an
-     * operator never mistakes a successful parse for a successful verification.
+     * cryptographic verification. Exit code 0 means the bytes parsed; it does NOT mean the proof
+     * verified. The {@code metadata only} banner makes this contract explicit so an operator never
+     * mistakes a successful parse for a successful verification.
      */
-    private int emitMetadataOnly(PrintWriter out, OwpFile parsed) {
+    private int emitMetadataOnly(PrintWriter out, CtpFile parsed) {
         var subject = parsed.proof().getSubject();
         var producer = parsed.proof().getProducer();
         if (json) {
@@ -333,8 +334,11 @@ public final class OndeVerifyCli implements Callable<Integer> {
             out.println("Producer key:   " + producer.getKeyFingerprint());
             out.println("Log:            " + subject.getLog());
             out.println("Event count:    " + subject.getEventCount());
-            out.println("HLC range:      " + formatHlc(subject.getFromHlc())
-                            + " .. " + formatHlc(subject.getToHlc()));
+            out.println(
+                    "HLC range:      "
+                            + formatHlc(subject.getFromHlc())
+                            + " .. "
+                            + formatHlc(subject.getToHlc()));
             out.println();
             out.println("NOTE: --metadata-only skips cryptographic verification. To verify");
             out.println("the proof's integrity, re-run without --metadata-only.");
@@ -344,7 +348,7 @@ public final class OndeVerifyCli implements Callable<Integer> {
 
     /** Compact JSON encoding for --metadata-only --json. */
     private static String toJsonMetadata(
-            OwpFile parsed,
+            CtpFile parsed,
             io.carvetrace.verify.spec.ProofSubject subject,
             io.carvetrace.verify.spec.ProducerIdentity producer) {
         StringBuilder sb = new StringBuilder(256);
@@ -357,7 +361,8 @@ public final class OndeVerifyCli implements Callable<Integer> {
         sb.append("\"hash_alg\":\"").append(escapeJson(parsed.hashAlgorithm())).append("\",");
         sb.append("\"producer_id\":\"").append(escapeJson(subject.getProducerId())).append("\",");
         sb.append("\"producer_key_fingerprint\":\"")
-                .append(escapeJson(producer.getKeyFingerprint())).append("\",");
+                .append(escapeJson(producer.getKeyFingerprint()))
+                .append("\",");
         sb.append("\"log\":\"").append(escapeJson(subject.getLog())).append("\",");
         sb.append("\"event_count\":").append(subject.getEventCount()).append(",");
         sb.append("\"from_hlc\":").append(subject.getFromHlc()).append(",");
@@ -370,15 +375,15 @@ public final class OndeVerifyCli implements Callable<Integer> {
         return s == null ? "" : s.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
-    private int emitParseFailure(PrintWriter out, PrintWriter err, OwpParseException e) {
+    private int emitParseFailure(PrintWriter out, PrintWriter err, CtpParseException e) {
         // Render a compact failing report using the parse exception so JSON / text output is
         // consistent with cryptographic failures.
         VerificationReport.Builder rb = new VerificationReport.Builder();
         rb.fail("file_format", e.getMessage(), e.attribution());
         VerificationReport report = rb.build();
 
-        OwpFile placeholder =
-                new OwpFile(
+        CtpFile placeholder =
+                new CtpFile(
                         0,
                         0,
                         "",
@@ -386,7 +391,7 @@ public final class OndeVerifyCli implements Callable<Integer> {
                         "",
                         "",
                         new byte[0],
-                        OndeWitnessProof.getDefaultInstance());
+                        CtpWitnessProof.getDefaultInstance());
 
         if (json) {
             out.println(toJson(placeholder, report));
@@ -402,14 +407,13 @@ public final class OndeVerifyCli implements Callable<Integer> {
             }
             out.println();
             out.println("Result: VERIFICATION FAILED");
-            out.println(
-                    "Reason: " + e.getMessage() + " (attribution: " + e.attribution() + ")");
+            out.println("Reason: " + e.getMessage() + " (attribution: " + e.attribution() + ")");
         }
         return EXIT_FAILED;
     }
 
-    private void renderText(PrintWriter out, OwpFile parsed, VerificationReport report) {
-        OndeWitnessProof proof = parsed.proof();
+    private void renderText(PrintWriter out, CtpFile parsed, VerificationReport report) {
+        CtpWitnessProof proof = parsed.proof();
         ProofSubject subject = proof.getSubject();
 
         out.println("Onde Proof Verification");
@@ -475,7 +479,7 @@ public final class OndeVerifyCli implements Callable<Integer> {
         }
     }
 
-    private String toJson(OwpFile parsed, VerificationReport report) {
+    private String toJson(CtpFile parsed, VerificationReport report) {
         ObjectMapper mapper = new ObjectMapper();
         mapper.enable(SerializationFeature.INDENT_OUTPUT);
         ObjectNode root = mapper.createObjectNode();
@@ -524,7 +528,7 @@ public final class OndeVerifyCli implements Callable<Integer> {
         }
     }
 
-    private static String describeSchemaCount(OndeWitnessProof proof) {
+    private static String describeSchemaCount(CtpWitnessProof proof) {
         int count = proof.getSchemas().getSchemasCount();
         if (count == 0) {
             return "(none)";
@@ -564,7 +568,7 @@ public final class OndeVerifyCli implements Callable<Integer> {
 
     /** CLI main entry point. */
     public static void main(String[] args) {
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         cmd.addSubcommand("verify-content", new VerifyContentCommand());
         int exit = cmd.execute(args);
         System.exit(exit);

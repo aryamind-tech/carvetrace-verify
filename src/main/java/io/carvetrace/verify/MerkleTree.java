@@ -26,13 +26,13 @@ import java.util.Objects;
  * Pure Merkle-tree primitives used by the {@code .ctp} verifier.
  *
  * <p>This class is the canonical Java implementation of the construction defined in {@code
- * OWP_SPECIFICATION.md} §5.2. It contains only mathematics — no I/O, no segment access, no RocksDB
+ * CTP_SPECIFICATION.md} §5.2. It contains only mathematics — no I/O, no segment access, no RocksDB
  * dependency. The producer-side wrapper that reads event hashes from a closed segment and persists
  * intermediate nodes lives in {@code io.onde.store.merkle.SegmentMerkleTree} (Onde Store, BUSL).
  * The split is deliberate: verification must work without any server, so the math lives here in the
  * Apache-2.0 verification library.
  *
- * <h2>Algorithm summary (OWP_SPECIFICATION §5.2)</h2>
+ * <h2>Algorithm summary (CTP_SPECIFICATION §5.2)</h2>
  *
  * <ul>
  *   <li>Leaves are 32-byte SHA-256 event hashes, in event order.
@@ -47,7 +47,7 @@ import java.util.Objects;
  *
  * <p>{@link #verifyInclusion} expects sibling-only paths and derives the LEFT/RIGHT side of each
  * sibling from {@code leafIndex} parity. The {@code .ctp} on-disk wire format carries explicit
- * position bytes per OWP_SPECIFICATION §5.2 — the wire-format parser reduces a wire path to the
+ * position bytes per CTP_SPECIFICATION §5.2 — the wire-format parser reduces a wire path to the
  * shape this primitive consumes before invoking it.
  */
 public final class MerkleTree {
@@ -58,7 +58,7 @@ public final class MerkleTree {
     private MerkleTree() {}
 
     /**
-     * Compute the Merkle root over {@code leafHashes} per OWP_SPECIFICATION §5.2.
+     * Compute the Merkle root over {@code leafHashes} per CTP_SPECIFICATION §5.2.
      *
      * <p>The input list must be non-empty; every entry must be exactly {@link #HASH_LENGTH} bytes.
      * A single-leaf input returns a copy of that leaf — by spec, the root of a one-node tree is the

@@ -29,12 +29,12 @@
  * <h2>API surface</h2>
  *
  * <ul>
- *   <li>{@link io.carvetrace.verify.nonexistence.NonExistencePredicate} — sealed predicate language with
- *       five primitives ({@code SchemaHashMatches}, {@code IntendedAfterContains}, {@code
+ *   <li>{@link io.carvetrace.verify.nonexistence.NonExistencePredicate} — sealed predicate language
+ *       with five primitives ({@code SchemaHashMatches}, {@code IntendedAfterContains}, {@code
  *       SignedBy}, {@code PayloadContainsPattern}) plus {@code And} / {@code Or} composition.
  *   <li>{@link io.carvetrace.verify.nonexistence.NonExistenceProver} — the prover entry point.
- *   <li>{@link io.carvetrace.verify.nonexistence.NonExistenceProof} — the result record. PASS means no
- *       matching event was found ({@code predicateMatched = false}); FAIL surfaces the matching
+ *   <li>{@link io.carvetrace.verify.nonexistence.NonExistenceProof} — the result record. PASS means
+ *       no matching event was found ({@code predicateMatched = false}); FAIL surfaces the matching
  *       event hash.
  * </ul>
  */

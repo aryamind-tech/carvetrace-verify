@@ -21,12 +21,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.protobuf.ByteString;
-import io.carvetrace.verify.OwpFile;
-import io.carvetrace.verify.OwpFileReader;
-import io.carvetrace.verify.OwpFixture;
-import io.carvetrace.verify.OwpVerifier;
+import io.carvetrace.verify.CtpFile;
+import io.carvetrace.verify.CtpFileReader;
+import io.carvetrace.verify.CtpFixture;
+import io.carvetrace.verify.CtpVerifier;
 import io.carvetrace.verify.VerificationReport;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Unit tests for {@link EvidenceSummary} construction (D53.2 content surface) and the helpers that
- * derive presentation fields from a {@link VerificationReport} + {@link OwpFile}. These tests do
+ * derive presentation fields from a {@link VerificationReport} + {@link CtpFile}. These tests do
  * NOT depend on the renderers — they isolate the data-projection layer.
  */
 class EvidenceSummaryTest {
@@ -93,18 +93,18 @@ class EvidenceSummaryTest {
 
     @Test
     void failedSummaryCarriesAttribution(@TempDir Path tmp) throws Exception {
-        KeyPair kp = OwpFixture.newKeyPair();
-        OndeWitnessProof proof =
-                OwpFixture.buildSignedProof(kp, fill((byte) 0x11), "tamper", "x", 99);
+        KeyPair kp = CtpFixture.newKeyPair();
+        CtpWitnessProof proof =
+                CtpFixture.buildSignedProof(kp, fill((byte) 0x11), "tamper", "x", 99);
         byte[] sig = proof.getProofSignature().toByteArray();
         sig[sig.length - 1] ^= 0x01;
-        OndeWitnessProof tampered =
+        CtpWitnessProof tampered =
                 proof.toBuilder().setProofSignature(ByteString.copyFrom(sig)).build();
         Path owp = tmp.resolve("tampered.ctp");
-        byte[] bytes = OwpFixture.frame(tampered);
+        byte[] bytes = CtpFixture.frame(tampered);
         Files.write(owp, bytes);
-        OwpFile parsed = OwpFileReader.read(owp);
-        VerificationReport report = OwpVerifier.verify(parsed);
+        CtpFile parsed = CtpFileReader.read(owp);
+        VerificationReport report = CtpVerifier.verify(parsed);
 
         EvidenceSummary summary =
                 EvidenceSummary.of(
@@ -122,11 +122,11 @@ class EvidenceSummaryTest {
     }
 
     static final class SummaryFixture {
-        final OwpFile file;
+        final CtpFile file;
         final VerificationReport report;
         final byte[] bytes;
 
-        SummaryFixture(OwpFile file, VerificationReport report, byte[] bytes) {
+        SummaryFixture(CtpFile file, VerificationReport report, byte[] bytes) {
             this.file = file;
             this.report = report;
             this.bytes = bytes;
@@ -134,14 +134,14 @@ class EvidenceSummaryTest {
     }
 
     static SummaryFixture buildVerifiedFixture(Path tmp) throws Exception {
-        KeyPair kp = OwpFixture.newKeyPair();
-        OndeWitnessProof proof =
-                OwpFixture.buildSignedProof(kp, fill((byte) 0x42), "test", "test/producer", 5);
-        byte[] bytes = OwpFixture.frame(proof);
+        KeyPair kp = CtpFixture.newKeyPair();
+        CtpWitnessProof proof =
+                CtpFixture.buildSignedProof(kp, fill((byte) 0x42), "test", "test/producer", 5);
+        byte[] bytes = CtpFixture.frame(proof);
         Path owp = tmp.resolve("verified.ctp");
         Files.write(owp, bytes);
-        OwpFile parsed = OwpFileReader.read(owp);
-        VerificationReport report = OwpVerifier.verify(parsed);
+        CtpFile parsed = CtpFileReader.read(owp);
+        VerificationReport report = CtpVerifier.verify(parsed);
         return new SummaryFixture(parsed, report, bytes);
     }
 

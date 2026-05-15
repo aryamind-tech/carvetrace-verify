@@ -24,8 +24,8 @@
  * alignment, and cryptographic integrity of each side independently. Per-event comparison from a
  * {@code .ctp} alone is not possible in v1 — leaves are not transported in the file. The {@link
  * io.carvetrace.verify.comparison.EquivalenceChecker} and {@link
- * io.carvetrace.verify.comparison.OrderingChecker} primitives operate on raw {@code CarveEvent} lists when
- * callers supply them out-of-band (test fixture, side-by-side event archive, etc.).
+ * io.carvetrace.verify.comparison.OrderingChecker} primitives operate on raw {@code CarveEvent}
+ * lists when callers supply them out-of-band (test fixture, side-by-side event archive, etc.).
  *
  * <p>Per-event comparison from {@code .ctp} alone arrives in a future schema variant that carries
  * leaves; this package's API is shaped so the v2 code path drops in without breaking the {@link

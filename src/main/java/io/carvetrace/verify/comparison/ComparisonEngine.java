@@ -15,13 +15,13 @@
  */
 package io.carvetrace.verify.comparison;
 
-import io.carvetrace.verify.OwpFile;
-import io.carvetrace.verify.OwpFileReader;
-import io.carvetrace.verify.OwpParseException;
-import io.carvetrace.verify.OwpVerifier;
+import io.carvetrace.verify.CtpFile;
+import io.carvetrace.verify.CtpFileReader;
+import io.carvetrace.verify.CtpParseException;
+import io.carvetrace.verify.CtpVerifier;
 import io.carvetrace.verify.VerificationReport;
 import io.carvetrace.verify.comparison.ComparisonReport.PartitionStats;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import io.carvetrace.verify.spec.ProofSubject;
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,7 +38,7 @@ import java.util.Objects;
  * Orchestrates comparison of two {@code .ctp} streams.
  *
  * <p>v1 comparison is proof-level (per SPEC_DECISIONS.md D30): the engine reads both proofs via
- * {@link OwpFileReader}, runs {@link OwpVerifier} on each side independently, then compares the
+ * {@link CtpFileReader}, runs {@link CtpVerifier} on each side independently, then compares the
  * {@link ProofSubject} fields and the trailing Merkle anchor. Cryptographic equivalence at the leaf
  * level reduces to a single 32-byte Merkle-root comparison since both sides commit to all events
  * through the root.
@@ -78,14 +78,14 @@ public final class ComparisonEngine {
     }
 
     /**
-     * Compare two already-parsed {@code OwpFile} instances. Useful for tests and callers that have
+     * Compare two already-parsed {@code CtpFile} instances. Useful for tests and callers that have
      * parsed the proofs upstream. {@link VerificationReport} on each side is supplied separately so
      * the engine knows whether cryptographic verification passed without re-running it.
      */
     public ComparisonReport compare(
-            OwpFile source,
+            CtpFile source,
             VerificationReport sourceVerify,
-            OwpFile target,
+            CtpFile target,
             VerificationReport targetVerify) {
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(sourceVerify, "sourceVerify");
@@ -98,18 +98,18 @@ public final class ComparisonEngine {
 
     private static OwpReadOutcome readAndVerify(Path path) throws IOException {
         try {
-            OwpFile file = OwpFileReader.read(path);
-            return new OwpReadOutcome(file, OwpVerifier.verify(file), null);
-        } catch (OwpParseException e) {
+            CtpFile file = CtpFileReader.read(path);
+            return new OwpReadOutcome(file, CtpVerifier.verify(file), null);
+        } catch (CtpParseException e) {
             return new OwpReadOutcome(null, null, e);
         }
     }
 
     private static OwpReadOutcome readAndVerify(byte[] bytes) {
         try {
-            OwpFile file = OwpFileReader.parse(bytes);
-            return new OwpReadOutcome(file, OwpVerifier.verify(file), null);
-        } catch (OwpParseException e) {
+            CtpFile file = CtpFileReader.parse(bytes);
+            return new OwpReadOutcome(file, CtpVerifier.verify(file), null);
+        } catch (CtpParseException e) {
             return new OwpReadOutcome(null, null, e);
         }
     }
@@ -128,8 +128,8 @@ public final class ComparisonEngine {
             return integrityFailure(source, target, sourceOk, targetOk);
         }
 
-        OndeWitnessProof sourceProof = source.file.proof();
-        OndeWitnessProof targetProof = target.file.proof();
+        CtpWitnessProof sourceProof = source.file.proof();
+        CtpWitnessProof targetProof = target.file.proof();
         ProofSubject sourceSubject = sourceProof.getSubject();
         ProofSubject targetSubject = targetProof.getSubject();
 
@@ -260,5 +260,5 @@ public final class ComparisonEngine {
 
     /** Internal: bundle of (parsed file, verification report, parse error). */
     private record OwpReadOutcome(
-            OwpFile file, VerificationReport verify, OwpParseException parseError) {}
+            CtpFile file, VerificationReport verify, CtpParseException parseError) {}
 }

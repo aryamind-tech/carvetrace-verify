@@ -16,8 +16,8 @@
 package io.carvetrace.verify.chain;
 
 import io.carvetrace.protocol.chain.HashComputer;
-import io.carvetrace.protocol.event.MultiPartyMode;
 import io.carvetrace.protocol.event.CarveEvent;
+import io.carvetrace.protocol.event.MultiPartyMode;
 import io.carvetrace.verify.crypto.SignatureVerifier;
 import java.security.PublicKey;
 import java.util.Arrays;
@@ -35,8 +35,8 @@ import java.util.function.Function;
  *   <li>{@link MultiPartyMode#NONE}: validate the single {@link CarveEvent#producerSignature()}
  *       against {@link CarveEvent#producerKeyFingerprint()} (existing v3.0.7 behavior).
  *   <li>{@link MultiPartyMode#REQUIRED_ALL}: validate ALL signatures in {@link
- *       CarveEvent#signatures()} — index 0 against {@link CarveEvent#producerKeyFingerprint()}, index
- *       {@code i+1} against {@link CarveEvent#additionalSigners()}{@code .get(i)}.
+ *       CarveEvent#signatures()} — index 0 against {@link CarveEvent#producerKeyFingerprint()},
+ *       index {@code i+1} against {@link CarveEvent#additionalSigners()}{@code .get(i)}.
  *   <li>{@link MultiPartyMode#THRESHOLD}: validate that at least {@link
  *       CarveEvent#thresholdRequired()} signatures are present, each from a distinct fingerprint in
  *       {@code [primary] ∪ additionalSigners}, each valid against its claimed fingerprint.

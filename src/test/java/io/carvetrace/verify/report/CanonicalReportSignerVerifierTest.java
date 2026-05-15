@@ -16,7 +16,6 @@ import java.security.GeneralSecurityException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.spec.ECGenParameterSpec;
-import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +60,9 @@ class CanonicalReportSignerVerifierTest {
         CanonicalReport b = sampleReport();
         byte[] sa = CanonicalReportSerializer.serialize(a);
         byte[] sb = CanonicalReportSerializer.serialize(b);
-        assertArrayEquals(sa, sb,
+        assertArrayEquals(
+                sa,
+                sb,
                 "two builds with the same inputs MUST produce byte-identical canonical bytes");
     }
 
@@ -89,7 +90,8 @@ class CanonicalReportSignerVerifierTest {
         Attestation att = AttestationSigner.sign(r, kp.getPrivate(), fingerprint, 1715817600000L);
         // Tamper the report after signing : change matched_count.
         CanonicalReport tampered = r.toBuilder().setMatchedCount(999L).build();
-        AttestationVerifier.Result result = AttestationVerifier.verify(tampered, att, kp.getPublic());
+        AttestationVerifier.Result result =
+                AttestationVerifier.verify(tampered, att, kp.getPublic());
         assertFalse(result.ok(), "tampered report MUST fail verification");
         assertEquals(AttestationVerifier.Reason.CANONICAL_HASH_MISMATCH, result.reason());
     }
@@ -104,14 +106,16 @@ class CanonicalReportSignerVerifierTest {
         KeyPair other = g.generateKeyPair();
         AttestationVerifier.Result result = AttestationVerifier.verify(r, att, other.getPublic());
         assertFalse(result.ok());
-        assertEquals(AttestationVerifier.Reason.FINGERPRINT_MISMATCH, result.reason(),
+        assertEquals(
+                AttestationVerifier.Reason.FINGERPRINT_MISMATCH,
+                result.reason(),
                 "wrong key MUST be caught at the fingerprint check (cheaper than ECDSA)");
     }
 
     @Test
     void verify_detects_unknown_schema_version() throws GeneralSecurityException {
-        CanonicalReport r = sampleReport().toBuilder()
-                .setSchemaVersion("carvetrace.report.v999").build();
+        CanonicalReport r =
+                sampleReport().toBuilder().setSchemaVersion("carvetrace.report.v999").build();
         Attestation att = AttestationSigner.sign(r, kp.getPrivate(), fingerprint, 1715817600000L);
         AttestationVerifier.Result result = AttestationVerifier.verify(r, att, kp.getPublic());
         assertFalse(result.ok());
@@ -120,22 +124,26 @@ class CanonicalReportSignerVerifierTest {
 
     @Test
     void anomalies_round_trip_through_signing() throws GeneralSecurityException {
-        CanonicalReport r = sampleReport().toBuilder()
-                .setVerdict(CanonicalReport.Verdict.TAMPERING_DETECTED)
-                .addAnomalies(Anomaly.newBuilder()
-                        .setType(Anomaly.Type.TAMPERING)
-                        .setTxId("tx-9")
-                        .addFieldDiffs(FieldDiff.newBuilder()
-                                .setFieldName("amount")
-                                .setCarveValue("100")
-                                .setSourceValue("999")
-                                .build())
-                        .setEventHash(ByteString.copyFrom(new byte[32]))
-                        .build())
-                .setArticle12Mapping(Article12Coverage.newBuilder()
-                        .setArticle122A(Article12Coverage.ComplianceStatus.VERIFIED)
-                        .build())
-                .build();
+        CanonicalReport r =
+                sampleReport().toBuilder()
+                        .setVerdict(CanonicalReport.Verdict.TAMPERING_DETECTED)
+                        .addAnomalies(
+                                Anomaly.newBuilder()
+                                        .setType(Anomaly.Type.TAMPERING)
+                                        .setTxId("tx-9")
+                                        .addFieldDiffs(
+                                                FieldDiff.newBuilder()
+                                                        .setFieldName("amount")
+                                                        .setCarveValue("100")
+                                                        .setSourceValue("999")
+                                                        .build())
+                                        .setEventHash(ByteString.copyFrom(new byte[32]))
+                                        .build())
+                        .setArticle12Mapping(
+                                Article12Coverage.newBuilder()
+                                        .setArticle122A(Article12Coverage.ComplianceStatus.VERIFIED)
+                                        .build())
+                        .build();
         Attestation att = AttestationSigner.sign(r, kp.getPrivate(), fingerprint, 1715817600000L);
         AttestationVerifier.Result result = AttestationVerifier.verify(r, att, kp.getPublic());
         assertTrue(result.ok());
@@ -146,7 +154,8 @@ class CanonicalReportSignerVerifierTest {
         CanonicalReport r = sampleReport();
         byte[] hash = CanonicalReportSerializer.canonicalHash(r);
         byte[] payload = AttestationSigner.signedPayload(hash, r);
-        assertEquals(32 + 32 + 8, payload.length, "payload MUST be 72 bytes : hash || root || hlcBE");
+        assertEquals(
+                32 + 32 + 8, payload.length, "payload MUST be 72 bytes : hash || root || hlcBE");
         // hash prefix
         for (int i = 0; i < 32; i++) assertEquals(hash[i], payload[i]);
         // root middle (all zeros in the sample)

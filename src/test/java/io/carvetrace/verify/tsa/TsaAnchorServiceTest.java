@@ -15,7 +15,6 @@ import java.net.InetSocketAddress;
 import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
-import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
@@ -26,7 +25,6 @@ import org.bouncycastle.asn1.x509.ExtendedKeyUsage;
 import org.bouncycastle.asn1.x509.Extension;
 import org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.bouncycastle.cert.X509CertificateHolder;
-import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.cms.jcajce.JcaSignerInfoGeneratorBuilder;
@@ -57,51 +55,78 @@ class TsaAnchorServiceTest {
         KeyPair kp = kpg.generateKeyPair();
         X500Name subject = new X500Name("CN=ServiceTest TSA");
         BigInteger serial = BigInteger.valueOf(System.nanoTime());
-        JcaX509v3CertificateBuilder cb = new JcaX509v3CertificateBuilder(
-                subject, serial,
-                Date.from(fixed.minus(Duration.ofDays(30))),
-                Date.from(fixed.plus(Duration.ofDays(365))),
-                subject, kp.getPublic());
+        JcaX509v3CertificateBuilder cb =
+                new JcaX509v3CertificateBuilder(
+                        subject,
+                        serial,
+                        Date.from(fixed.minus(Duration.ofDays(30))),
+                        Date.from(fixed.plus(Duration.ofDays(365))),
+                        subject,
+                        kp.getPublic());
         JcaX509ExtensionUtils ext = new JcaX509ExtensionUtils();
-        cb.addExtension(Extension.subjectKeyIdentifier, false,
+        cb.addExtension(
+                Extension.subjectKeyIdentifier,
+                false,
                 ext.createSubjectKeyIdentifier(kp.getPublic()));
-        cb.addExtension(Extension.extendedKeyUsage, true,
+        cb.addExtension(
+                Extension.extendedKeyUsage,
+                true,
                 new ExtendedKeyUsage(KeyPurposeId.id_kp_timeStamping));
         ContentSigner signer = new JcaContentSignerBuilder("SHA256withRSA").build(kp.getPrivate());
         X509CertificateHolder holder = cb.build(signer);
         DigestCalculatorProvider digCalc = new JcaDigestCalculatorProviderBuilder().build();
-        TimeStampTokenGenerator tokenGen = new TimeStampTokenGenerator(
-                new JcaSignerInfoGeneratorBuilder(digCalc).build(signer, holder),
-                digCalc.get(new org.bouncycastle.asn1.x509.AlgorithmIdentifier(TSPAlgorithms.SHA256)),
-                new ASN1ObjectIdentifier("1.2.3.4.5"));
+        TimeStampTokenGenerator tokenGen =
+                new TimeStampTokenGenerator(
+                        new JcaSignerInfoGeneratorBuilder(digCalc).build(signer, holder),
+                        digCalc.get(
+                                new org.bouncycastle.asn1.x509.AlgorithmIdentifier(
+                                        TSPAlgorithms.SHA256)),
+                        new ASN1ObjectIdentifier("1.2.3.4.5"));
         tokenGen.addCertificates(new CollectionStore<>(java.util.List.of(holder)));
 
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/tsa", exchange -> {
-            try {
-                byte[] reqBytes = exchange.getRequestBody().readAllBytes();
-                TimeStampRequest req = new TimeStampRequest(reqBytes);
-                TimeStampResponseGenerator gen = new TimeStampResponseGenerator(
-                        tokenGen, TSPAlgorithms.ALLOWED);
-                byte[] resp = gen.generate(req, BigInteger.valueOf(System.nanoTime()),
-                        Date.from(fixed)).getEncoded();
-                exchange.getResponseHeaders().add("Content-Type", "application/timestamp-reply");
-                exchange.sendResponseHeaders(200, resp.length);
-                try (OutputStream os = exchange.getResponseBody()) { os.write(resp); }
-            } catch (Exception e) {
-                try { exchange.sendResponseHeaders(500, -1); } catch (IOException ignored) {}
-                exchange.close();
-            }
-        });
+        server.createContext(
+                "/tsa",
+                exchange -> {
+                    try {
+                        byte[] reqBytes = exchange.getRequestBody().readAllBytes();
+                        TimeStampRequest req = new TimeStampRequest(reqBytes);
+                        TimeStampResponseGenerator gen =
+                                new TimeStampResponseGenerator(tokenGen, TSPAlgorithms.ALLOWED);
+                        byte[] resp =
+                                gen.generate(
+                                                req,
+                                                BigInteger.valueOf(System.nanoTime()),
+                                                Date.from(fixed))
+                                        .getEncoded();
+                        exchange.getResponseHeaders()
+                                .add("Content-Type", "application/timestamp-reply");
+                        exchange.sendResponseHeaders(200, resp.length);
+                        try (OutputStream os = exchange.getResponseBody()) {
+                            os.write(resp);
+                        }
+                    } catch (Exception e) {
+                        try {
+                            exchange.sendResponseHeaders(500, -1);
+                        } catch (IOException ignored) {
+                        }
+                        exchange.close();
+                    }
+                });
         server.start();
-        client = TsaClient.builder()
-                .addProvider("inproc", "http://127.0.0.1:" + server.getAddress().getPort() + "/tsa")
-                .timeout(Duration.ofSeconds(5))
-                .build();
+        client =
+                TsaClient.builder()
+                        .addProvider(
+                                "inproc",
+                                "http://127.0.0.1:" + server.getAddress().getPort() + "/tsa")
+                        .timeout(Duration.ofSeconds(5))
+                        .build();
     }
 
     @AfterEach
-    void teardown() { if (server != null) server.stop(0); }
+    void teardown() {
+        if (server != null) server.stop(0);
+    }
 
     @Test
     void anchor_persists_proto_to_dir(@TempDir Path tmp) throws Exception {
@@ -130,7 +155,8 @@ class TsaAnchorServiceTest {
         List<TsaAnchor> all = svc.readAll();
         assertEquals(3, all.size());
         for (int i = 1; i < all.size(); i++) {
-            assertTrue(all.get(i).getAnchorTimeHlc() > all.get(i - 1).getAnchorTimeHlc(),
+            assertTrue(
+                    all.get(i).getAnchorTimeHlc() > all.get(i - 1).getAnchorTimeHlc(),
                     "anchors MUST be sorted by anchor_time_hlc");
         }
     }

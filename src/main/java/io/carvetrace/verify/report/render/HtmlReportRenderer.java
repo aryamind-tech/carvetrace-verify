@@ -40,7 +40,8 @@ public final class HtmlReportRenderer {
         sb.append("<title>CarveTrace Reconciliation Report</title>\n");
         sb.append("<style>\n").append(css()).append("</style>\n");
         // Embedded attestation envelope — the offline verifier extracts this script's text content.
-        sb.append("<script type=\"").append(AttestationEnvelope.MIME_TYPE)
+        sb.append("<script type=\"")
+                .append(AttestationEnvelope.MIME_TYPE)
                 .append("\" id=\"carvetrace-attestation\">\n");
         sb.append(new String(AttestationEnvelope.toJson(rendered), StandardCharsets.UTF_8));
         sb.append("</script>\n");
@@ -79,27 +80,46 @@ public final class HtmlReportRenderer {
 
     private static void renderHeader(StringBuilder sb, CanonicalReport r) {
         sb.append("<h1>CarveTrace Reconciliation Report</h1>\n");
-        String css = switch (r.getVerdict()) {
-            case VERIFIED -> "verified";
-            case PASSED_WITH_GAPS -> "gaps";
-            case TAMPERING_DETECTED -> "tampering";
-            default -> "";
-        };
-        sb.append("<div class=\"verdict ").append(css).append("\">Verdict : ")
-                .append(r.getVerdict().name()).append("</div>\n");
+        String css =
+                switch (r.getVerdict()) {
+                    case VERIFIED -> "verified";
+                    case PASSED_WITH_GAPS -> "gaps";
+                    case TAMPERING_DETECTED -> "tampering";
+                    default -> "";
+                };
+        sb.append("<div class=\"verdict ")
+                .append(css)
+                .append("\">Verdict : ")
+                .append(r.getVerdict().name())
+                .append("</div>\n");
     }
 
     private static void renderSummary(StringBuilder sb, CanonicalReport r) {
         sb.append("<h2>Summary</h2>\n<table>\n");
-        sb.append("<tr><th>Carve data source</th><td>").append(escape(r.getCarveDataSource())).append("</td></tr>\n");
-        sb.append("<tr><th>External source</th><td>").append(escape(r.getExternalSource())).append("</td></tr>\n");
-        sb.append("<tr><th>Source type</th><td>").append(escape(r.getSourceType())).append("</td></tr>\n");
+        sb.append("<tr><th>Carve data source</th><td>")
+                .append(escape(r.getCarveDataSource()))
+                .append("</td></tr>\n");
+        sb.append("<tr><th>External source</th><td>")
+                .append(escape(r.getExternalSource()))
+                .append("</td></tr>\n");
+        sb.append("<tr><th>Source type</th><td>")
+                .append(escape(r.getSourceType()))
+                .append("</td></tr>\n");
         sb.append("<tr><th>Period (HLC)</th><td>")
-                .append(r.getPeriodFromHlc()).append(" → ").append(r.getPeriodToHlc()).append("</td></tr>\n");
-        sb.append("<tr><th>Events in chain</th><td>").append(r.getEventsCount()).append("</td></tr>\n");
-        sb.append("<tr><th>Source rows</th><td>").append(r.getSourceRowsCount()).append("</td></tr>\n");
+                .append(r.getPeriodFromHlc())
+                .append(" → ")
+                .append(r.getPeriodToHlc())
+                .append("</td></tr>\n");
+        sb.append("<tr><th>Events in chain</th><td>")
+                .append(r.getEventsCount())
+                .append("</td></tr>\n");
+        sb.append("<tr><th>Source rows</th><td>")
+                .append(r.getSourceRowsCount())
+                .append("</td></tr>\n");
         sb.append("<tr><th>Matched</th><td>").append(r.getMatchedCount()).append("</td></tr>\n");
-        sb.append("<tr><th>Anomalies</th><td>").append(r.getAnomaliesCount()).append("</td></tr>\n");
+        sb.append("<tr><th>Anomalies</th><td>")
+                .append(r.getAnomaliesCount())
+                .append("</td></tr>\n");
         sb.append("</table>\n");
     }
 
@@ -107,13 +127,27 @@ public final class HtmlReportRenderer {
         Article12Coverage cov = r.getArticle12Mapping();
         sb.append("<h2>EU AI Act Article 12 coverage</h2>\n<table>\n");
         sb.append("<tr><th>Sub-article</th><th>Status</th></tr>\n");
-        sb.append("<tr><td>12.1</td><td>").append(cov.getArticle121().name()).append("</td></tr>\n");
-        sb.append("<tr><td>12.2(a)</td><td>").append(cov.getArticle122A().name()).append("</td></tr>\n");
-        sb.append("<tr><td>12.2(b)</td><td>").append(cov.getArticle122B().name()).append("</td></tr>\n");
-        sb.append("<tr><td>12.2(c)</td><td>").append(cov.getArticle122C().name()).append("</td></tr>\n");
-        sb.append("<tr><td>12.2(d)</td><td>").append(cov.getArticle122D().name()).append("</td></tr>\n");
-        sb.append("<tr><td>12.3</td><td>").append(cov.getArticle123().name()).append("</td></tr>\n");
-        sb.append("<tr><td>12.4</td><td>").append(cov.getArticle124().name()).append("</td></tr>\n");
+        sb.append("<tr><td>12.1</td><td>")
+                .append(cov.getArticle121().name())
+                .append("</td></tr>\n");
+        sb.append("<tr><td>12.2(a)</td><td>")
+                .append(cov.getArticle122A().name())
+                .append("</td></tr>\n");
+        sb.append("<tr><td>12.2(b)</td><td>")
+                .append(cov.getArticle122B().name())
+                .append("</td></tr>\n");
+        sb.append("<tr><td>12.2(c)</td><td>")
+                .append(cov.getArticle122C().name())
+                .append("</td></tr>\n");
+        sb.append("<tr><td>12.2(d)</td><td>")
+                .append(cov.getArticle122D().name())
+                .append("</td></tr>\n");
+        sb.append("<tr><td>12.3</td><td>")
+                .append(cov.getArticle123().name())
+                .append("</td></tr>\n");
+        sb.append("<tr><td>12.4</td><td>")
+                .append(cov.getArticle124().name())
+                .append("</td></tr>\n");
         sb.append("</table>\n");
     }
 
@@ -121,13 +155,22 @@ public final class HtmlReportRenderer {
         sb.append("<h2>Anomalies (").append(r.getAnomaliesCount()).append(")</h2>\n<table>\n");
         sb.append("<tr><th>Type</th><th>Tx ID</th><th>Field diffs</th><th>Event hash</th></tr>\n");
         for (Anomaly a : r.getAnomaliesList()) {
-            sb.append("<tr><td>").append(a.getType().name()).append("</td><td>")
-                    .append(escape(a.getTxId())).append("</td><td>");
+            sb.append("<tr><td>")
+                    .append(a.getType().name())
+                    .append("</td><td>")
+                    .append(escape(a.getTxId()))
+                    .append("</td><td>");
             for (var fd : a.getFieldDiffsList()) {
-                sb.append(escape(fd.getFieldName())).append(": ").append(escape(fd.getCarveValue()))
-                        .append(" → ").append(escape(fd.getSourceValue())).append("<br/>");
+                sb.append(escape(fd.getFieldName()))
+                        .append(": ")
+                        .append(escape(fd.getCarveValue()))
+                        .append(" → ")
+                        .append(escape(fd.getSourceValue()))
+                        .append("<br/>");
             }
-            sb.append("</td><td class=\"hash\">").append(hex(a.getEventHash())).append("</td></tr>\n");
+            sb.append("</td><td class=\"hash\">")
+                    .append(hex(a.getEventHash()))
+                    .append("</td></tr>\n");
         }
         sb.append("</table>\n");
     }
@@ -136,24 +179,36 @@ public final class HtmlReportRenderer {
         sb.append("<h2>TSA anchors (").append(r.getTsaAnchorsCount()).append(")</h2>\n<table>\n");
         sb.append("<tr><th>Provider</th><th>Anchor HLC</th><th>Chain head at anchor</th></tr>\n");
         for (TsaAnchor t : r.getTsaAnchorsList()) {
-            sb.append("<tr><td>").append(escape(t.getTsaProvider())).append("</td><td>")
-                    .append(t.getAnchorTimeHlc()).append("</td><td class=\"hash\">")
-                    .append(hex(t.getChainHeadAtAnchor())).append("</td></tr>\n");
+            sb.append("<tr><td>")
+                    .append(escape(t.getTsaProvider()))
+                    .append("</td><td>")
+                    .append(t.getAnchorTimeHlc())
+                    .append("</td><td class=\"hash\">")
+                    .append(hex(t.getChainHeadAtAnchor()))
+                    .append("</td></tr>\n");
         }
         sb.append("</table>\n");
     }
 
     private static void renderCryptoFooter(StringBuilder sb, CanonicalReport r) {
         sb.append("<h2>Cryptographic anchors</h2>\n<table>\n");
-        sb.append("<tr><th>Chain root</th><td class=\"hash\">").append(hex(r.getChainRoot())).append("</td></tr>\n");
+        sb.append("<tr><th>Chain root</th><td class=\"hash\">")
+                .append(hex(r.getChainRoot()))
+                .append("</td></tr>\n");
         sb.append("<tr><th>Producer key fingerprint</th><td class=\"hash\">")
-                .append(hex(r.getProducerKeyFingerprint())).append("</td></tr>\n");
-        sb.append("<tr><th>Schema version</th><td>").append(escape(r.getSchemaVersion())).append("</td></tr>\n");
-        sb.append("<tr><th>Generated at HLC</th><td>").append(r.getGeneratedAtHlc()).append("</td></tr>\n");
+                .append(hex(r.getProducerKeyFingerprint()))
+                .append("</td></tr>\n");
+        sb.append("<tr><th>Schema version</th><td>")
+                .append(escape(r.getSchemaVersion()))
+                .append("</td></tr>\n");
+        sb.append("<tr><th>Generated at HLC</th><td>")
+                .append(r.getGeneratedAtHlc())
+                .append("</td></tr>\n");
         sb.append("</table>\n");
-        sb.append("<p style=\"font-size:9pt;color:#555;margin-top:24pt;\">"
-                + "Cryptographic attestation embedded in the document head as JSON. Verify offline with"
-                + " <code>carvetrace verify &lt;file&gt;</code>.</p>\n");
+        sb.append(
+                "<p style=\"font-size:9pt;color:#555;margin-top:24pt;\">"
+                        + "Cryptographic attestation embedded in the document head as JSON. Verify offline with"
+                        + " <code>carvetrace verify &lt;file&gt;</code>.</p>\n");
     }
 
     private static String hex(ByteString b) {
@@ -162,7 +217,9 @@ public final class HtmlReportRenderer {
 
     private static String escape(String s) {
         if (s == null) return "";
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        return s.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
                 .replace("\"", "&quot;");
     }
 }

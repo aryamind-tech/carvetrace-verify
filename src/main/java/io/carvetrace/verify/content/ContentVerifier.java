@@ -31,8 +31,8 @@ import java.util.Objects;
  * recomputes their SHA-256, and compares against the ref's declared hash (PM.01, spec v2.4).
  *
  * <p>This is the "full verification" arm of the prompt. The "chain-only" arm is just {@link
- * io.carvetrace.verify.OwpVerifier}: it never calls this class, never resolves URIs, and never reads
- * customer content. Operators select between the two via the verify CLI's {@code
+ * io.carvetrace.verify.CtpVerifier}: it never calls this class, never resolves URIs, and never
+ * reads customer content. Operators select between the two via the verify CLI's {@code
  * --full-content-check} flag.
  */
 public final class ContentVerifier {

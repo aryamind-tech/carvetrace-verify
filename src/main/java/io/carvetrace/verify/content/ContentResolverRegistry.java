@@ -28,8 +28,8 @@ import java.util.ServiceLoader;
  *
  * <p>Bundled resolvers ({@link FileContentResolver}, {@link HttpContentResolver}) are pre-pended
  * even if no service files are present, so the verifier works out-of-the-box. Customers who add
- * their own resolvers (via {@code META-INF/services/io.carvetrace.verify.content.ContentResolver}) get
- * those loaded ahead of the bundled set on the next discovery pass — last-registered wins for
+ * their own resolvers (via {@code META-INF/services/io.carvetrace.verify.content.ContentResolver})
+ * get those loaded ahead of the bundled set on the next discovery pass — last-registered wins for
  * customer URIs.
  */
 public final class ContentResolverRegistry {

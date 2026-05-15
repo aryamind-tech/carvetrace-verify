@@ -1,6 +1,6 @@
 # CarveTrace Verify
 
-Java reference verifier for .ctp and .owp files
+Java reference verifier for .ctp and .ctp files
 
 ## License
 

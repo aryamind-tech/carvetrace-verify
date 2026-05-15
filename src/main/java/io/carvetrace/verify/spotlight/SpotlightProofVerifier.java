@@ -17,19 +17,24 @@ import java.util.Objects;
  *
  * <ol>
  *   <li>Schema version matches v0.1.1.
- *   <li>Re-derive the leaf hash : {@code SHA-256(event_payload)}, compare to the proof's
- *       implicit leaf hash by reconstructing the path back to {@code chain_root}.
+ *   <li>Re-derive the leaf hash : {@code SHA-256(event_payload)}, compare to the proof's implicit
+ *       leaf hash by reconstructing the path back to {@code chain_root}.
  *   <li>Merkle path verification — {@code verifyInclusion(leaf, leafIndex, path, chain_root)}.
  * </ol>
  *
- * <p>Note : v0.1.1 spotlight does NOT verify the producer's ECDSA signature over the event
- * preimage — that requires the producer's public key + the canonical preimage encoding, which is
- * out of scope for this thin builder. The Phase 6.1 unified {@code carvetrace verify} command
- * additionally signature-verifies via the operator's attestation when present.
+ * <p>Note : v0.1.1 spotlight does NOT verify the producer's ECDSA signature over the event preimage
+ * — that requires the producer's public key + the canonical preimage encoding, which is out of
+ * scope for this thin builder. The Phase 6.1 unified {@code carvetrace verify} command additionally
+ * signature-verifies via the operator's attestation when present.
  */
 public final class SpotlightProofVerifier {
 
-    public enum Reason { VERIFIED, SCHEMA_VERSION_UNKNOWN, LEAF_NOT_IN_TREE, MALFORMED }
+    public enum Reason {
+        VERIFIED,
+        SCHEMA_VERSION_UNKNOWN,
+        LEAF_NOT_IN_TREE,
+        MALFORMED
+    }
 
     public record Result(boolean ok, Reason reason, String detail) {}
 
@@ -38,9 +43,14 @@ public final class SpotlightProofVerifier {
     public static Result verify(SpotlightProof proof) {
         Objects.requireNonNull(proof, "proof");
         if (!SpotlightProofBuilder.SCHEMA_VERSION.equals(proof.getSchemaVersion())) {
-            return new Result(false, Reason.SCHEMA_VERSION_UNKNOWN,
-                    "spotlight schema_version is '" + proof.getSchemaVersion()
-                            + "' ; this verifier knows '" + SpotlightProofBuilder.SCHEMA_VERSION + "'");
+            return new Result(
+                    false,
+                    Reason.SCHEMA_VERSION_UNKNOWN,
+                    "spotlight schema_version is '"
+                            + proof.getSchemaVersion()
+                            + "' ; this verifier knows '"
+                            + SpotlightProofBuilder.SCHEMA_VERSION
+                            + "'");
         }
         byte[] payload = proof.getEventPayload().toByteArray();
         if (payload.length == 0) {
@@ -63,16 +73,21 @@ public final class SpotlightProofVerifier {
             return new Result(false, Reason.MALFORMED, "merkle path malformed: " + e.getMessage());
         }
         if (!ok) {
-            return new Result(false, Reason.LEAF_NOT_IN_TREE,
+            return new Result(
+                    false,
+                    Reason.LEAF_NOT_IN_TREE,
                     "computed leaf (SHA-256 of event_payload) does not reconstruct the chain_root"
-                            + " via the supplied merkle_path at leafIndex=" + leafIndex);
+                            + " via the supplied merkle_path at leafIndex="
+                            + leafIndex);
         }
         // Cross-check declared event_hash : we don't have the canonical preimage encoding here so
         // we don't recompute it ; that's the producer's job. We DO check that the declared hash
         // is non-empty and 32 bytes (a structural sanity check).
         byte[] declaredHash = proof.getEventHash().toByteArray();
         if (declaredHash.length != 32) {
-            return new Result(false, Reason.MALFORMED,
+            return new Result(
+                    false,
+                    Reason.MALFORMED,
                     "event_hash MUST be 32 bytes ; got " + declaredHash.length);
         }
         // Cross-impl invariant : declaredHash MUST equal computedLeaf when payload is the canonical

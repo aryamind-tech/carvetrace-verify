@@ -16,9 +16,9 @@
 package io.carvetrace.verify.nonexistence;
 
 import io.carvetrace.protocol.event.CarveEvent;
-import io.carvetrace.verify.OwpFile;
-import io.carvetrace.verify.OwpFileReader;
-import io.carvetrace.verify.OwpParseException;
+import io.carvetrace.verify.CtpFile;
+import io.carvetrace.verify.CtpFileReader;
+import io.carvetrace.verify.CtpParseException;
 import io.carvetrace.verify.spec.ProofSubject;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -38,8 +38,8 @@ import java.util.Optional;
  *
  * <p>The {@code .ctp} file is opened only to read its {@link ProofSubject} window for this
  * range-coverage check; the prover does NOT re-run the cryptographic verification of the file.
- * Callers MUST run {@link io.carvetrace.verify.OwpVerifier} themselves before trusting a non-existence
- * proof — the spec (§7.7) makes this explicit.
+ * Callers MUST run {@link io.carvetrace.verify.CtpVerifier} themselves before trusting a
+ * non-existence proof — the spec (§7.7) makes this explicit.
  *
  * <p>This class is stateless and thread-safe.
  */
@@ -58,7 +58,7 @@ public final class NonExistenceProver {
      * @param predicate the predicate to check against each in-range event
      * @return a {@link NonExistenceProof} describing the outcome
      * @throws IOException if the {@code .ctp} file is unreadable
-     * @throws OwpParseException if the {@code .ctp} file is structurally malformed
+     * @throws CtpParseException if the {@code .ctp} file is structurally malformed
      * @throws IllegalArgumentException if {@code [startHlc, endHlc]} is not fully covered by the
      *     {@code .ctp}'s subject window
      */
@@ -68,7 +68,7 @@ public final class NonExistenceProver {
             long startHlc,
             long endHlc,
             NonExistencePredicate predicate)
-            throws IOException, OwpParseException {
+            throws IOException, CtpParseException {
         Objects.requireNonNull(owpFile, "owpFile");
         Objects.requireNonNull(events, "events");
         Objects.requireNonNull(predicate, "predicate");
@@ -77,7 +77,7 @@ public final class NonExistenceProver {
                     "startHlc (" + startHlc + ") must be <= endHlc (" + endHlc + ")");
         }
 
-        OwpFile parsed = OwpFileReader.read(owpFile);
+        CtpFile parsed = CtpFileReader.read(owpFile);
         ProofSubject subject = parsed.proof().getSubject();
         if (startHlc < subject.getFromHlc() || endHlc > subject.getToHlc()) {
             throw new IllegalArgumentException(

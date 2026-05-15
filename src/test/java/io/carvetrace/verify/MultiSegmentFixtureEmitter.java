@@ -15,7 +15,7 @@
  */
 package io.carvetrace.verify;
 
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
@@ -53,7 +53,7 @@ class MultiSegmentFixtureEmitter {
         Path outDir = Path.of(dir);
         Files.createDirectories(outDir);
 
-        KeyPair kp = OwpFixture.newKeyPair();
+        KeyPair kp = CtpFixture.newKeyPair();
         emit(kp, 2, 5, "multi-seg-2", "ms/p", 2L, outDir.resolve("V07-multi-segment-2.ctp"));
         emit(kp, 3, 7, "multi-seg-3", "ms/p", 3L, outDir.resolve("V08-multi-segment-3.ctp"));
         emit(kp, 5, 4, "multi-seg-5", "ms/p", 5L, outDir.resolve("V09-multi-segment-5.ctp"));
@@ -62,14 +62,14 @@ class MultiSegmentFixtureEmitter {
     private static void emit(
             KeyPair kp, int segCount, int leavesPerSeg, String log, String pid, long hlc, Path out)
             throws Exception {
-        OndeWitnessProof proof =
-                OwpFixture.buildMultiSegmentSignedProof(kp, segCount, leavesPerSeg, log, pid, hlc);
-        byte[] framed = OwpFixture.frame(proof);
+        CtpWitnessProof proof =
+                CtpFixture.buildMultiSegmentSignedProof(kp, segCount, leavesPerSeg, log, pid, hlc);
+        byte[] framed = CtpFixture.frame(proof);
         Files.write(out, framed);
 
         // Verify before writing — guard against accidentally committing a broken fixture.
-        OwpFile parsed = OwpFileReader.parse(framed);
-        VerificationReport report = OwpVerifier.verify(parsed);
+        CtpFile parsed = CtpFileReader.parse(framed);
+        VerificationReport report = CtpVerifier.verify(parsed);
         if (report.result() != VerificationReport.Result.VERIFIED) {
             throw new AssertionError(
                     "fixture "

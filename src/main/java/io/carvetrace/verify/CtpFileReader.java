@@ -21,7 +21,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.cbor.CBORFactory;
 import com.fasterxml.jackson.dataformat.cbor.CBORParser;
 import com.google.protobuf.InvalidProtocolBufferException;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,33 +31,30 @@ import java.util.Arrays;
 import java.util.Objects;
 
 /**
- * Parses the on-disk {@code .ctp} layout defined in OWP_SPECIFICATION §3: {@code [magic 4 B "CTP1"]
+ * Parses the on-disk {@code .ctp} layout defined in CTP_SPECIFICATION §3: {@code [magic 4 B "CTP1"]
  * [cbor header] [protobuf payload]}.
  *
- * <p>This reader implements steps 1–6 of the verification algorithm in OWP_SPECIFICATION §7 (magic,
+ * <p>This reader implements steps 1–6 of the verification algorithm in CTP_SPECIFICATION §7 (magic,
  * CBOR decode, header validation, file-length check, payload SHA-256 check, payload Protobuf
- * decode). The cryptographic verification of fields 1–8 lives in {@link OwpVerifier}; keeping the
+ * decode). The cryptographic verification of fields 1–8 lives in {@link CtpVerifier}; keeping the
  * two stages separate lets callers diagnose framing failures (which surface as {@link
- * OwpParseException}) distinctly from cryptographic failures (which surface as verification-report
+ * CtpParseException}) distinctly from cryptographic failures (which surface as verification-report
  * fields).
  */
-public final class OwpFileReader {
+public final class CtpFileReader {
 
-    /** Magic prefix per OWP_SPECIFICATION §3.1. v0.1.x writers emit this magic ("OWP1") and
-     *  the cross-impl harness fixtures use it ; preserved for back-compat. */
-    public static final byte[] MAGIC = {0x4F, 0x57, 0x50, 0x31};
-
-    /** v0.1.2 — additional magic accepted by the reader for forward-compat with brand-aligned
-     *  files written by future versions. ASCII bytes "CTP1". The writer continues to emit
-     *  {@link #MAGIC} (OWP1) ; the reader tolerates either prefix. Cross-impl harness 28
-     *  fixtures stay on OWP1 so byte-identity is preserved by construction. */
-    public static final byte[] MAGIC_CTP1 = {0x43, 0x54, 0x50, 0x31};
+    /**
+     * Magic prefix per CTP_SPECIFICATION §3.1 — ASCII bytes "CTP1". This is the only magic the
+     * reader accepts; the legacy "OWP1" prefix (used by Onde-era files before the 2026-05-15
+     * rebrand) was retired during the CARVETRACE.REBRAND.SHIP no-back-compat pass.
+     */
+    public static final byte[] MAGIC = {0x43, 0x54, 0x50, 0x31};
 
     /** Required {@code header.alg} value in v1. */
     public static final String EXPECTED_ALGORITHM = "SHA256";
 
     /** Required {@code header.ct} value in v1. */
-    public static final String EXPECTED_CONTENT_TYPE = "application/onde.witness.v1";
+    public static final String EXPECTED_CONTENT_TYPE = "application/carvetrace.witness.v1";
 
     /** Default value for {@code header.enc} when the key is absent. */
     public static final String DEFAULT_ENCODING = "identity";
@@ -68,30 +65,29 @@ public final class OwpFileReader {
     private static final CBORFactory CBOR_FACTORY = new CBORFactory();
     private static final ObjectMapper CBOR_MAPPER = new ObjectMapper(CBOR_FACTORY);
 
-    private OwpFileReader() {}
+    private CtpFileReader() {}
 
     /** Read the file at {@code path} and parse it. Convenience over {@link #parse(byte[])}. */
-    public static OwpFile read(Path path) throws IOException, OwpParseException {
+    public static CtpFile read(Path path) throws IOException, CtpParseException {
         Objects.requireNonNull(path, "path");
         return parse(Files.readAllBytes(path));
     }
 
     /**
-     * Parse the on-disk byte sequence into a structured {@link OwpFile}. Performs the
-     * non-cryptographic validation steps from OWP_SPECIFICATION §7 (1–6); cryptographic checks
-     * happen in {@link OwpVerifier}.
+     * Parse the on-disk byte sequence into a structured {@link CtpFile}. Performs the
+     * non-cryptographic validation steps from CTP_SPECIFICATION §7 (1–6); cryptographic checks
+     * happen in {@link CtpVerifier}.
      *
-     * @throws OwpParseException for any framing-level failure with a descriptive attribution.
+     * @throws CtpParseException for any framing-level failure with a descriptive attribution.
      */
-    public static OwpFile parse(byte[] bytes) throws OwpParseException {
+    public static CtpFile parse(byte[] bytes) throws CtpParseException {
         Objects.requireNonNull(bytes, "bytes");
         if (bytes.length < MAGIC.length) {
-            throw new OwpParseException("file shorter than 4-byte magic prefix", "file");
+            throw new CtpParseException("file shorter than 4-byte magic prefix", "file");
         }
         byte[] prefix = Arrays.copyOfRange(bytes, 0, MAGIC.length);
-        if (!Arrays.equals(MAGIC, prefix) && !Arrays.equals(MAGIC_CTP1, prefix)) {
-            throw new OwpParseException(
-                    "bad magic — not an .ctp file (expected OWP1 or CTP1)", "file");
+        if (!Arrays.equals(MAGIC, prefix)) {
+            throw new CtpParseException("bad magic — not a .ctp file (expected CTP1)", "file");
         }
 
         // Find where the CBOR header ends by parsing exactly one CBOR data item starting at
@@ -104,7 +100,7 @@ public final class OwpFileReader {
                 CBOR_FACTORY.createParser(bytes, MAGIC.length, bytes.length - MAGIC.length)) {
             JsonToken first = parser.nextToken();
             if (first != JsonToken.START_OBJECT) {
-                throw new OwpParseException("CBOR header is not a map", "header");
+                throw new CtpParseException("CBOR header is not a map", "header");
             }
             header = CBOR_MAPPER.readTree(parser);
             // After readTree consumes through END_OBJECT, the parser's input offset points just
@@ -112,13 +108,13 @@ public final class OwpFileReader {
             // than 2 GiB would already have been rejected by the protobuf payload limits upstream.
             cborEnd = (int) parser.getCurrentLocation().getByteOffset();
         } catch (IOException e) {
-            throw new OwpParseException(
+            throw new CtpParseException(
                     "malformed CBOR header — bundle structure does not match .ctp v1 framing",
                     "header",
                     e);
         }
         if (header == null || !header.isObject()) {
-            throw new OwpParseException("CBOR header is not a map", "header");
+            throw new CtpParseException("CBOR header is not a map", "header");
         }
 
         int v = requireUnsignedInt(header, "v");
@@ -129,7 +125,7 @@ public final class OwpFileReader {
         String enc = header.has("enc") ? requireString(header, "enc") : DEFAULT_ENCODING;
 
         if (v != SUPPORTED_HEADER_VERSION) {
-            throw new OwpParseException(
+            throw new CtpParseException(
                     "unsupported header.v: "
                             + v
                             + " (this verifier supports "
@@ -138,7 +134,7 @@ public final class OwpFileReader {
                     "v");
         }
         if (!EXPECTED_ALGORITHM.equals(alg)) {
-            throw new OwpParseException(
+            throw new CtpParseException(
                     "unsupported header.alg: '"
                             + alg
                             + "' (this verifier supports '"
@@ -147,7 +143,7 @@ public final class OwpFileReader {
                     "alg");
         }
         if (!EXPECTED_CONTENT_TYPE.equals(ct)) {
-            throw new OwpParseException(
+            throw new CtpParseException(
                     "unsupported header.ct: '"
                             + ct
                             + "' (this verifier supports '"
@@ -158,7 +154,7 @@ public final class OwpFileReader {
         if (!DEFAULT_ENCODING.equals(enc)) {
             // v1 verifier supports identity encoding only. zstd is permitted by the spec
             // but unimplemented here — surface the limitation rather than silently failing.
-            throw new OwpParseException(
+            throw new CtpParseException(
                     "unsupported header.enc: '"
                             + enc
                             + "' (v1 verifier supports '"
@@ -167,14 +163,14 @@ public final class OwpFileReader {
                     "enc");
         }
         if (declaredHash.length != 32) {
-            throw new OwpParseException(
+            throw new CtpParseException(
                     "header.h must be 32 bytes for SHA256, got " + declaredHash.length, "h");
         }
         if (len < 0) {
-            throw new OwpParseException("header.len must be non-negative, got " + len, "len");
+            throw new CtpParseException("header.len must be non-negative, got " + len, "len");
         }
         if (cborEnd + len != bytes.length) {
-            throw new OwpParseException(
+            throw new CtpParseException(
                     "payload length mismatch: header.len="
                             + len
                             + " but file has "
@@ -186,64 +182,64 @@ public final class OwpFileReader {
         byte[] payload = Arrays.copyOfRange(bytes, cborEnd, cborEnd + (int) len);
         byte[] computedHash = sha256(payload);
         if (!Arrays.equals(computedHash, declaredHash)) {
-            throw new OwpParseException(
+            throw new CtpParseException(
                     "header.h does not match SHA-256 over payload bytes", "header.h");
         }
 
-        OndeWitnessProof proof;
+        CtpWitnessProof proof;
         try {
-            proof = OndeWitnessProof.parseFrom(payload);
+            proof = CtpWitnessProof.parseFrom(payload);
         } catch (InvalidProtocolBufferException e) {
-            throw new OwpParseException(
-                    "malformed protobuf payload — proof bytes are not a valid OndeWitnessProof message",
+            throw new CtpParseException(
+                    "malformed protobuf payload — proof bytes are not a valid CtpWitnessProof message",
                     "protobuf",
                     e);
         }
 
-        return new OwpFile(v, len, alg, declaredHash, ct, enc, payload, proof);
+        return new CtpFile(v, len, alg, declaredHash, ct, enc, payload, proof);
     }
 
-    private static int requireUnsignedInt(JsonNode header, String key) throws OwpParseException {
+    private static int requireUnsignedInt(JsonNode header, String key) throws CtpParseException {
         if (!header.has(key)) {
-            throw new OwpParseException("CBOR header missing required key '" + key + "'", key);
+            throw new CtpParseException("CBOR header missing required key '" + key + "'", key);
         }
         JsonNode node = header.get(key);
         if (!node.canConvertToInt() || node.asInt() < 0) {
-            throw new OwpParseException("CBOR header '" + key + "' is not an unsigned int", key);
+            throw new CtpParseException("CBOR header '" + key + "' is not an unsigned int", key);
         }
         return node.asInt();
     }
 
-    private static long requireUnsignedLong(JsonNode header, String key) throws OwpParseException {
+    private static long requireUnsignedLong(JsonNode header, String key) throws CtpParseException {
         if (!header.has(key)) {
-            throw new OwpParseException("CBOR header missing required key '" + key + "'", key);
+            throw new CtpParseException("CBOR header missing required key '" + key + "'", key);
         }
         JsonNode node = header.get(key);
         if (!node.canConvertToLong() || node.asLong() < 0) {
-            throw new OwpParseException("CBOR header '" + key + "' is not an unsigned int64", key);
+            throw new CtpParseException("CBOR header '" + key + "' is not an unsigned int64", key);
         }
         return node.asLong();
     }
 
-    private static String requireString(JsonNode header, String key) throws OwpParseException {
+    private static String requireString(JsonNode header, String key) throws CtpParseException {
         if (!header.has(key) || !header.get(key).isTextual()) {
-            throw new OwpParseException("CBOR header '" + key + "' is not a text string", key);
+            throw new CtpParseException("CBOR header '" + key + "' is not a text string", key);
         }
         return header.get(key).asText();
     }
 
-    private static byte[] requireBinary(JsonNode header, String key) throws OwpParseException {
+    private static byte[] requireBinary(JsonNode header, String key) throws CtpParseException {
         if (!header.has(key)) {
-            throw new OwpParseException("CBOR header missing required key '" + key + "'", key);
+            throw new CtpParseException("CBOR header missing required key '" + key + "'", key);
         }
         try {
             byte[] out = header.get(key).binaryValue();
             if (out == null) {
-                throw new OwpParseException("CBOR header '" + key + "' is not a byte string", key);
+                throw new CtpParseException("CBOR header '" + key + "' is not a byte string", key);
             }
             return out;
         } catch (IOException e) {
-            throw new OwpParseException(
+            throw new CtpParseException(
                     "CBOR header '" + key + "' could not be decoded as bytes: " + e.getMessage(),
                     key,
                     e);

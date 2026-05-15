@@ -19,8 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.carvetrace.protocol.content.CarveContent;
 import io.carvetrace.protocol.content.ContentRef;
-import io.carvetrace.protocol.content.OndeContent;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,7 +34,7 @@ class ContentVerifierTest {
         byte[] body = "the witness saw it happen".getBytes();
         Path file = tmp.resolve("evidence.txt");
         Files.write(file, body);
-        byte[] hash = OndeContent.hash(body);
+        byte[] hash = CarveContent.hash(body);
 
         ContentRef ref = new ContentRef(file.toUri().toString(), hash, body.length, "text/plain");
 
@@ -50,7 +50,7 @@ class ContentVerifierTest {
         byte[] body = "tampered evidence".getBytes();
         Path file = tmp.resolve("evidence.txt");
         Files.write(file, body);
-        byte[] wrongHash = OndeContent.hash("a different document".getBytes());
+        byte[] wrongHash = CarveContent.hash("a different document".getBytes());
 
         ContentRef ref =
                 new ContentRef(file.toUri().toString(), wrongHash, body.length, "text/plain");
@@ -67,7 +67,7 @@ class ContentVerifierTest {
         byte[] body = "five.".getBytes();
         Path file = tmp.resolve("evidence.txt");
         Files.write(file, body);
-        byte[] hash = OndeContent.hash(body);
+        byte[] hash = CarveContent.hash(body);
 
         // Claim more bytes than the file has.
         ContentRef ref = new ContentRef(file.toUri().toString(), hash, 9999L, "text/plain");
@@ -81,7 +81,7 @@ class ContentVerifierTest {
     @Test
     void reportsUnsupportedScheme() {
         // The 'ipfs' scheme has no bundled resolver; should report cleanly.
-        byte[] hash = OndeContent.hash("ipfs body".getBytes());
+        byte[] hash = CarveContent.hash("ipfs body".getBytes());
         ContentRef ref =
                 new ContentRef(
                         "ipfs://QmExampleCidStringForTestingPurposesOnly",
@@ -96,7 +96,7 @@ class ContentVerifierTest {
 
     @Test
     void reportsResolverFailureForMissingFile(@TempDir Path tmp) {
-        byte[] hash = OndeContent.hash(new byte[] {});
+        byte[] hash = CarveContent.hash(new byte[] {});
         ContentRef ref =
                 new ContentRef(
                         tmp.resolve("does-not-exist.bin").toUri().toString(),

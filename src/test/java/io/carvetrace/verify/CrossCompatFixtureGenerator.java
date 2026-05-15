@@ -15,7 +15,7 @@
  */
 package io.carvetrace.verify;
 
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
@@ -61,28 +61,28 @@ class CrossCompatFixtureGenerator {
         KeyPair kp = kpg.generateKeyPair();
 
         // Vector A — single-leaf, full-audit. Should verify under the WASM
-        // verifier byte-for-byte identically to OwpVerifierTest's vector-A
+        // verifier byte-for-byte identically to CtpVerifierTest's vector-A
         // assertion.
-        byte[] leaf = OwpFixture.sha256("vector-a-leaf".getBytes());
-        OndeWitnessProof good =
-                OwpFixture.buildSignedProof(kp, leaf, "vector-a", "acme/payments", 1);
-        Files.write(outDir.resolve("vector_a.ctp"), OwpFixture.frame(good));
+        byte[] leaf = CtpFixture.sha256("vector-a-leaf".getBytes());
+        CtpWitnessProof good =
+                CtpFixture.buildSignedProof(kp, leaf, "vector-a", "acme/payments", 1);
+        Files.write(outDir.resolve("vector_a.ctp"), CtpFixture.frame(good));
 
         // Tampered: flip the last byte of proof_signature, re-frame so the
         // CBOR header's payload SHA-256 stays consistent (and the verifier
         // therefore reaches the cryptographic step before failing).
         byte[] sig = good.getProofSignature().toByteArray();
         sig[sig.length - 1] ^= 0x01;
-        OndeWitnessProof bad =
+        CtpWitnessProof bad =
                 good.toBuilder()
                         .setProofSignature(com.google.protobuf.ByteString.copyFrom(sig))
                         .build();
-        Files.write(outDir.resolve("vector_b_signature_tampered.ctp"), OwpFixture.frame(bad));
+        Files.write(outDir.resolve("vector_b_signature_tampered.ctp"), CtpFixture.frame(bad));
 
         // Tampered: flip a payload byte inside the protobuf, then DO NOT
         // re-frame — preserves the original header.h, so the verifier fails
         // at the hash step rather than the signature step.
-        byte[] frame = OwpFixture.frame(good);
+        byte[] frame = CtpFixture.frame(good);
         byte[] flipped = Arrays.copyOf(frame, frame.length);
         flipped[flipped.length - 8] ^= 0x01;
         Files.write(outDir.resolve("vector_b_payload_tampered.ctp"), flipped);

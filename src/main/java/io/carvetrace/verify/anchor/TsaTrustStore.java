@@ -75,7 +75,8 @@ public final class TsaTrustStore {
         // Well-known TSA root bundle ships under src/main/resources/io/carvetrace/verify/anchor/.
         // Each line in tsa-roots.txt names one PEM file in that directory.
         InputStream manifest =
-                TsaTrustStore.class.getResourceAsStream("/io/carvetrace/verify/anchor/tsa-roots.txt");
+                TsaTrustStore.class.getResourceAsStream(
+                        "/io/carvetrace/verify/anchor/tsa-roots.txt");
         if (manifest == null) return store;
         try (java.io.BufferedReader reader =
                 new java.io.BufferedReader(

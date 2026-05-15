@@ -29,29 +29,28 @@ import org.apache.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile;
  * <p>Pipeline :
  *
  * <ol>
- *   <li>Render the human-readable XHTML body via {@link HtmlReportRenderer#renderXhtml} (the
- *       same body the HTML output uses, sans the head's embedded {@code <script>} attestation
- *       tag — PDFs carry the attestation as an embedded file instead).
+ *   <li>Render the human-readable XHTML body via {@link HtmlReportRenderer#renderXhtml} (the same
+ *       body the HTML output uses, sans the head's embedded {@code <script>} attestation tag — PDFs
+ *       carry the attestation as an embedded file instead).
  *   <li>OpenHTMLToPDF + PDFBox produce the initial PDF bytes.
  *   <li>Re-open via {@link PDDocument#load(byte[])} to :
  *       <ul>
- *         <li>Pin {@code PDDocumentInformation.setCreationDate} /
- *             {@code setModificationDate} to the CanonicalReport's
- *             {@code generated_at_hlc} — fix Issue 9.5 from REPORT.RECON, makes PDF bytes
- *             deterministic given identical inputs.
- *         <li>Pin {@code setProducer} / {@code setCreator} / {@code setAuthor} /
- *             {@code setSubject} / {@code setTitle} / {@code setKeywords} so PDFBox doesn't
- *             leak environment-specific defaults into the document info dictionary.
+ *         <li>Pin {@code PDDocumentInformation.setCreationDate} / {@code setModificationDate} to
+ *             the CanonicalReport's {@code generated_at_hlc} — fix Issue 9.5 from REPORT.RECON,
+ *             makes PDF bytes deterministic given identical inputs.
+ *         <li>Pin {@code setProducer} / {@code setCreator} / {@code setAuthor} / {@code setSubject}
+ *             / {@code setTitle} / {@code setKeywords} so PDFBox doesn't leak environment-specific
+ *             defaults into the document info dictionary.
  *         <li>Strip the {@code ID} array (set both halves to a stable digest of the canonical
  *             report) so saved bytes don't change between runs.
- *         <li>Attach {@code carvetrace-attestation.json} as a PDF embedded file carrying the
- *             same envelope JSON every other format embeds.
+ *         <li>Attach {@code carvetrace-attestation.json} as a PDF embedded file carrying the same
+ *             envelope JSON every other format embeds.
  *       </ul>
  *   <li>Save and return.
  * </ol>
  *
- * <p>Reproducibility : same {@link RenderedReport} → byte-identical bytes (see
- * {@code PdfReportRendererReproducibilityTest}).
+ * <p>Reproducibility : same {@link RenderedReport} → byte-identical bytes (see {@code
+ * PdfReportRendererReproducibilityTest}).
  */
 public final class PdfReportRenderer {
 
@@ -94,11 +93,13 @@ public final class PdfReportRenderer {
         Calendar calendar = new GregorianCalendar(TimeZone.getTimeZone("UTC"));
         calendar.setTimeInMillis(hlcMillis);
         info.setTitle("CarveTrace Reconciliation Report");
-        info.setAuthor(""); // not the producer's identity — see Attestation.producer_key_fingerprint
+        info.setAuthor(
+                ""); // not the producer's identity — see Attestation.producer_key_fingerprint
         info.setProducer(FIXED_PRODUCER);
         info.setCreator(FIXED_CREATOR);
-        info.setSubject("CarveTrace cryptographic evidence report — verdict "
-                + rendered.report().getVerdict().name());
+        info.setSubject(
+                "CarveTrace cryptographic evidence report — verdict "
+                        + rendered.report().getVerdict().name());
         info.setCreationDate(calendar);
         info.setModificationDate(calendar);
         info.setKeywords("carvetrace,reconciliation,attestation,article-12");
@@ -114,11 +115,11 @@ public final class PdfReportRenderer {
 
     private static void pinDocumentId(PDDocument doc, RenderedReport rendered) {
         // Use canonical_hash bytes for the file identifier — deterministic given identical inputs.
-        // PDFBox's default is a random ID re-rolled on every save, which kills byte reproducibility.
+        // PDFBox's default is a random ID re-rolled on every save, which kills byte
+        // reproducibility.
         org.apache.pdfbox.cos.COSArray id = new org.apache.pdfbox.cos.COSArray();
         byte[] canonicalHash = rendered.attestation().getCanonicalHash().toByteArray();
-        org.apache.pdfbox.cos.COSString half =
-                new org.apache.pdfbox.cos.COSString(canonicalHash);
+        org.apache.pdfbox.cos.COSString half = new org.apache.pdfbox.cos.COSString(canonicalHash);
         id.add(half);
         id.add(half);
         doc.getDocument().getTrailer().setItem(COSName.ID, id);

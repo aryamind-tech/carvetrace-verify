@@ -219,7 +219,7 @@ class MerkleTreeTest {
     }
 
     /**
-     * OWP_SPECIFICATION §8.1 — Vector A. A single-event proof has one leaf, so the Merkle root
+     * CTP_SPECIFICATION §8.1 — Vector A. A single-event proof has one leaf, so the Merkle root
      * equals the leaf hash and the inclusion path is empty. This vector is the simplest possible
      * conformance check: any implementation that fails it cannot be conforming.
      */
@@ -238,7 +238,7 @@ class MerkleTreeTest {
     }
 
     /**
-     * OWP_SPECIFICATION §8.2 — Vector B. Same shape as Vector A, but with the leaf bytes mutated.
+     * CTP_SPECIFICATION §8.2 — Vector B. Same shape as Vector A, but with the leaf bytes mutated.
      * Verification of the original leaf against the mutated root MUST fail. Attribution would be
      * the anchor-reconstruction step in the verifier's algorithm; here we simply assert the boolean
      * outcome at the Merkle layer.
@@ -285,7 +285,7 @@ class MerkleTreeTest {
     }
 
     /**
-     * Reference inclusion-path generator. Mirrors the OWP §5.2 construction exactly: at each level,
+     * Reference inclusion-path generator. Mirrors the CTP §5.2 construction exactly: at each level,
      * the sibling for an even-indexed node is the next node to the right (or the node itself when
      * at the duplicated tail of an odd level); for an odd-indexed node, the sibling is the previous
      * node to the left.

@@ -15,15 +15,15 @@
  */
 package io.carvetrace.verify;
 
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import java.util.Objects;
 
 /**
- * Parsed view of an {@code .ctp} file: the CBOR header values, the decoded {@link
- * OndeWitnessProof}, and the original payload byte slice. The payload bytes are retained because
- * OWP_SPECIFICATION §5.3 RECOMMENDS verifying the ECDSA signature against the original on-disk byte
- * slice covering fields 1–8 — re-serialising the parsed message risks losing unknown fields a
- * forward-compatible verifier should preserve.
+ * Parsed view of an {@code .ctp} file: the CBOR header values, the decoded {@link CtpWitnessProof},
+ * and the original payload byte slice. The payload bytes are retained because CTP_SPECIFICATION
+ * §5.3 RECOMMENDS verifying the ECDSA signature against the original on-disk byte slice covering
+ * fields 1–8 — re-serialising the parsed message risks losing unknown fields a forward-compatible
+ * verifier should preserve.
  *
  * @param headerVersion CBOR header field {@code v}
  * @param payloadLength CBOR header field {@code len}
@@ -33,9 +33,9 @@ import java.util.Objects;
  * @param encoding CBOR header field {@code enc} ("identity" if absent)
  * @param payloadBytes the raw protobuf payload as it appears on disk (post-decompression if {@code
  *     encoding == "zstd"}; v1 files always carry {@code encoding == "identity"})
- * @param proof the parsed {@link OndeWitnessProof} from {@code payloadBytes}
+ * @param proof the parsed {@link CtpWitnessProof} from {@code payloadBytes}
  */
-public record OwpFile(
+public record CtpFile(
         int headerVersion,
         long payloadLength,
         String hashAlgorithm,
@@ -43,9 +43,9 @@ public record OwpFile(
         String contentType,
         String encoding,
         byte[] payloadBytes,
-        OndeWitnessProof proof) {
+        CtpWitnessProof proof) {
 
-    public OwpFile {
+    public CtpFile {
         Objects.requireNonNull(hashAlgorithm, "hashAlgorithm");
         Objects.requireNonNull(payloadHash, "payloadHash");
         Objects.requireNonNull(contentType, "contentType");

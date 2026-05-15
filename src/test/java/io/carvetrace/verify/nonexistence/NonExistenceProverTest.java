@@ -21,10 +21,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.carvetrace.protocol.chain.HashComputer;
-import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.protocol.event.CarveEvent;
-import io.carvetrace.verify.OwpFixture;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.protocol.event.EventHash;
+import io.carvetrace.verify.CtpFixture;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
@@ -277,17 +277,17 @@ class NonExistenceProverTest {
 
     /** Frame an .ctp whose {@code subject.from_hlc} / {@code to_hlc} match the supplied range. */
     private Path writeOwp(long fromHlc, long toHlc) throws Exception {
-        KeyPair kp = OwpFixture.newKeyPair();
+        KeyPair kp = CtpFixture.newKeyPair();
         // generatedAtHlc must be > fromHlc (the fixture sets from = generated - 1). Use
         // toHlc + 1 so subject.to_hlc covers the requested upper bound.
         long generatedAtHlc = Math.max(toHlc + 1, fromHlc + 1);
-        OndeWitnessProof signed =
-                OwpFixture.buildSignedProof(
+        CtpWitnessProof signed =
+                CtpFixture.buildSignedProof(
                         kp, repeated((byte) 0x99), "test-log", "test-producer", generatedAtHlc);
         // The fixture sets from_hlc = generated - 1, to_hlc = generated. We need a wider window;
         // rebuild the proof with manual ProofSubject overrides via a re-frame around the wider
         // window. For the prover's range check the embedded ProofSubject is what matters.
-        OndeWitnessProof widened =
+        CtpWitnessProof widened =
                 signed.toBuilder()
                         .setSubject(
                                 signed.getSubject().toBuilder()
@@ -295,7 +295,7 @@ class NonExistenceProverTest {
                                         .setToHlc(toHlc)
                                         .build())
                         .build();
-        byte[] framed = OwpFixture.frame(widened);
+        byte[] framed = CtpFixture.frame(widened);
         Path out = tmp.resolve("subject-" + fromHlc + "-" + toHlc + ".ctp");
         Files.write(out, framed);
         return out;

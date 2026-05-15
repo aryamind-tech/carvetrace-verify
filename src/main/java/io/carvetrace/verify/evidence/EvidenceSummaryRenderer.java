@@ -222,7 +222,7 @@ public final class EvidenceSummaryRenderer {
         sb.append("<table>\n<tbody>\n");
         row(sb, "Verifier version", escape(f.verifierVersion()));
         row(sb, "Cryptographic suite", escape(f.cryptographicSuite()));
-        row(sb, "OWP specification", escape(f.owpSpecVersion()));
+        row(sb, "CTP specification", escape(f.owpSpecVersion()));
         row(sb, "Onde technical specification", escape(f.technicalSpecVersion()));
         sb.append("</tbody>\n</table>\n");
         sb.append("</footer>\n");

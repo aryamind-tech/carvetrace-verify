@@ -57,53 +57,80 @@ class TsaAnchorVerifierTest {
         KeyPair kp = kpg.generateKeyPair();
         X500Name subject = new X500Name("CN=AnchorVerifierTest TSA, O=carvetrace");
         BigInteger serial = BigInteger.valueOf(System.nanoTime());
-        JcaX509v3CertificateBuilder cb = new JcaX509v3CertificateBuilder(
-                subject, serial,
-                Date.from(fixedGenTime.minus(Duration.ofDays(30))),
-                Date.from(fixedGenTime.plus(Duration.ofDays(365))),
-                subject, kp.getPublic());
+        JcaX509v3CertificateBuilder cb =
+                new JcaX509v3CertificateBuilder(
+                        subject,
+                        serial,
+                        Date.from(fixedGenTime.minus(Duration.ofDays(30))),
+                        Date.from(fixedGenTime.plus(Duration.ofDays(365))),
+                        subject,
+                        kp.getPublic());
         JcaX509ExtensionUtils ext = new JcaX509ExtensionUtils();
-        cb.addExtension(Extension.subjectKeyIdentifier, false,
+        cb.addExtension(
+                Extension.subjectKeyIdentifier,
+                false,
                 ext.createSubjectKeyIdentifier(kp.getPublic()));
-        cb.addExtension(Extension.extendedKeyUsage, true,
+        cb.addExtension(
+                Extension.extendedKeyUsage,
+                true,
                 new ExtendedKeyUsage(KeyPurposeId.id_kp_timeStamping));
         ContentSigner signer = new JcaContentSignerBuilder("SHA256withRSA").build(kp.getPrivate());
         X509CertificateHolder holder = cb.build(signer);
         X509Certificate cert = new JcaX509CertificateConverter().getCertificate(holder);
 
         DigestCalculatorProvider digCalc = new JcaDigestCalculatorProviderBuilder().build();
-        TimeStampTokenGenerator tokenGen = new TimeStampTokenGenerator(
-                new JcaSignerInfoGeneratorBuilder(digCalc).build(signer, holder),
-                digCalc.get(new org.bouncycastle.asn1.x509.AlgorithmIdentifier(TSPAlgorithms.SHA256)),
-                new ASN1ObjectIdentifier("1.2.3.4.5"));
+        TimeStampTokenGenerator tokenGen =
+                new TimeStampTokenGenerator(
+                        new JcaSignerInfoGeneratorBuilder(digCalc).build(signer, holder),
+                        digCalc.get(
+                                new org.bouncycastle.asn1.x509.AlgorithmIdentifier(
+                                        TSPAlgorithms.SHA256)),
+                        new ASN1ObjectIdentifier("1.2.3.4.5"));
         tokenGen.addCertificates(new CollectionStore<>(java.util.List.of(holder)));
 
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        server.createContext("/tsa", exchange -> {
-            try {
-                byte[] reqBytes = exchange.getRequestBody().readAllBytes();
-                TimeStampRequest req = new TimeStampRequest(reqBytes);
-                TimeStampResponseGenerator gen = new TimeStampResponseGenerator(
-                        tokenGen, TSPAlgorithms.ALLOWED);
-                byte[] resp = gen.generate(req, BigInteger.valueOf(System.nanoTime()),
-                        Date.from(fixedGenTime)).getEncoded();
-                exchange.getResponseHeaders().add("Content-Type", "application/timestamp-reply");
-                exchange.sendResponseHeaders(200, resp.length);
-                try (OutputStream os = exchange.getResponseBody()) { os.write(resp); }
-            } catch (Exception e) {
-                try { exchange.sendResponseHeaders(500, -1); } catch (IOException ignored) {}
-                exchange.close();
-            }
-        });
+        server.createContext(
+                "/tsa",
+                exchange -> {
+                    try {
+                        byte[] reqBytes = exchange.getRequestBody().readAllBytes();
+                        TimeStampRequest req = new TimeStampRequest(reqBytes);
+                        TimeStampResponseGenerator gen =
+                                new TimeStampResponseGenerator(tokenGen, TSPAlgorithms.ALLOWED);
+                        byte[] resp =
+                                gen.generate(
+                                                req,
+                                                BigInteger.valueOf(System.nanoTime()),
+                                                Date.from(fixedGenTime))
+                                        .getEncoded();
+                        exchange.getResponseHeaders()
+                                .add("Content-Type", "application/timestamp-reply");
+                        exchange.sendResponseHeaders(200, resp.length);
+                        try (OutputStream os = exchange.getResponseBody()) {
+                            os.write(resp);
+                        }
+                    } catch (Exception e) {
+                        try {
+                            exchange.sendResponseHeaders(500, -1);
+                        } catch (IOException ignored) {
+                        }
+                        exchange.close();
+                    }
+                });
         server.start();
-        client = TsaClient.builder()
-                .addProvider("test", "http://127.0.0.1:" + server.getAddress().getPort() + "/tsa")
-                .timeout(Duration.ofSeconds(5))
-                .build();
+        client =
+                TsaClient.builder()
+                        .addProvider(
+                                "test",
+                                "http://127.0.0.1:" + server.getAddress().getPort() + "/tsa")
+                        .timeout(Duration.ofSeconds(5))
+                        .build();
     }
 
     @AfterEach
-    void teardown() { if (server != null) server.stop(0); }
+    void teardown() {
+        if (server != null) server.stop(0);
+    }
 
     private byte[] sha256(byte[] in) throws Exception {
         return MessageDigest.getInstance("SHA-256").digest(in);
@@ -113,12 +140,13 @@ class TsaAnchorVerifierTest {
     void valid_anchor_verifies() throws Exception {
         byte[] chainRoot = sha256("the-chain".getBytes());
         TsaClient.TsaResult res = client.requestToken(chainRoot);
-        TsaAnchor anchor = TsaAnchor.newBuilder()
-                .setAnchorTimeHlc(fixedGenTime.toEpochMilli())
-                .setChainHeadAtAnchor(ByteString.copyFrom(chainRoot))
-                .setTsaTokenDer(ByteString.copyFrom(res.tokenDer()))
-                .setTsaProvider(res.provider())
-                .build();
+        TsaAnchor anchor =
+                TsaAnchor.newBuilder()
+                        .setAnchorTimeHlc(fixedGenTime.toEpochMilli())
+                        .setChainHeadAtAnchor(ByteString.copyFrom(chainRoot))
+                        .setTsaTokenDer(ByteString.copyFrom(res.tokenDer()))
+                        .setTsaProvider(res.provider())
+                        .build();
         TsaAnchorVerifier.AnchorResult r = TsaAnchorVerifier.verify(anchor, chainRoot);
         assertTrue(r.ok(), () -> "valid anchor MUST verify ; got: " + r);
         assertEquals(TsaAnchorVerifier.Reason.VERIFIED, r.reason());
@@ -129,9 +157,8 @@ class TsaAnchorVerifierTest {
     void wrong_chain_root_fails_with_HASH_MISMATCH() throws Exception {
         byte[] signedRoot = sha256("real".getBytes());
         TsaClient.TsaResult res = client.requestToken(signedRoot);
-        TsaAnchor anchor = TsaAnchor.newBuilder()
-                .setTsaTokenDer(ByteString.copyFrom(res.tokenDer()))
-                .build();
+        TsaAnchor anchor =
+                TsaAnchor.newBuilder().setTsaTokenDer(ByteString.copyFrom(res.tokenDer())).build();
         byte[] differentRoot = sha256("different".getBytes());
         TsaAnchorVerifier.AnchorResult r = TsaAnchorVerifier.verify(anchor, differentRoot);
         assertFalse(r.ok());
@@ -148,9 +175,10 @@ class TsaAnchorVerifierTest {
 
     @Test
     void malformed_token_fails_with_TOKEN_PARSE_FAILED() {
-        TsaAnchor anchor = TsaAnchor.newBuilder()
-                .setTsaTokenDer(ByteString.copyFrom(new byte[]{0x00, 0x01, 0x02, 0x03}))
-                .build();
+        TsaAnchor anchor =
+                TsaAnchor.newBuilder()
+                        .setTsaTokenDer(ByteString.copyFrom(new byte[] {0x00, 0x01, 0x02, 0x03}))
+                        .build();
         TsaAnchorVerifier.AnchorResult r = TsaAnchorVerifier.verify(anchor, new byte[32]);
         assertFalse(r.ok());
         assertEquals(TsaAnchorVerifier.Reason.TOKEN_PARSE_FAILED, r.reason());

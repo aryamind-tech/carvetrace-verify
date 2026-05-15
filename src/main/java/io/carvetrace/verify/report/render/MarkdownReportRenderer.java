@@ -68,12 +68,19 @@ public final class MarkdownReportRenderer {
             sb.append("## Anomalies (").append(r.getAnomaliesCount()).append(")\n\n");
             sb.append("| Type | Tx ID | Field diffs | Event hash |\n|---|---|---|---|\n");
             for (Anomaly a : r.getAnomaliesList()) {
-                sb.append("| ").append(a.getType().name()).append(" | `").append(a.getTxId()).append("` | ");
+                sb.append("| ")
+                        .append(a.getType().name())
+                        .append(" | `")
+                        .append(a.getTxId())
+                        .append("` | ");
                 StringBuilder diffs = new StringBuilder();
                 for (var fd : a.getFieldDiffsList()) {
                     if (diffs.length() > 0) diffs.append(" ; ");
-                    diffs.append(fd.getFieldName()).append(": ").append(fd.getCarveValue())
-                            .append(" → ").append(fd.getSourceValue());
+                    diffs.append(fd.getFieldName())
+                            .append(": ")
+                            .append(fd.getCarveValue())
+                            .append(" → ")
+                            .append(fd.getSourceValue());
                 }
                 sb.append(diffs).append(" | `").append(hex(a.getEventHash())).append("` |\n");
             }
@@ -84,9 +91,13 @@ public final class MarkdownReportRenderer {
             sb.append("## TSA anchors (").append(r.getTsaAnchorsCount()).append(")\n\n");
             sb.append("| Provider | Anchor HLC | Chain head |\n|---|---|---|\n");
             for (TsaAnchor t : r.getTsaAnchorsList()) {
-                sb.append("| ").append(t.getTsaProvider()).append(" | ")
-                        .append(t.getAnchorTimeHlc()).append(" | `")
-                        .append(hex(t.getChainHeadAtAnchor())).append("` |\n");
+                sb.append("| ")
+                        .append(t.getTsaProvider())
+                        .append(" | ")
+                        .append(t.getAnchorTimeHlc())
+                        .append(" | `")
+                        .append(hex(t.getChainHeadAtAnchor()))
+                        .append("` |\n");
             }
             sb.append("\n");
         }
@@ -94,7 +105,9 @@ public final class MarkdownReportRenderer {
         sb.append("## Cryptographic anchors\n\n");
         sb.append("| Anchor | Value |\n|---|---|\n");
         sb.append("| Chain root | `").append(hex(r.getChainRoot())).append("` |\n");
-        sb.append("| Producer key fingerprint | `").append(hex(r.getProducerKeyFingerprint())).append("` |\n");
+        sb.append("| Producer key fingerprint | `")
+                .append(hex(r.getProducerKeyFingerprint()))
+                .append("` |\n");
         sb.append("| Schema version | `").append(r.getSchemaVersion()).append("` |\n");
         sb.append("| Generated at HLC | ").append(r.getGeneratedAtHlc()).append(" |\n\n");
 

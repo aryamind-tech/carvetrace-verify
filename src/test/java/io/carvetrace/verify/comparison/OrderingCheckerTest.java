@@ -18,8 +18,8 @@ package io.carvetrace.verify.comparison;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.protocol.event.CarveEvent;
+import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.verify.comparison.ComparisonReport.OrderingViolation;
 import java.util.Arrays;
 import java.util.List;

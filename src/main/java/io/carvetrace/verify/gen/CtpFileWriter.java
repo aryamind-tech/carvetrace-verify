@@ -17,7 +17,7 @@ package io.carvetrace.verify.gen;
 
 import com.fasterxml.jackson.dataformat.cbor.CBORFactory;
 import com.fasterxml.jackson.dataformat.cbor.CBORGenerator;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,26 +27,26 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Objects;
 
 /**
- * Serialises a fully-populated {@link OndeWitnessProof} (signature in field 9) to the on-disk
- * {@code .ctp} layout defined in {@code OWP_SPECIFICATION.md} §3:
+ * Serialises a fully-populated {@link CtpWitnessProof} (signature in field 9) to the on-disk {@code
+ * .ctp} layout defined in {@code CTP_SPECIFICATION.md} §3:
  *
  * <pre>
  *   [magic 4 B "CTP1"] [cbor header] [protobuf payload]
  * </pre>
  *
  * <p>The header is canonical CBOR per RFC 8949 §4.2.1 with the key set documented in
- * OWP_SPECIFICATION §3.2: {@code v=1}, {@code len=payload.length}, {@code alg="SHA256"}, {@code
- * h=SHA-256(payload bytes)}, {@code ct="application/onde.witness.v1"}, {@code enc="identity"}.
- * Compression (the {@code enc="zstd"} variant) is permitted by the spec but not implemented in v1 —
- * no v1 producer or verifier needs it.
+ * CTP_SPECIFICATION §3.2: {@code v=1}, {@code len=payload.length}, {@code alg="SHA256"}, {@code
+ * h=SHA-256(payload bytes)}, {@code ct="application/carvetrace.witness.v1"}, {@code
+ * enc="identity"}. Compression (the {@code enc="zstd"} variant) is permitted by the spec but not
+ * implemented in v1 — no v1 producer or verifier needs it.
  *
  * <p>This class lives in onde-verify so any conforming producer (Native Mode in Onde Store, or
  * External Mode in Onde Witness from week 6) can use it without taking on a BUSL dependency.
  */
-public final class OwpFileWriter {
+public final class CtpFileWriter {
 
-    /** ASCII bytes "CTP1" — file magic per OWP_SPECIFICATION.md §3.1. */
-    public static final byte[] MAGIC = {0x4F, 0x57, 0x50, 0x31};
+    /** ASCII bytes "CTP1" — file magic per CTP_SPECIFICATION.md §3.1. */
+    public static final byte[] MAGIC = {0x43, 0x54, 0x50, 0x31};
 
     /** CBOR header schema version. */
     public static final int HEADER_SCHEMA_VERSION = 1;
@@ -54,21 +54,21 @@ public final class OwpFileWriter {
     /** Hash algorithm identifier used in the header (and in {@code ChainProof.algorithm}). */
     public static final String HASH_ALGORITHM = "SHA256";
 
-    /** Fixed payload content-type per OWP_SPECIFICATION §3.2. */
-    public static final String CONTENT_TYPE = "application/onde.witness.v1";
+    /** Fixed payload content-type per CTP_SPECIFICATION §3.2. */
+    public static final String CONTENT_TYPE = "application/carvetrace.witness.v1";
 
     /** Default (and v1-only) payload encoding. */
     public static final String ENCODING_IDENTITY = "identity";
 
     private static final CBORFactory CBOR_FACTORY = new CBORFactory();
 
-    private OwpFileWriter() {}
+    private CtpFileWriter() {}
 
     /**
      * Serialise {@code proof} to {@code outputFile}. Overwrites any existing file. The proof's
      * field 9 ({@code proof_signature}) MUST already be populated; this method does not sign.
      */
-    public static void write(OndeWitnessProof proof, Path outputFile) throws IOException {
+    public static void write(CtpWitnessProof proof, Path outputFile) throws IOException {
         Objects.requireNonNull(proof, "proof");
         Objects.requireNonNull(outputFile, "outputFile");
         Files.write(outputFile, encode(proof));
@@ -78,7 +78,7 @@ public final class OwpFileWriter {
      * Encode {@code proof} to a fresh byte array in the {@code .ctp} on-disk layout. Same content
      * that {@link #write} would persist; useful for tests and for non-file destinations.
      */
-    public static byte[] encode(OndeWitnessProof proof) throws IOException {
+    public static byte[] encode(CtpWitnessProof proof) throws IOException {
         Objects.requireNonNull(proof, "proof");
         byte[] payload = proof.toByteArray();
         byte[] payloadHash = sha256(payload);
@@ -94,7 +94,7 @@ public final class OwpFileWriter {
 
     /**
      * Build the canonical CBOR header for a payload of the given length and hash. Exposed for tests
-     * that exercise the header alone without going through a full {@link OndeWitnessProof}.
+     * that exercise the header alone without going through a full {@link CtpWitnessProof}.
      */
     public static byte[] encodeHeader(int payloadLength, byte[] payloadHash) throws IOException {
         Objects.requireNonNull(payloadHash, "payloadHash");
@@ -108,7 +108,7 @@ public final class OwpFileWriter {
 
         ByteArrayOutputStream sink = new ByteArrayOutputStream();
         try (CBORGenerator gen = CBOR_FACTORY.createGenerator(sink)) {
-            // F-3 / OWP §3.2: emit definite-length CBOR map (canonical form). Jackson's no-arg
+            // F-3 / CTP §3.2: emit definite-length CBOR map (canonical form). Jackson's no-arg
             // writeStartObject() defaults to indefinite-length (0xBF prefix); the sized variant
             // emits a definite-length header (0xA<n> for n<24, 0xB8 0x<n> for 24..255). Spec §3.2
             // says producers MUST emit canonical (definite-length); verifiers MUST accept either.
@@ -128,7 +128,7 @@ public final class OwpFileWriter {
     }
 
     /**
-     * Helper used by the writer and exposed for tests / future {@code OwpFileReader}. Returns a
+     * Helper used by the writer and exposed for tests / future {@code CtpFileReader}. Returns a
      * fresh 32-byte array; never null.
      */
     public static byte[] sha256(byte[] in) {

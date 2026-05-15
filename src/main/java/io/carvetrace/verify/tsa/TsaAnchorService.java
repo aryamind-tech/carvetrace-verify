@@ -32,9 +32,9 @@ import java.util.stream.Stream;
  *   anchorsDir/anchor-&lt;hlc&gt;.tsaa
  * </pre>
  *
- * <p>where {@code hlc} is the time of the chain head being anchored, in epoch millis. The
- * Phase 4.3 {@link TsaAnchorReader} scans this directory to populate {@code CanonicalReport}
- * 's {@code tsa_anchors} field.
+ * <p>where {@code hlc} is the time of the chain head being anchored, in epoch millis. The Phase 4.3
+ * {@link TsaAnchorReader} scans this directory to populate {@code CanonicalReport} 's {@code
+ * tsa_anchors} field.
  */
 public final class TsaAnchorService {
 
@@ -73,19 +73,22 @@ public final class TsaAnchorService {
         }
         TsaClient.TsaResult r = client.requestToken(toTimestamp);
         long anchorHlc = Instant.now().toEpochMilli();
-        TsaAnchor anchor = TsaAnchor.newBuilder()
-                .setAnchorTimeHlc(anchorHlc)
-                .setChainHeadAtAnchor(ByteString.copyFrom(head))
-                .setTsaTokenDer(ByteString.copyFrom(r.tokenDer()))
-                .setTsaProvider(r.provider())
-                .build();
+        TsaAnchor anchor =
+                TsaAnchor.newBuilder()
+                        .setAnchorTimeHlc(anchorHlc)
+                        .setChainHeadAtAnchor(ByteString.copyFrom(head))
+                        .setTsaTokenDer(ByteString.copyFrom(r.tokenDer()))
+                        .setTsaProvider(r.provider())
+                        .build();
         Path target = anchorsDir.resolve("anchor-" + anchorHlc + ".tsaa");
         Files.write(target, anchor.toByteArray());
         return anchor;
     }
 
     /** Anchors directory accessor — exposed for the Phase 4.3 reader. */
-    public Path anchorsDir() { return anchorsDir; }
+    public Path anchorsDir() {
+        return anchorsDir;
+    }
 
     /** Read every persisted anchor from the configured directory, sorted by anchor_time_hlc. */
     public List<TsaAnchor> readAll() throws IOException {

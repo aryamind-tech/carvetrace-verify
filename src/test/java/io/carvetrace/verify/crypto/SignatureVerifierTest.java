@@ -68,6 +68,6 @@ class SignatureVerifierTest {
     void garbage_signature_rejects() {
         SignatureVerifier v = new SignatureVerifier(kp.getPublic());
         // Random bytes that aren't a valid DER ECDSA signature
-        assertFalse(v.verify("preimage".getBytes(), new byte[]{1, 2, 3, 4}));
+        assertFalse(v.verify("preimage".getBytes(), new byte[] {1, 2, 3, 4}));
     }
 }

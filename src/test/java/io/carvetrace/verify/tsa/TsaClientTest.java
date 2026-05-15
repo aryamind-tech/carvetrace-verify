@@ -43,8 +43,8 @@ import org.junit.jupiter.api.Test;
 class TsaClientTest {
 
     /**
-     * Spin up an in-process RFC 3161 TSA HTTP server backed by a self-issued cert. Returns the
-     * URL to point a {@link TsaClient} at.
+     * Spin up an in-process RFC 3161 TSA HTTP server backed by a self-issued cert. Returns the URL
+     * to point a {@link TsaClient} at.
      */
     private static class InProcessTsa implements AutoCloseable {
         final HttpServer server;
@@ -58,56 +58,83 @@ class TsaClientTest {
             KeyPair kp = kpg.generateKeyPair();
             X500Name subject = new X500Name("CN=InProc Test TSA, O=carvetrace");
             BigInteger serial = BigInteger.valueOf(System.nanoTime());
-            JcaX509v3CertificateBuilder cb = new JcaX509v3CertificateBuilder(
-                    subject, serial,
-                    Date.from(fixedGenTime.minus(Duration.ofDays(30))),
-                    Date.from(fixedGenTime.plus(Duration.ofDays(365))),
-                    subject, kp.getPublic());
+            JcaX509v3CertificateBuilder cb =
+                    new JcaX509v3CertificateBuilder(
+                            subject,
+                            serial,
+                            Date.from(fixedGenTime.minus(Duration.ofDays(30))),
+                            Date.from(fixedGenTime.plus(Duration.ofDays(365))),
+                            subject,
+                            kp.getPublic());
             JcaX509ExtensionUtils ext = new JcaX509ExtensionUtils();
-            cb.addExtension(Extension.subjectKeyIdentifier, false,
+            cb.addExtension(
+                    Extension.subjectKeyIdentifier,
+                    false,
                     ext.createSubjectKeyIdentifier(kp.getPublic()));
-            cb.addExtension(Extension.extendedKeyUsage, true,
+            cb.addExtension(
+                    Extension.extendedKeyUsage,
+                    true,
                     new ExtendedKeyUsage(KeyPurposeId.id_kp_timeStamping));
-            ContentSigner signer = new JcaContentSignerBuilder("SHA256withRSA").build(kp.getPrivate());
+            ContentSigner signer =
+                    new JcaContentSignerBuilder("SHA256withRSA").build(kp.getPrivate());
             X509CertificateHolder holder = cb.build(signer);
             X509Certificate cert = new JcaX509CertificateConverter().getCertificate(holder);
 
             DigestCalculatorProvider digCalc = new JcaDigestCalculatorProviderBuilder().build();
-            this.generator = new TimeStampTokenGenerator(
-                    new JcaSignerInfoGeneratorBuilder(digCalc).build(signer, holder),
-                    digCalc.get(new org.bouncycastle.asn1.x509.AlgorithmIdentifier(TSPAlgorithms.SHA256)),
-                    new ASN1ObjectIdentifier("1.2.3.4.5"));
+            this.generator =
+                    new TimeStampTokenGenerator(
+                            new JcaSignerInfoGeneratorBuilder(digCalc).build(signer, holder),
+                            digCalc.get(
+                                    new org.bouncycastle.asn1.x509.AlgorithmIdentifier(
+                                            TSPAlgorithms.SHA256)),
+                            new ASN1ObjectIdentifier("1.2.3.4.5"));
             this.generator.addCertificates(new CollectionStore<>(java.util.List.of(holder)));
 
             this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            this.server.createContext("/tsa", exchange -> {
-                try {
-                    if (httpStatus != 200) {
-                        exchange.sendResponseHeaders(httpStatus, -1);
-                        exchange.close();
-                        return;
-                    }
-                    byte[] reqBytes = exchange.getRequestBody().readAllBytes();
-                    if (returnEmptyBody) {
-                        byte[] body = new byte[]{0};
-                        exchange.getResponseHeaders().add("Content-Type", "application/timestamp-reply");
-                        exchange.sendResponseHeaders(200, body.length);
-                        try (OutputStream os = exchange.getResponseBody()) { os.write(body); }
-                        return;
-                    }
-                    TimeStampRequest req = new TimeStampRequest(reqBytes);
-                    TimeStampResponseGenerator gen =
-                            new TimeStampResponseGenerator(generator, TSPAlgorithms.ALLOWED);
-                    byte[] respBytes = gen.generate(req, BigInteger.valueOf(System.nanoTime()),
-                            Date.from(fixedGenTime)).getEncoded();
-                    exchange.getResponseHeaders().add("Content-Type", "application/timestamp-reply");
-                    exchange.sendResponseHeaders(200, respBytes.length);
-                    try (OutputStream os = exchange.getResponseBody()) { os.write(respBytes); }
-                } catch (Exception e) {
-                    try { exchange.sendResponseHeaders(500, -1); } catch (IOException ignored) {}
-                    exchange.close();
-                }
-            });
+            this.server.createContext(
+                    "/tsa",
+                    exchange -> {
+                        try {
+                            if (httpStatus != 200) {
+                                exchange.sendResponseHeaders(httpStatus, -1);
+                                exchange.close();
+                                return;
+                            }
+                            byte[] reqBytes = exchange.getRequestBody().readAllBytes();
+                            if (returnEmptyBody) {
+                                byte[] body = new byte[] {0};
+                                exchange.getResponseHeaders()
+                                        .add("Content-Type", "application/timestamp-reply");
+                                exchange.sendResponseHeaders(200, body.length);
+                                try (OutputStream os = exchange.getResponseBody()) {
+                                    os.write(body);
+                                }
+                                return;
+                            }
+                            TimeStampRequest req = new TimeStampRequest(reqBytes);
+                            TimeStampResponseGenerator gen =
+                                    new TimeStampResponseGenerator(
+                                            generator, TSPAlgorithms.ALLOWED);
+                            byte[] respBytes =
+                                    gen.generate(
+                                                    req,
+                                                    BigInteger.valueOf(System.nanoTime()),
+                                                    Date.from(fixedGenTime))
+                                            .getEncoded();
+                            exchange.getResponseHeaders()
+                                    .add("Content-Type", "application/timestamp-reply");
+                            exchange.sendResponseHeaders(200, respBytes.length);
+                            try (OutputStream os = exchange.getResponseBody()) {
+                                os.write(respBytes);
+                            }
+                        } catch (Exception e) {
+                            try {
+                                exchange.sendResponseHeaders(500, -1);
+                            } catch (IOException ignored) {
+                            }
+                            exchange.close();
+                        }
+                    });
             this.server.start();
         }
 
@@ -115,7 +142,10 @@ class TsaClientTest {
             return "http://127.0.0.1:" + server.getAddress().getPort() + "/tsa";
         }
 
-        @Override public void close() { server.stop(0); }
+        @Override
+        public void close() {
+            server.stop(0);
+        }
     }
 
     private static byte[] sha256(byte[] in) throws Exception {
@@ -125,20 +155,22 @@ class TsaClientTest {
     @Test
     void request_token_against_in_process_tsa() throws Exception {
         try (InProcessTsa tsa = new InProcessTsa(200, false)) {
-            TsaClient client = TsaClient.builder()
-                    .addProvider("inproc", tsa.url())
-                    .timeout(Duration.ofSeconds(5))
-                    .build();
+            TsaClient client =
+                    TsaClient.builder()
+                            .addProvider("inproc", tsa.url())
+                            .timeout(Duration.ofSeconds(5))
+                            .build();
             byte[] digest = sha256("hello world".getBytes());
             TsaClient.TsaResult result = client.requestToken(digest);
             assertEquals("inproc", result.provider());
             assertNotNull(result.tokenDer());
             assertTrue(result.tokenDer().length > 100);
             // Round-trip through TimeStampToken to check it's a valid CMS structure.
-            TimeStampToken parsed = new TimeStampToken(
-                    new org.bouncycastle.cms.CMSSignedData(result.tokenDer()));
+            TimeStampToken parsed =
+                    new TimeStampToken(new org.bouncycastle.cms.CMSSignedData(result.tokenDer()));
             assertNotNull(parsed.getTimeStampInfo());
-            assertEquals("2026-05-15T12:00:00Z",
+            assertEquals(
+                    "2026-05-15T12:00:00Z",
                     parsed.getTimeStampInfo().getGenTime().toInstant().toString());
         }
     }
@@ -147,14 +179,17 @@ class TsaClientTest {
     void multi_provider_failover() throws Exception {
         try (InProcessTsa good = new InProcessTsa(200, false);
                 InProcessTsa bad = new InProcessTsa(500, false)) {
-            TsaClient client = TsaClient.builder()
-                    .addProvider("bad", bad.url())
-                    .addProvider("good", good.url())
-                    .timeout(Duration.ofSeconds(5))
-                    .build();
+            TsaClient client =
+                    TsaClient.builder()
+                            .addProvider("bad", bad.url())
+                            .addProvider("good", good.url())
+                            .timeout(Duration.ofSeconds(5))
+                            .build();
             byte[] digest = sha256("payload".getBytes());
             TsaClient.TsaResult result = client.requestToken(digest);
-            assertEquals("good", result.provider(),
+            assertEquals(
+                    "good",
+                    result.provider(),
                     "client MUST fail over to the second provider when the first returns 500");
         }
     }
@@ -163,11 +198,12 @@ class TsaClientTest {
     void all_providers_failed_throws() throws Exception {
         try (InProcessTsa bad1 = new InProcessTsa(500, false);
                 InProcessTsa bad2 = new InProcessTsa(503, false)) {
-            TsaClient client = TsaClient.builder()
-                    .addProvider("bad1", bad1.url())
-                    .addProvider("bad2", bad2.url())
-                    .timeout(Duration.ofSeconds(5))
-                    .build();
+            TsaClient client =
+                    TsaClient.builder()
+                            .addProvider("bad1", bad1.url())
+                            .addProvider("bad2", bad2.url())
+                            .timeout(Duration.ofSeconds(5))
+                            .build();
             byte[] digest = sha256("x".getBytes());
             TsaException ex = assertThrows(TsaException.class, () -> client.requestToken(digest));
             assertTrue(ex.getMessage().contains("2 TSA providers failed"));
@@ -177,15 +213,13 @@ class TsaClientTest {
     @Test
     void no_providers_configured_throws() {
         TsaClient client = TsaClient.builder().build();
-        TsaException ex = assertThrows(TsaException.class,
-                () -> client.requestToken(new byte[32]));
+        TsaException ex = assertThrows(TsaException.class, () -> client.requestToken(new byte[32]));
         assertTrue(ex.getMessage().contains("no TSA providers configured"));
     }
 
     @Test
     void wrong_digest_size_rejected() {
         TsaClient client = TsaClient.builder().addProvider("x", "http://localhost:0/").build();
-        assertThrows(IllegalArgumentException.class,
-                () -> client.requestToken(new byte[16]));
+        assertThrows(IllegalArgumentException.class, () -> client.requestToken(new byte[16]));
     }
 }

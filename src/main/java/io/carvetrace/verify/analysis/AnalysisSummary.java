@@ -24,7 +24,7 @@ import java.util.Objects;
 
 /**
  * Java-side aggregator for the three T31 analysis extensions defined inline within {@code
- * OndeWitnessProof} per SPEC_DECISIONS.md D28:
+ * CtpWitnessProof} per SPEC_DECISIONS.md D28:
  *
  * <ul>
  *   <li>{@link CorroborationAnalysis} — {@code chain_proof.corroboration} (T31 §36.1).

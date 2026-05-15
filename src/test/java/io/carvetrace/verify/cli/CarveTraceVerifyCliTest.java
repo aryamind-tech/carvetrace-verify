@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.carvetrace.verify.OwpFixture;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.CtpFixture;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.io.PrintWriter;
@@ -41,9 +41,9 @@ import picocli.CommandLine;
  * CLI-level tests: invoke {@code onde-verify <file>} via picocli's in-process executor and assert
  * on exit codes, text output structure, JSON validity, and the {@code --strict} / {@code
  * --public-key} flag behaviour. These run alongside the lower-level {@link
- * io.carvetrace.verify.OwpVerifierTest} to cover the surface a user actually sees.
+ * io.carvetrace.verify.CtpVerifierTest} to cover the surface a user actually sees.
  */
-class OndeVerifyCliTest {
+class CarveTraceVerifyCliTest {
 
     @TempDir Path tempDir;
 
@@ -52,13 +52,13 @@ class OndeVerifyCliTest {
         Path owp = tmp.resolve("ok.ctp");
         writeFixture(owp);
 
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         StringWriter sw = new StringWriter();
         cmd.setOut(new PrintWriter(sw));
         cmd.setErr(new PrintWriter(new StringWriter()));
         int exit = cmd.execute(owp.toString());
 
-        assertEquals(OndeVerifyCli.EXIT_VERIFIED, exit);
+        assertEquals(CarveTraceVerifyCli.EXIT_VERIFIED, exit);
         String out = sw.toString();
         assertTrue(out.contains("Result: VERIFIED"), "expected VERIFIED, got: " + out);
         assertTrue(out.contains("Verifying signature"), "expected signature check line");
@@ -69,13 +69,13 @@ class OndeVerifyCliTest {
         Path owp = tempDir.resolve("json.ctp");
         writeFixture(owp);
 
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         StringWriter sw = new StringWriter();
         cmd.setOut(new PrintWriter(sw));
         cmd.setErr(new PrintWriter(new StringWriter()));
         int exit = cmd.execute("--json", owp.toString());
 
-        assertEquals(OndeVerifyCli.EXIT_VERIFIED, exit);
+        assertEquals(CarveTraceVerifyCli.EXIT_VERIFIED, exit);
 
         ObjectMapper mapper = new ObjectMapper();
         JsonNode parsed = mapper.readTree(sw.toString());
@@ -89,26 +89,26 @@ class OndeVerifyCliTest {
     @Test
     void tamperedFileExitsOneWithFailureAttribution() throws Exception {
         // Tamper the signature so the cryptographic check fails (vs. the parse-level
-        // header.h check that's exercised by the lower-level OwpVerifierTest).
-        KeyPair kp = OwpFixture.newKeyPair();
-        OndeWitnessProof proof =
-                OwpFixture.buildSignedProof(kp, fill((byte) 0x11), "tamper", "x", 99);
+        // header.h check that's exercised by the lower-level CtpVerifierTest).
+        KeyPair kp = CtpFixture.newKeyPair();
+        CtpWitnessProof proof =
+                CtpFixture.buildSignedProof(kp, fill((byte) 0x11), "tamper", "x", 99);
         byte[] sig = proof.getProofSignature().toByteArray();
         sig[sig.length - 1] ^= 0x01;
-        OndeWitnessProof tampered =
+        CtpWitnessProof tampered =
                 proof.toBuilder()
                         .setProofSignature(com.google.protobuf.ByteString.copyFrom(sig))
                         .build();
         Path owp = tempDir.resolve("tampered.ctp");
-        Files.write(owp, OwpFixture.frame(tampered));
+        Files.write(owp, CtpFixture.frame(tampered));
 
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         StringWriter sw = new StringWriter();
         cmd.setOut(new PrintWriter(sw));
         cmd.setErr(new PrintWriter(new StringWriter()));
         int exit = cmd.execute("--verbose", owp.toString());
 
-        assertEquals(OndeVerifyCli.EXIT_FAILED, exit);
+        assertEquals(CarveTraceVerifyCli.EXIT_FAILED, exit);
         String out = sw.toString();
         assertTrue(out.contains("VERIFICATION FAILED"), out);
         assertTrue(out.contains("signature"), out);
@@ -116,23 +116,23 @@ class OndeVerifyCliTest {
 
     @Test
     void missingFileExitsThree() {
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         cmd.setOut(new PrintWriter(new StringWriter()));
         cmd.setErr(new PrintWriter(new StringWriter()));
         int exit = cmd.execute(tempDir.resolve("nope.ctp").toString());
-        assertEquals(OndeVerifyCli.EXIT_FILE_ERROR, exit);
+        assertEquals(CarveTraceVerifyCli.EXIT_FILE_ERROR, exit);
     }
 
     @Test
     void badMagicExitsOneWithFileFormatFailure() throws Exception {
         Path file = tempDir.resolve("not-an-owp.bin");
         Files.write(file, new byte[] {0, 0, 0, 0, 1, 2, 3, 4});
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         StringWriter out = new StringWriter();
         cmd.setOut(new PrintWriter(out));
         cmd.setErr(new PrintWriter(new StringWriter()));
         int exit = cmd.execute(file.toString());
-        assertEquals(OndeVerifyCli.EXIT_FAILED, exit);
+        assertEquals(CarveTraceVerifyCli.EXIT_FAILED, exit);
         assertTrue(out.toString().contains("VERIFICATION FAILED"));
         assertTrue(
                 out.toString().contains("(attribution: file)"),
@@ -145,14 +145,14 @@ class OndeVerifyCliTest {
         writeFixture(owp);
         Path htmlOut = tempDir.resolve("summary.html");
 
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         cmd.setOut(new PrintWriter(new StringWriter()));
         cmd.setErr(new PrintWriter(new StringWriter()));
         int exit =
                 cmd.execute(
                         "--summary", "html", "--summary-out", htmlOut.toString(), owp.toString());
 
-        assertEquals(OndeVerifyCli.EXIT_VERIFIED, exit);
+        assertEquals(CarveTraceVerifyCli.EXIT_VERIFIED, exit);
         assertTrue(Files.exists(htmlOut));
         String html = Files.readString(htmlOut);
         assertTrue(html.contains("Cryptographic Evidence Summary"), html);
@@ -165,13 +165,13 @@ class OndeVerifyCliTest {
         writeFixture(owp);
         Path pdfOut = tempDir.resolve("summary.pdf");
 
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         cmd.setOut(new PrintWriter(new StringWriter()));
         cmd.setErr(new PrintWriter(new StringWriter()));
         int exit =
                 cmd.execute("--summary", "pdf", "--summary-out", pdfOut.toString(), owp.toString());
 
-        assertEquals(OndeVerifyCli.EXIT_VERIFIED, exit);
+        assertEquals(CarveTraceVerifyCli.EXIT_VERIFIED, exit);
         assertTrue(Files.exists(pdfOut));
         byte[] pdf = Files.readAllBytes(pdfOut);
         assertTrue(pdf.length > 1024, "PDF should be > 1KB");
@@ -184,14 +184,14 @@ class OndeVerifyCliTest {
         writeFixture(owp);
         Path prefix = tempDir.resolve("evidence");
 
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         cmd.setOut(new PrintWriter(new StringWriter()));
         cmd.setErr(new PrintWriter(new StringWriter()));
         int exit =
                 cmd.execute(
                         "--summary", "both", "--summary-out", prefix.toString(), owp.toString());
 
-        assertEquals(OndeVerifyCli.EXIT_VERIFIED, exit);
+        assertEquals(CarveTraceVerifyCli.EXIT_VERIFIED, exit);
         assertTrue(Files.exists(tempDir.resolve("evidence.html")));
         assertTrue(Files.exists(tempDir.resolve("evidence.pdf")));
     }
@@ -202,12 +202,12 @@ class OndeVerifyCliTest {
         // must not perturb default behaviour when omitted.
         Path owp = tempDir.resolve("default.ctp");
         writeFixture(owp);
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         StringWriter sw = new StringWriter();
         cmd.setOut(new PrintWriter(sw));
         cmd.setErr(new PrintWriter(new StringWriter()));
         int exit = cmd.execute(owp.toString());
-        assertEquals(OndeVerifyCli.EXIT_VERIFIED, exit);
+        assertEquals(CarveTraceVerifyCli.EXIT_VERIFIED, exit);
         assertTrue(sw.toString().contains("Result: VERIFIED"));
     }
 
@@ -215,7 +215,7 @@ class OndeVerifyCliTest {
     void summaryPdfDoesNotLeakLibraryWarningsToStderr() throws Exception {
         // PDFBox + OpenHTMLToPDF route j.u.l. warnings directly to System.err, bypassing
         // picocli's err writer. Capture System.err for the duration of the invocation to
-        // confirm the OndeVerifyCli static-init logger suppression keeps it clean.
+        // confirm the CarveTraceVerifyCli static-init logger suppression keeps it clean.
         Path owp = tempDir.resolve("summary-clean.ctp");
         writeFixture(owp);
         Path pdfOut = tempDir.resolve("summary-clean.pdf");
@@ -224,17 +224,13 @@ class OndeVerifyCliTest {
         ByteArrayOutputStream stderrBuf = new ByteArrayOutputStream();
         System.setErr(new PrintStream(stderrBuf, true, StandardCharsets.UTF_8));
         try {
-            CommandLine cmd = new CommandLine(new OndeVerifyCli());
+            CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
             cmd.setOut(new PrintWriter(new StringWriter()));
             cmd.setErr(new PrintWriter(new StringWriter()));
             int exit =
                     cmd.execute(
-                            "--summary",
-                            "pdf",
-                            "--summary-out",
-                            pdfOut.toString(),
-                            owp.toString());
-            assertEquals(OndeVerifyCli.EXIT_VERIFIED, exit);
+                            "--summary", "pdf", "--summary-out", pdfOut.toString(), owp.toString());
+            assertEquals(CarveTraceVerifyCli.EXIT_VERIFIED, exit);
             assertTrue(Files.exists(pdfOut), "expected PDF artifact at " + pdfOut);
             assertTrue(Files.size(pdfOut) > 0, "PDF artifact is empty");
         } finally {
@@ -260,21 +256,21 @@ class OndeVerifyCliTest {
 
     @Test
     void unknownArgExitsTwoFromPicocli() {
-        CommandLine cmd = new CommandLine(new OndeVerifyCli());
+        CommandLine cmd = new CommandLine(new CarveTraceVerifyCli());
         cmd.setOut(new PrintWriter(new StringWriter()));
         cmd.setErr(new PrintWriter(new StringWriter()));
         int exit = cmd.execute("--no-such-flag", "anything.ctp");
         // picocli's default unknown-arg exit code is 2, matching our EXIT_USAGE.
-        assertEquals(OndeVerifyCli.EXIT_USAGE, exit);
+        assertEquals(CarveTraceVerifyCli.EXIT_USAGE, exit);
     }
 
     // ----- helpers -----
 
     private static void writeFixture(Path target) throws Exception {
-        KeyPair kp = OwpFixture.newKeyPair();
-        OndeWitnessProof proof =
-                OwpFixture.buildSignedProof(kp, fill((byte) 0x42), "test", "test/producer", 5);
-        Files.write(target, OwpFixture.frame(proof));
+        KeyPair kp = CtpFixture.newKeyPair();
+        CtpWitnessProof proof =
+                CtpFixture.buildSignedProof(kp, fill((byte) 0x42), "test", "test/producer", 5);
+        Files.write(target, CtpFixture.frame(proof));
     }
 
     private static byte[] fill(byte b) {

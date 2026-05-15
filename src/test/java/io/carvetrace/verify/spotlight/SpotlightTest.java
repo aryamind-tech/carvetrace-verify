@@ -33,7 +33,9 @@ class SpotlightTest {
                     payload.getBytes(),
                     new byte[64],
                     List.of());
-        } catch (Exception e) { throw new RuntimeException(e); }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private static List<CarveEvent> buildSegment(int n) {
@@ -49,7 +51,8 @@ class SpotlightTest {
         byte[] leaf = sha256("only".getBytes());
         byte[] path = MerkleInclusionProof.build(List.of(leaf), 0);
         assertEquals(0, path.length, "single-leaf tree MUST have empty path");
-        assertTrue(MerkleInclusionProof.verify(leaf, 0, path, leaf),
+        assertTrue(
+                MerkleInclusionProof.verify(leaf, 0, path, leaf),
                 "single-leaf root equals the leaf itself");
     }
 
@@ -69,7 +72,7 @@ class SpotlightTest {
 
     @Test
     void odd_size_tree_duplicates_last_leaf_at_imbalance() throws Exception {
-        // 3 leaves : last (index 2) gets paired with itself per OWP §5.2 duplicate-last-rule.
+        // 3 leaves : last (index 2) gets paired with itself per CTP §5.2 duplicate-last-rule.
         byte[] a = sha256("a".getBytes());
         byte[] b = sha256("b".getBytes());
         byte[] c = sha256("c".getBytes());
@@ -77,7 +80,8 @@ class SpotlightTest {
         for (int i = 0; i < 3; i++) {
             byte[] path = MerkleInclusionProof.build(List.of(a, b, c), i);
             byte[] leaf = i == 0 ? a : (i == 1 ? b : c);
-            assertTrue(MerkleInclusionProof.verify(leaf, i, path, root),
+            assertTrue(
+                    MerkleInclusionProof.verify(leaf, i, path, root),
                     "leaf " + i + " MUST verify against root in 3-leaf tree");
         }
     }
@@ -90,7 +94,8 @@ class SpotlightTest {
         byte[] root = MerkleTree.computeRoot(leaves);
         for (int i = 0; i < n; i++) {
             byte[] path = MerkleInclusionProof.build(leaves, i);
-            assertTrue(MerkleInclusionProof.verify(leaves.get(i), i, path, root),
+            assertTrue(
+                    MerkleInclusionProof.verify(leaves.get(i), i, path, root),
                     "leaf " + i + " of " + n + " MUST verify");
         }
     }
@@ -119,8 +124,9 @@ class SpotlightTest {
     @Test
     void spotlight_for_middle_event_verifies() {
         List<CarveEvent> segment = buildSegment(7);
-        SpotlightProof proof = SpotlightProofBuilder.build(
-                segment, 3, "tx-3", "tx_id", "/tmp/carve", 1715817600000L);
+        SpotlightProof proof =
+                SpotlightProofBuilder.build(
+                        segment, 3, "tx-3", "tx_id", "/tmp/carve", 1715817600000L);
         SpotlightProofVerifier.Result res = SpotlightProofVerifier.verify(proof);
         assertTrue(res.ok(), () -> "spotlight MUST verify ; got: " + res);
     }
@@ -128,27 +134,31 @@ class SpotlightTest {
     @Test
     void spotlight_for_first_event_verifies() {
         List<CarveEvent> segment = buildSegment(10);
-        SpotlightProof proof = SpotlightProofBuilder.build(
-                segment, 0, "tx-0", "tx_id", "/tmp/carve", 1715817600000L);
+        SpotlightProof proof =
+                SpotlightProofBuilder.build(
+                        segment, 0, "tx-0", "tx_id", "/tmp/carve", 1715817600000L);
         assertTrue(SpotlightProofVerifier.verify(proof).ok());
     }
 
     @Test
     void spotlight_for_last_event_verifies() {
         List<CarveEvent> segment = buildSegment(10);
-        SpotlightProof proof = SpotlightProofBuilder.build(
-                segment, 9, "tx-9", "tx_id", "/tmp/carve", 1715817600000L);
+        SpotlightProof proof =
+                SpotlightProofBuilder.build(
+                        segment, 9, "tx-9", "tx_id", "/tmp/carve", 1715817600000L);
         assertTrue(SpotlightProofVerifier.verify(proof).ok());
     }
 
     @Test
     void spotlight_with_tampered_payload_does_not_verify() {
         List<CarveEvent> segment = buildSegment(5);
-        SpotlightProof proof = SpotlightProofBuilder.build(
-                segment, 2, "tx-2", "tx_id", "/tmp/carve", 1715817600000L);
-        SpotlightProof tampered = proof.toBuilder()
-                .setEventPayload(com.google.protobuf.ByteString.copyFromUtf8("TAMPERED"))
-                .build();
+        SpotlightProof proof =
+                SpotlightProofBuilder.build(
+                        segment, 2, "tx-2", "tx_id", "/tmp/carve", 1715817600000L);
+        SpotlightProof tampered =
+                proof.toBuilder()
+                        .setEventPayload(com.google.protobuf.ByteString.copyFromUtf8("TAMPERED"))
+                        .build();
         SpotlightProofVerifier.Result res = SpotlightProofVerifier.verify(tampered);
         assertFalse(res.ok(), "tampered payload MUST fail verification");
         assertEquals(SpotlightProofVerifier.Reason.LEAF_NOT_IN_TREE, res.reason());
@@ -157,9 +167,11 @@ class SpotlightTest {
     @Test
     void spotlight_unknown_schema_rejected() {
         List<CarveEvent> segment = buildSegment(3);
-        SpotlightProof proof = SpotlightProofBuilder.build(
-                segment, 1, "tx-1", "tx_id", "/tmp/carve", 1715817600000L);
-        SpotlightProof bad = proof.toBuilder().setSchemaVersion("carvetrace.spotlight.v999").build();
+        SpotlightProof proof =
+                SpotlightProofBuilder.build(
+                        segment, 1, "tx-1", "tx_id", "/tmp/carve", 1715817600000L);
+        SpotlightProof bad =
+                proof.toBuilder().setSchemaVersion("carvetrace.spotlight.v999").build();
         SpotlightProofVerifier.Result res = SpotlightProofVerifier.verify(bad);
         assertFalse(res.ok());
         assertEquals(SpotlightProofVerifier.Reason.SCHEMA_VERSION_UNKNOWN, res.reason());
@@ -168,8 +180,9 @@ class SpotlightTest {
     @Test
     void spotlight_carries_total_leaves_and_chain_root_correctly() {
         List<CarveEvent> segment = buildSegment(8);
-        SpotlightProof proof = SpotlightProofBuilder.build(
-                segment, 4, "tx-4", "tx_id", "/tmp/carve", 1715817600000L);
+        SpotlightProof proof =
+                SpotlightProofBuilder.build(
+                        segment, 4, "tx-4", "tx_id", "/tmp/carve", 1715817600000L);
         assertEquals(8, proof.getTotalLeaves());
         assertEquals(32, proof.getChainRoot().size());
     }

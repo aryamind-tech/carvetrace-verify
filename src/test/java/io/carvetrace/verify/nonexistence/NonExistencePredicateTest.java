@@ -20,9 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.carvetrace.protocol.chain.HashComputer;
+import io.carvetrace.protocol.event.CarveEvent;
 import io.carvetrace.protocol.event.EventHash;
 import io.carvetrace.protocol.event.MultiPartyMode;
-import io.carvetrace.protocol.event.CarveEvent;
 import io.carvetrace.verify.nonexistence.NonExistencePredicate.And;
 import io.carvetrace.verify.nonexistence.NonExistencePredicate.IntendedAfterContains;
 import io.carvetrace.verify.nonexistence.NonExistencePredicate.Or;

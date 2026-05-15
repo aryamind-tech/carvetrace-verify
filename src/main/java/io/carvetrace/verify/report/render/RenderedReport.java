@@ -9,10 +9,10 @@ import io.carvetrace.protocol.report.proto.CanonicalReport;
 import java.util.Objects;
 
 /**
- * Input to every report renderer : the canonical proto report + the producer's signed
- * {@link Attestation} over it. The two halves travel together through every format ; the renderer
- * embeds both per the format's pattern, and the offline verifier extracts both back via
- * {@link RenderedReportParser}.
+ * Input to every report renderer : the canonical proto report + the producer's signed {@link
+ * Attestation} over it. The two halves travel together through every format ; the renderer embeds
+ * both per the format's pattern, and the offline verifier extracts both back via {@link
+ * RenderedReportParser}.
  */
 public record RenderedReport(CanonicalReport report, Attestation attestation) {
 

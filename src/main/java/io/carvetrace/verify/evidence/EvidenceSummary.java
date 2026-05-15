@@ -15,9 +15,9 @@
  */
 package io.carvetrace.verify.evidence;
 
-import io.carvetrace.verify.OwpFile;
+import io.carvetrace.verify.CtpFile;
 import io.carvetrace.verify.VerificationReport;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import io.carvetrace.verify.spec.ProducerIdentity;
 import io.carvetrace.verify.spec.ProofSubject;
 import java.security.MessageDigest;
@@ -39,7 +39,7 @@ import java.util.Objects;
  * EvidenceSummaryPdfRenderer} for PDF, downstream JSON / DOCX builders) consumes one canonical
  * structure.
  *
- * <p>The summary is constructed via {@link #of(VerificationReport, OwpFile, RenderContext)} so the
+ * <p>The summary is constructed via {@link #of(VerificationReport, CtpFile, RenderContext)} so the
  * data flow is: {@code (report, file, context) → EvidenceSummary → renderer → bytes}. No
  * presentation logic lives in this record.
  */
@@ -177,14 +177,14 @@ public record EvidenceSummary(
         }
     }
 
-    /** Project a {@link VerificationReport} + {@link OwpFile} into a structured summary. */
-    public static EvidenceSummary of(VerificationReport report, OwpFile file, RenderContext ctx) {
+    /** Project a {@link VerificationReport} + {@link CtpFile} into a structured summary. */
+    public static EvidenceSummary of(VerificationReport report, CtpFile file, RenderContext ctx) {
         Objects.requireNonNull(report, "report");
         Objects.requireNonNull(file, "file");
         Objects.requireNonNull(ctx, "ctx");
 
         byte[] fileSha = sha256(ctx.fileBytes());
-        OndeWitnessProof proof = file.proof();
+        CtpWitnessProof proof = file.proof();
         ProducerIdentity producer = proof.getProducer();
         ProofSubject subject = proof.getSubject();
 
@@ -268,7 +268,7 @@ public record EvidenceSummary(
                 new Footer(
                         ctx.verifierIdentity(),
                         "ECDSA-P256-SHA256",
-                        "OWP_SPEC v1.1.2",
+                        "CTP_SPEC v1.1.2",
                         "onde technical spec v3.1.1");
 
         return new EvidenceSummary(header, custody, crypto, manifest, trustModel, footer);

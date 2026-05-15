@@ -16,9 +16,9 @@
 package io.carvetrace.verify;
 
 import com.google.protobuf.ByteString;
-import io.carvetrace.verify.gen.OwpFileWriter;
+import io.carvetrace.verify.gen.CtpFileWriter;
 import io.carvetrace.verify.spec.ChainProof;
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import io.carvetrace.verify.spec.ProducerIdentity;
 import io.carvetrace.verify.spec.ProofSubject;
 import io.carvetrace.verify.spec.SchemaRegistry;
@@ -43,7 +43,7 @@ import java.util.List;
 
 /**
  * Test fixture for {@code .ctp} verification: builds a small but conforming {@link
- * OndeWitnessProof}, signs it, and frames it via {@link OwpFileWriter}. Lives in onde-verify's test
+ * CtpWitnessProof}, signs it, and frames it via {@link CtpFileWriter}. Lives in onde-verify's test
  * classpath so verifier tests stay free of any cross-repo (onde-store) dependency — keeping the
  * verifier's standalone-operation guarantee testable from this module alone.
  *
@@ -51,9 +51,9 @@ import java.util.List;
  * re-implements the relevant subset here. The two implementations producing byte-identical proofs
  * is itself a cross-implementation conformance check that the verifier exercises indirectly.
  */
-public final class OwpFixture {
+public final class CtpFixture {
 
-    private OwpFixture() {}
+    private CtpFixture() {}
 
     public static KeyPair newKeyPair() {
         try {
@@ -68,9 +68,9 @@ public final class OwpFixture {
     /**
      * Build a single-leaf, full-audit witness proof signed by {@code keyPair}'s private key. The
      * leaf is the supplied {@code chainHash}; for a single-leaf tree the Merkle root equals the
-     * leaf, matching OWP_SPECIFICATION §8.1 (Vector A).
+     * leaf, matching CTP_SPECIFICATION §8.1 (Vector A).
      */
-    public static OndeWitnessProof buildSignedProof(
+    public static CtpWitnessProof buildSignedProof(
             KeyPair keyPair, byte[] chainHash, String log, String producerId, long generatedAtHlc) {
         byte[] root = chainHash.clone();
         byte[] genesis = new byte[32];
@@ -102,8 +102,8 @@ public final class OwpFixture {
                         .setCompleteness(VerificationStatus.VERIFIED)
                         .build();
 
-        OndeWitnessProof unsigned =
-                OndeWitnessProof.newBuilder()
+        CtpWitnessProof unsigned =
+                CtpWitnessProof.newBuilder()
                         .setVersion(1 << 16)
                         .setGeneratedAtHlc(generatedAtHlc)
                         .setSubject(subject)
@@ -127,7 +127,7 @@ public final class OwpFixture {
      * this many leaves, with the LAST leaf treated as the boundary event whose inclusion path is
      * proved.
      */
-    public static OndeWitnessProof buildMultiSegmentSignedProof(
+    public static CtpWitnessProof buildMultiSegmentSignedProof(
             KeyPair keyPair,
             int segmentCount,
             int leavesPerSegment,
@@ -190,8 +190,8 @@ public final class OwpFixture {
                         .setAuthenticity(VerificationStatus.VERIFIED)
                         .setCompleteness(VerificationStatus.VERIFIED)
                         .build();
-        OndeWitnessProof unsigned =
-                OndeWitnessProof.newBuilder()
+        CtpWitnessProof unsigned =
+                CtpWitnessProof.newBuilder()
                         .setVersion(1 << 16)
                         .setGeneratedAtHlc(generatedAtHlc)
                         .setSubject(subject)
@@ -211,8 +211,8 @@ public final class OwpFixture {
 
     /**
      * In-memory inclusion path: returns the sibling-only path for {@code leafIndex} in a tree built
-     * per OWP §5.2 (duplicate-last for odd levels). Mirrors {@code
-     * SegmentMerkleTree.inclusionPathForEvent} but operates on in-memory leaves so OwpFixture stays
+     * per CTP §5.2 (duplicate-last for odd levels). Mirrors {@code
+     * SegmentMerkleTree.inclusionPathForEvent} but operates on in-memory leaves so CtpFixture stays
      * free of any CasStore dependency.
      */
     private static List<byte[]> inMemoryInclusionPath(List<byte[]> leaves, int leafIndex) {
@@ -258,7 +258,7 @@ public final class OwpFixture {
     }
 
     /**
-     * Encode a within-segment inclusion path per OWP §5.2 + D43.8: 32-byte leaf prefix followed by
+     * Encode a within-segment inclusion path per CTP §5.2 + D43.8: 32-byte leaf prefix followed by
      * 33-byte sibling steps. Mirrors {@code NativeProofGenerator.encodeOwpPath}.
      */
     public static byte[] encodeOwpPath(byte[] leafHash, List<byte[]> siblings, long leafIndex) {
@@ -288,9 +288,9 @@ public final class OwpFixture {
                 .build();
     }
 
-    public static byte[] frame(OndeWitnessProof proof) {
+    public static byte[] frame(CtpWitnessProof proof) {
         try {
-            return OwpFileWriter.encode(proof);
+            return CtpFileWriter.encode(proof);
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

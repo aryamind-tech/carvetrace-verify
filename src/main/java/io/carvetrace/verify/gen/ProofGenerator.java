@@ -15,14 +15,14 @@
  */
 package io.carvetrace.verify.gen;
 
-import io.carvetrace.verify.spec.OndeWitnessProof;
+import io.carvetrace.verify.spec.CtpWitnessProof;
 import io.carvetrace.verify.spec.ProofSubject;
 
 /**
- * Produces a conforming {@link OndeWitnessProof} for a given {@link ProofSubject} from any {@link
+ * Produces a conforming {@link CtpWitnessProof} for a given {@link ProofSubject} from any {@link
  * EventSource}. Implementations are responsible for fetching events, recomputing chain hashes and
  * Merkle roots from the {@link EventSource}, embedding the producer identity and schema entries,
- * and signing the canonical fields 1–8 per {@code OWP_SPECIFICATION.md} §5.3.
+ * and signing the canonical fields 1–8 per {@code CTP_SPECIFICATION.md} §5.3.
  *
  * <p>Native Mode (Onde Store, week 5) implements this interface in {@code
  * io.onde.store.witness.NativeProofGenerator}. External Mode (Onde Witness, week 6) will provide a
@@ -33,14 +33,14 @@ import io.carvetrace.verify.spec.ProofSubject;
 public interface ProofGenerator {
 
     /**
-     * Build a witness proof. The returned message is a complete, signed {@link OndeWitnessProof}
+     * Build a witness proof. The returned message is a complete, signed {@link CtpWitnessProof}
      * with field 9 ({@code proof_signature}) populated. Callers serialise it via {@code
-     * io.onde.store.witness.OwpFileWriter} (or any conforming framing implementation) to produce an
+     * io.onde.store.witness.CtpFileWriter} (or any conforming framing implementation) to produce an
      * {@code .ctp} file on disk.
      *
      * @throws ProofGenerationException if any required input is missing, the signature cannot be
      *     produced, or the {@link EventSource} fails while iterating.
      */
-    OndeWitnessProof generate(ProofSubject subject, EventSource source)
+    CtpWitnessProof generate(ProofSubject subject, EventSource source)
             throws ProofGenerationException;
 }

@@ -38,7 +38,8 @@ public final class SpotlightProofBuilder {
         }
 
         CarveEvent target = chainSegment.get(targetIndex);
-        // Compute leaf hashes : per CarvePackager / EventChainBuilder.leafHashFor, leaf = SHA-256(payload).
+        // Compute leaf hashes : per CarvePackager / EventChainBuilder.leafHashFor, leaf =
+        // SHA-256(payload).
         java.security.MessageDigest digest;
         try {
             digest = java.security.MessageDigest.getInstance("SHA-256");
@@ -54,22 +55,24 @@ public final class SpotlightProofBuilder {
         byte[] root = MerkleTree.computeRoot(leaves);
         byte[] path = MerkleInclusionProof.build(leaves, targetIndex);
 
-        SpotlightProof.Builder b = SpotlightProof.newBuilder()
-                .setSchemaVersion(SCHEMA_VERSION)
-                .setGeneratedAtHlc(generatedAtHlc)
-                .setCarveDataSource(carveDataSource == null ? "" : carveDataSource)
-                .setTxId(txId == null ? "" : txId)
-                .setTxIdField(txIdField == null ? "" : txIdField)
-                .setEventPayload(ByteString.copyFrom(target.payload()))
-                .setEventHash(toBs(target.hash()))
-                .setParentHash(toBs(target.parentHash()))
-                .setEventHlc(target.hlc())
-                .setEventSignature(ByteString.copyFrom(target.producerSignature()))
-                .setProducerKeyFingerprint(ByteString.copyFrom(target.producerKeyFingerprint()))
-                .setLeafIndex(targetIndex)
-                .setMerklePath(ByteString.copyFrom(path))
-                .setTotalLeaves(chainSegment.size())
-                .setChainRoot(ByteString.copyFrom(root));
+        SpotlightProof.Builder b =
+                SpotlightProof.newBuilder()
+                        .setSchemaVersion(SCHEMA_VERSION)
+                        .setGeneratedAtHlc(generatedAtHlc)
+                        .setCarveDataSource(carveDataSource == null ? "" : carveDataSource)
+                        .setTxId(txId == null ? "" : txId)
+                        .setTxIdField(txIdField == null ? "" : txIdField)
+                        .setEventPayload(ByteString.copyFrom(target.payload()))
+                        .setEventHash(toBs(target.hash()))
+                        .setParentHash(toBs(target.parentHash()))
+                        .setEventHlc(target.hlc())
+                        .setEventSignature(ByteString.copyFrom(target.producerSignature()))
+                        .setProducerKeyFingerprint(
+                                ByteString.copyFrom(target.producerKeyFingerprint()))
+                        .setLeafIndex(targetIndex)
+                        .setMerklePath(ByteString.copyFrom(path))
+                        .setTotalLeaves(chainSegment.size())
+                        .setChainRoot(ByteString.copyFrom(root));
         return b.build();
     }
 

@@ -16,18 +16,18 @@ import java.util.Base64;
  * formats. The shape is intentionally trivial :
  *
  * <pre>{@code
- *   {
- *     "schema":           "carvetrace.attestation-envelope.v1",
- *     "canonical_report": "<base64 of deterministic-proto bytes>",
- *     "attestation":      "<base64 of Attestation proto bytes>"
- *   }
+ * {
+ *   "schema":           "carvetrace.attestation-envelope.v1",
+ *   "canonical_report": "<base64 of deterministic-proto bytes>",
+ *   "attestation":      "<base64 of Attestation proto bytes>"
+ * }
  * }</pre>
  *
- * <p>HTML renderers wrap this in a {@code <script type="application/x-carvetrace-attestation+json">}
- * tag ; PDF renderers attach it as an embedded file ; Markdown renderers fence it between
- * documented delimiters ; JSON renderers nest it under a top-level key. The verifier parses the
- * format-specific surface, recovers this envelope, decodes the base64s, and feeds the proto bytes
- * back to {@link AttestationVerifier}.
+ * <p>HTML renderers wrap this in a {@code <script
+ * type="application/x-carvetrace-attestation+json">} tag ; PDF renderers attach it as an embedded
+ * file ; Markdown renderers fence it between documented delimiters ; JSON renderers nest it under a
+ * top-level key. The verifier parses the format-specific surface, recovers this envelope, decodes
+ * the base64s, and feeds the proto bytes back to {@link AttestationVerifier}.
  */
 public final class AttestationEnvelope {
 
@@ -49,9 +49,15 @@ public final class AttestationEnvelope {
         Base64.Encoder b64 = Base64.getEncoder().withoutPadding();
         String json =
                 "{\n"
-                        + "  \"schema\": \"" + ENVELOPE_SCHEMA + "\",\n"
-                        + "  \"canonical_report\": \"" + b64.encodeToString(reportBytes) + "\",\n"
-                        + "  \"attestation\": \"" + b64.encodeToString(attBytes) + "\"\n"
+                        + "  \"schema\": \""
+                        + ENVELOPE_SCHEMA
+                        + "\",\n"
+                        + "  \"canonical_report\": \""
+                        + b64.encodeToString(reportBytes)
+                        + "\",\n"
+                        + "  \"attestation\": \""
+                        + b64.encodeToString(attBytes)
+                        + "\"\n"
                         + "}\n";
         return json.getBytes(StandardCharsets.UTF_8);
     }
@@ -68,8 +74,8 @@ public final class AttestationEnvelope {
     }
 
     /**
-     * Tiny string-field extractor for the envelope JSON. Avoids a Jackson dep on the verifier
-     * code path ; the envelope shape is fixed and trivial enough that a substring extractor is
+     * Tiny string-field extractor for the envelope JSON. Avoids a Jackson dep on the verifier code
+     * path ; the envelope shape is fixed and trivial enough that a substring extractor is
      * sufficient.
      */
     private static String extractStringField(String json, String key) {
@@ -81,7 +87,8 @@ public final class AttestationEnvelope {
         int q = json.indexOf('"', idx + marker.length());
         if (q < 0) throw new IllegalArgumentException("malformed envelope JSON near '" + key + "'");
         int end = json.indexOf('"', q + 1);
-        if (end < 0) throw new IllegalArgumentException("unterminated envelope JSON value '" + key + "'");
+        if (end < 0)
+            throw new IllegalArgumentException("unterminated envelope JSON value '" + key + "'");
         return json.substring(q + 1, end);
     }
 }

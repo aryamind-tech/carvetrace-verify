@@ -36,22 +36,25 @@ class RenderersTest {
         kp = g.generateKeyPair();
         fingerprint = AttestationSigner.fingerprintOf(kp.getPublic());
 
-        CanonicalReport report = new CanonicalReportBuilder()
-                .generatedAtHlc(1715817600000L)
-                .verdict(CanonicalReport.Verdict.VERIFIED)
-                .carveDataSource("/var/lib/carvetrace/payments")
-                .externalSource("jdbc:postgresql://db/payments")
-                .sourceType("jdbc")
-                .period(1715731200000L, 1715817600000L)
-                .counts(1000L, 1000L, 1000L)
-                .article12Mapping(Article12Coverage.newBuilder()
-                        .setArticle121(Article12Coverage.ComplianceStatus.VERIFIED)
-                        .setArticle122A(Article12Coverage.ComplianceStatus.VERIFIED)
-                        .build())
-                .chainRoot(new byte[32])
-                .producerKeyFingerprint(fingerprint)
-                .build();
-        Attestation att = AttestationSigner.sign(report, kp.getPrivate(), fingerprint, 1715817600000L);
+        CanonicalReport report =
+                new CanonicalReportBuilder()
+                        .generatedAtHlc(1715817600000L)
+                        .verdict(CanonicalReport.Verdict.VERIFIED)
+                        .carveDataSource("/var/lib/carvetrace/payments")
+                        .externalSource("jdbc:postgresql://db/payments")
+                        .sourceType("jdbc")
+                        .period(1715731200000L, 1715817600000L)
+                        .counts(1000L, 1000L, 1000L)
+                        .article12Mapping(
+                                Article12Coverage.newBuilder()
+                                        .setArticle121(Article12Coverage.ComplianceStatus.VERIFIED)
+                                        .setArticle122A(Article12Coverage.ComplianceStatus.VERIFIED)
+                                        .build())
+                        .chainRoot(new byte[32])
+                        .producerKeyFingerprint(fingerprint)
+                        .build();
+        Attestation att =
+                AttestationSigner.sign(report, kp.getPrivate(), fingerprint, 1715817600000L);
         sample = new RenderedReport(report, att);
     }
 
@@ -69,7 +72,8 @@ class RenderersTest {
         byte[] html = HtmlReportRenderer.render(sample);
         RenderedReport recovered = RenderedReportParser.parse(html);
         AttestationVerifier.Result res =
-                AttestationVerifier.verify(recovered.report(), recovered.attestation(), kp.getPublic());
+                AttestationVerifier.verify(
+                        recovered.report(), recovered.attestation(), kp.getPublic());
         assertTrue(res.ok(), () -> "recovered HTML attestation MUST verify ; got: " + res);
     }
 
@@ -93,7 +97,8 @@ class RenderersTest {
         byte[] md = MarkdownReportRenderer.render(sample);
         RenderedReport recovered = RenderedReportParser.parse(md);
         AttestationVerifier.Result res =
-                AttestationVerifier.verify(recovered.report(), recovered.attestation(), kp.getPublic());
+                AttestationVerifier.verify(
+                        recovered.report(), recovered.attestation(), kp.getPublic());
         assertTrue(res.ok(), () -> "recovered Markdown attestation MUST verify ; got: " + res);
     }
 
@@ -117,7 +122,8 @@ class RenderersTest {
         byte[] json = JsonReportRenderer.render(sample);
         RenderedReport recovered = RenderedReportParser.parse(json);
         AttestationVerifier.Result res =
-                AttestationVerifier.verify(recovered.report(), recovered.attestation(), kp.getPublic());
+                AttestationVerifier.verify(
+                        recovered.report(), recovered.attestation(), kp.getPublic());
         assertTrue(res.ok(), () -> "recovered JSON attestation MUST verify ; got: " + res);
     }
 
@@ -145,7 +151,9 @@ class RenderersTest {
         // pinned to canonical-report values, so two renders MUST produce identical bytes.
         byte[] a = PdfReportRenderer.render(sample);
         byte[] b = PdfReportRenderer.render(sample);
-        assertArrayEquals(a, b,
+        assertArrayEquals(
+                a,
+                b,
                 "PDF MUST be byte-identical for identical inputs (Issue 9.5 reproducibility fix)");
     }
 
@@ -154,7 +162,8 @@ class RenderersTest {
         byte[] pdf = PdfReportRenderer.render(sample);
         RenderedReport recovered = RenderedReportParser.parse(pdf);
         AttestationVerifier.Result res =
-                AttestationVerifier.verify(recovered.report(), recovered.attestation(), kp.getPublic());
+                AttestationVerifier.verify(
+                        recovered.report(), recovered.attestation(), kp.getPublic());
         assertTrue(res.ok(), () -> "recovered PDF attestation MUST verify ; got: " + res);
     }
 
@@ -173,10 +182,14 @@ class RenderersTest {
         byte[] json = JsonReportRenderer.render(sample);
         byte[] pdf = PdfReportRenderer.render(sample);
 
-        byte[] hashHtml = RenderedReportParser.parse(html).attestation().getCanonicalHash().toByteArray();
-        byte[] hashMd = RenderedReportParser.parse(md).attestation().getCanonicalHash().toByteArray();
-        byte[] hashJson = RenderedReportParser.parse(json).attestation().getCanonicalHash().toByteArray();
-        byte[] hashPdf = RenderedReportParser.parse(pdf).attestation().getCanonicalHash().toByteArray();
+        byte[] hashHtml =
+                RenderedReportParser.parse(html).attestation().getCanonicalHash().toByteArray();
+        byte[] hashMd =
+                RenderedReportParser.parse(md).attestation().getCanonicalHash().toByteArray();
+        byte[] hashJson =
+                RenderedReportParser.parse(json).attestation().getCanonicalHash().toByteArray();
+        byte[] hashPdf =
+                RenderedReportParser.parse(pdf).attestation().getCanonicalHash().toByteArray();
 
         assertArrayEquals(hashHtml, hashMd);
         assertArrayEquals(hashHtml, hashJson);
@@ -185,7 +198,7 @@ class RenderersTest {
 
     @Test
     void parser_rejects_unknown_format() {
-        byte[] junk = new byte[]{0x00, 0x01, 0x02, 0x03, 0x04};
+        byte[] junk = new byte[] {0x00, 0x01, 0x02, 0x03, 0x04};
         assertEquals(RenderedReportParser.Format.UNKNOWN, RenderedReportParser.detectFormat(junk));
     }
 }

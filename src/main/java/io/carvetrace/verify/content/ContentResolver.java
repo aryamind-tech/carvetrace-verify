@@ -24,8 +24,9 @@ import java.net.URI;
  * <p>A {@code ContentResolver} fetches the bytes of content stored elsewhere — S3, an HTTP server,
  * the local filesystem, IPFS, or a customer-internal URI scheme. Implementations register via
  * {@link java.util.ServiceLoader} ({@code
- * META-INF/services/io.carvetrace.verify.content.ContentResolver}) and {@link ContentResolverRegistry}
- * dispatches to the first resolver whose {@link #canResolve} returns {@code true}.
+ * META-INF/services/io.carvetrace.verify.content.ContentResolver}) and {@link
+ * ContentResolverRegistry} dispatches to the first resolver whose {@link #canResolve} returns
+ * {@code true}.
  *
  * <h2>Bundled resolvers</h2>
  *
