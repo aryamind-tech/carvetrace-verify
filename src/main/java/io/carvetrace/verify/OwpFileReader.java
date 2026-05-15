@@ -43,8 +43,15 @@ import java.util.Objects;
  */
 public final class OwpFileReader {
 
-    /** Magic prefix per OWP_SPECIFICATION §3.1. */
+    /** Magic prefix per OWP_SPECIFICATION §3.1. v0.1.x writers emit this magic ("OWP1") and
+     *  the cross-impl harness fixtures use it ; preserved for back-compat. */
     public static final byte[] MAGIC = {0x4F, 0x57, 0x50, 0x31};
+
+    /** v0.1.2 — additional magic accepted by the reader for forward-compat with brand-aligned
+     *  files written by future versions. ASCII bytes "CTP1". The writer continues to emit
+     *  {@link #MAGIC} (OWP1) ; the reader tolerates either prefix. Cross-impl harness 28
+     *  fixtures stay on OWP1 so byte-identity is preserved by construction. */
+    public static final byte[] MAGIC_CTP1 = {0x43, 0x54, 0x50, 0x31};
 
     /** Required {@code header.alg} value in v1. */
     public static final String EXPECTED_ALGORITHM = "SHA256";
@@ -81,8 +88,10 @@ public final class OwpFileReader {
         if (bytes.length < MAGIC.length) {
             throw new OwpParseException("file shorter than 4-byte magic prefix", "file");
         }
-        if (!Arrays.equals(MAGIC, Arrays.copyOfRange(bytes, 0, MAGIC.length))) {
-            throw new OwpParseException("bad magic — not an .ctp file", "file");
+        byte[] prefix = Arrays.copyOfRange(bytes, 0, MAGIC.length);
+        if (!Arrays.equals(MAGIC, prefix) && !Arrays.equals(MAGIC_CTP1, prefix)) {
+            throw new OwpParseException(
+                    "bad magic — not an .ctp file (expected OWP1 or CTP1)", "file");
         }
 
         // Find where the CBOR header ends by parsing exactly one CBOR data item starting at
