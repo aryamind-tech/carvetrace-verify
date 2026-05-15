@@ -4,8 +4,9 @@
  */
 package io.carvetrace.verify.tsa;
 
-import static org.junit.jupiter.api.Assertions.*;
-
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.sun.net.httpserver.HttpServer;
 import io.carvetrace.protocol.report.proto.TsaAnchor;
 import java.io.IOException;

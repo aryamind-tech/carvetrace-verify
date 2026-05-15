@@ -4,8 +4,10 @@
  */
 package io.carvetrace.verify.report;
 
-import static org.junit.jupiter.api.Assertions.*;
-
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.protobuf.ByteString;
 import io.carvetrace.protocol.report.proto.Anomaly;
 import io.carvetrace.protocol.report.proto.Article12Coverage;
