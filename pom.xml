@@ -148,6 +148,15 @@
             <version>${protobuf.version}</version>
         </dependency>
 
+        <!-- protobuf-java-util — proto3 ↔ JSON bridge, used by the v0.1.1 report
+             JSON renderer (JsonFormat.printer()). Same Maven group + version as
+             protobuf-java so transitive resolution stays consistent. -->
+        <dependency>
+            <groupId>com.google.protobuf</groupId>
+            <artifactId>protobuf-java-util</artifactId>
+            <version>${protobuf.version}</version>
+        </dependency>
+
         <!-- jackson-dataformat-cbor decodes the .ctp file header. -->
         <dependency>
             <groupId>com.fasterxml.jackson.dataformat</groupId>
