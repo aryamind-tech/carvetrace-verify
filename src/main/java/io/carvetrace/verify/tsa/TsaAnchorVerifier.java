@@ -5,6 +5,7 @@
 package io.carvetrace.verify.tsa;
 
 import io.carvetrace.protocol.report.proto.TsaAnchor;
+import io.carvetrace.verify.anchor.TsaTrustStore;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.util.Arrays;
@@ -42,6 +43,7 @@ public final class TsaAnchorVerifier {
         TOKEN_PARSE_FAILED,
         SIGNATURE_INVALID,
         HASH_MISMATCH,
+        UNTRUSTED_TSA_CERT,
         EMPTY
     }
 
@@ -49,7 +51,24 @@ public final class TsaAnchorVerifier {
 
     private TsaAnchorVerifier() {}
 
+    /**
+     * Self-validating verification : the embedded cert verifies its own signature on the
+     * token. v0.1.1 default ; convenient for dev / test ; trustworthy IFF the operator can
+     * accept self-issued TSA certs (typically only true for in-process test TSAs).
+     */
     public static AnchorResult verify(TsaAnchor anchor, byte[] expectedChainRoot) {
+        return verify(anchor, expectedChainRoot, /* trustStore= */ null);
+    }
+
+    /**
+     * v0.1.2 — strict trust-pinned verification when {@code trustStore} is non-null. The
+     * embedded TSA cert MUST match (by encoded equality) one of the certs in
+     * {@code trustStore} OR have an issuer DN whose subject is in the store. Reject otherwise
+     * with {@link Reason#UNTRUSTED_TSA_CERT}. Pass {@code null} for back-compat self-validating
+     * mode.
+     */
+    public static AnchorResult verify(
+            TsaAnchor anchor, byte[] expectedChainRoot, TsaTrustStore trustStore) {
         Objects.requireNonNull(anchor, "anchor");
         Objects.requireNonNull(expectedChainRoot, "expectedChainRoot");
         byte[] tokenDer = anchor.getTsaTokenDer().toByteArray();
@@ -85,6 +104,31 @@ public final class TsaAnchorVerifier {
             X509Certificate signerCert =
                     new org.bouncycastle.cert.jcajce.JcaX509CertificateConverter()
                             .getCertificate(signerHolder);
+            // v0.1.2 — strict trust check : if a trustStore is supplied, the TSA cert MUST
+            // be present in it (or be issued by something in it).
+            if (trustStore != null && !trustStore.isEmpty()) {
+                boolean trusted = false;
+                for (X509Certificate trusted_cert : trustStore.certificates()) {
+                    if (trusted_cert.equals(signerCert)) {
+                        trusted = true;
+                        break;
+                    }
+                    // Issuer-DN match : the TSA leaf cert's issuer DN equals a trusted root
+                    // cert's subject DN. Sufficient for pinned-roots usage ; full chain
+                    // building (CertPathValidator) is a v0.2 enhancement.
+                    if (signerCert.getIssuerX500Principal().equals(
+                            trusted_cert.getSubjectX500Principal())) {
+                        trusted = true;
+                        break;
+                    }
+                }
+                if (!trusted) {
+                    return new AnchorResult(false, Reason.UNTRUSTED_TSA_CERT,
+                            "TSA cert (subject=" + signerCert.getSubjectX500Principal()
+                                    + ", issuer=" + signerCert.getIssuerX500Principal()
+                                    + ") not in the supplied trust store", null);
+                }
+            }
             SignerInformation signerInfo = token.toCMSSignedData().getSignerInfos().getSigners()
                     .iterator().next();
             boolean ok = signerInfo.verify(
