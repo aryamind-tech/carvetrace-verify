@@ -257,19 +257,19 @@ public record EvidenceSummary(
                                 + " key. This attests record integrity since signing; it does not"
                                 + " attest to the accuracy or completeness of the records' content,"
                                 + " which remains the responsibility of the producer system."
-                                + " The Onde verifier is open source (Apache 2.0); this summary"
+                                + " The CarveTrace verifier is open source (Apache 2.0); this summary"
                                 + " can be reproduced by anyone with access to the source .ctp file"
-                                + " using the onde-verify CLI or the verify.aryamind.ma browser"
+                                + " using the carvetrace-verify CLI or the verify.carvetrace.com browser"
                                 + " verifier.",
-                        "https://github.com/aryamind-tech/onde-verify",
-                        "https://verify.aryamind.ma");
+                        "https://github.com/aryamind-tech/carvetrace-verify",
+                        "https://verify.carvetrace.com");
 
         Footer footer =
                 new Footer(
                         ctx.verifierIdentity(),
                         "ECDSA-P256-SHA256",
                         "CTP_SPEC v1.1.2",
-                        "onde technical spec v3.1.1");
+                        "CarveTrace technical spec v3.1.1");
 
         return new EvidenceSummary(header, custody, crypto, manifest, trustModel, footer);
     }

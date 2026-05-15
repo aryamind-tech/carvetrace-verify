@@ -27,10 +27,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
- * Cross-compatibility fixture generator for the Rust/WASM verifier in {@code onde-verify-wasm}. Run
- * on demand by setting {@code ONDE_GENERATE_WASM_FIXTURES=1}; the test then writes a known-good
- * proof and a known-bad proof under {@code ~/projects/onde-verify-wasm/tests/fixtures/} and prints
- * the embedded keypair's PEM-encoded public key (so the Rust test can pin it).
+ * Cross-compatibility fixture generator for the Rust/WASM verifier in {@code
+ * carvetrace-verify-wasm}. Run on demand by setting {@code CARVETRACE_GENERATE_WASM_FIXTURES=1};
+ * the test then writes a known-good proof and a known-bad proof under {@code
+ * ~/projects/carvetrace-verify-wasm/tests/fixtures/} and prints the embedded keypair's PEM-encoded
+ * public key (so the Rust test can pin it).
  *
  * <p>The fixtures are deterministic in shape (single-leaf, full-audit) but the keypair is fresh per
  * run; the Rust test does not pin the key, so the fixture rotation is invisible to the cross-compat
@@ -39,19 +40,20 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  * <p>Triggered manually with:
  *
  * <pre>
- *   ONDE_GENERATE_WASM_FIXTURES=1 mvn -pl onde-verify -Dtest=CrossCompatFixtureGenerator test
+ *   CARVETRACE_GENERATE_WASM_FIXTURES=1 mvn -pl carvetrace-verify \
+ *     -Dtest=CrossCompatFixtureGenerator test
  * </pre>
  */
 class CrossCompatFixtureGenerator {
 
     @Test
-    @EnabledIfEnvironmentVariable(named = "ONDE_GENERATE_WASM_FIXTURES", matches = ".+")
+    @EnabledIfEnvironmentVariable(named = "CARVETRACE_GENERATE_WASM_FIXTURES", matches = ".+")
     void generate() throws Exception {
         Path outDir =
                 Path.of(
                         System.getProperty("user.home"),
                         "projects",
-                        "onde-verify-wasm",
+                        "carvetrace-verify-wasm",
                         "tests",
                         "fixtures");
         Files.createDirectories(outDir);

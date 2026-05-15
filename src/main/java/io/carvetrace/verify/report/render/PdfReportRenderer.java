@@ -69,7 +69,7 @@ public final class PdfReportRenderer {
             ByteArrayOutputStream htmlPdfOut = new ByteArrayOutputStream();
             PdfRendererBuilder builder = new PdfRendererBuilder();
             builder.useFastMode();
-            builder.withHtmlContent(xhtml, "https://verify.aryamind.ma/");
+            builder.withHtmlContent(xhtml, "https://verify.carvetrace.com/");
             builder.toStream(htmlPdfOut);
             builder.run();
 

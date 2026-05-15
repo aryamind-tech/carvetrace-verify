@@ -66,11 +66,11 @@ import picocli.CommandLine.Spec;
  * 3} file error.
  */
 @Command(
-        name = "onde-verify",
+        name = "carvetrace-verify",
         description =
                 "Verify an .ctp (CarveTrace witness proof) file. Exit 0 = VERIFIED, 1 = FAILED.",
         mixinStandardHelpOptions = true,
-        version = "onde-verify 0.1.0")
+        version = "carvetrace-verify 0.1.0")
 public final class CarveTraceVerifyCli implements Callable<Integer> {
 
     // PDFBox + OpenHTMLToPDF emit cosmetic WARNING/INFO chatter on every PDF render
@@ -268,7 +268,7 @@ public final class CarveTraceVerifyCli implements Callable<Integer> {
                 new EvidenceSummary.RenderContext(
                         owpFile.getFileName().toString(),
                         resolveVerificationTime(),
-                        "onde-verify 0.1.0",
+                        "carvetrace-verify 0.1.0",
                         fileBytes);
         EvidenceSummary es = EvidenceSummary.of(report, parsed, ctx);
 

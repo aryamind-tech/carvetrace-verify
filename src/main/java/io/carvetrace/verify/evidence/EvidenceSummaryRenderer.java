@@ -223,7 +223,7 @@ public final class EvidenceSummaryRenderer {
         row(sb, "Verifier version", escape(f.verifierVersion()));
         row(sb, "Cryptographic suite", escape(f.cryptographicSuite()));
         row(sb, "CTP specification", escape(f.owpSpecVersion()));
-        row(sb, "Onde technical specification", escape(f.technicalSpecVersion()));
+        row(sb, "CarveTrace technical specification", escape(f.technicalSpecVersion()));
         sb.append("</tbody>\n</table>\n");
         sb.append("</footer>\n");
     }

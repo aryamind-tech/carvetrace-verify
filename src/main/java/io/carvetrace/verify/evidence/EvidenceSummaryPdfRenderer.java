@@ -50,7 +50,7 @@ public final class EvidenceSummaryPdfRenderer {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             PdfRendererBuilder builder = new PdfRendererBuilder();
             builder.useFastMode();
-            builder.withHtmlContent(xhtml, /* baseUri= */ "https://verify.aryamind.ma/");
+            builder.withHtmlContent(xhtml, /* baseUri= */ "https://verify.carvetrace.com/");
             builder.toStream(baos);
             builder.run();
             return baos.toByteArray();

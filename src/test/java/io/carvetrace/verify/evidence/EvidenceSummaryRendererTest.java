@@ -47,7 +47,7 @@ class EvidenceSummaryRendererTest {
                         new EvidenceSummary.RenderContext(
                                 "evidence.ctp",
                                 Instant.parse("2026-05-09T12:00:00Z"),
-                                "onde-verify 0.1.0",
+                                "carvetrace-verify 0.1.0",
                                 fx.bytes));
 
         String html = EvidenceSummaryRenderer.render(summary);
@@ -82,7 +82,7 @@ class EvidenceSummaryRendererTest {
                         new EvidenceSummary.RenderContext(
                                 "evidence.ctp",
                                 Instant.parse("2026-05-09T12:00:00Z"),
-                                "onde-verify 0.1.0",
+                                "carvetrace-verify 0.1.0",
                                 fx.bytes));
 
         String html = EvidenceSummaryRenderer.render(summary);
