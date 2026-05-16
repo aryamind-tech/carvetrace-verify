@@ -16,7 +16,9 @@
 package com.carvetrace.verify.envelope;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.carvetrace.protocol.envelope.proto.CtpEnvelope;
 import com.carvetrace.verify.anchor.TsaTrustStore;
@@ -63,6 +65,28 @@ class EnvelopeVerifierFormatDispatchTest {
         assertEquals(Verdict.Result.FAILED, v.result);
         assertEquals(Verdict.CheckStatus.FAIL, v.checks.get("chain_integrity"));
         assertNotNull(v.failure);
+    }
+
+    @Test
+    void aiEvidenceIsOmittedFromCtpOnlyVerdictJson() {
+        // The .ctp envelope carries no event payloads; ai_evidence must be omitted
+        // entirely from the verdict JSON. See CTP_EVIDENCE_DESIGN.md §3.1 clarification.
+        CtpEnvelope env =
+                CtpEnvelope.newBuilder()
+                        .setFormatVersion(2)
+                        .setMagic(
+                                com.google.protobuf.ByteString.copyFrom(
+                                        new byte[] {0x43, 0x54, 0x50, 0x31}))
+                        .build();
+        Verdict v = EnvelopeVerifier.verifyEnvelope(env, emptyConfig);
+        assertNull(
+                v.aiEvidence,
+                "verdict.aiEvidence must be null for .ctp-only verification (no event payload"
+                        + " channel)");
+        String json = new VerdictJsonRenderer().renderCompact(v);
+        assertFalse(
+                json.contains("\"ai_evidence\""),
+                "verdict JSON must omit the ai_evidence key for .ctp-only inputs; got: " + json);
     }
 
     @Test
