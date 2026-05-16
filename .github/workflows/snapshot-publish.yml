@@ -1,18 +1,18 @@
 name: snapshot-publish
 
 # Publishes 0.1.0-SNAPSHOT artifacts to GitHub Packages on every push to
-# main. Downstream repos (onde-store, onde-witness, onde-sdk-java-pro)
+# main. Downstream repos (carvetrace-store, carvetrace-witness, carvetrace-sdk-java-pro)
 # consume these via their <repositories> entry pointing at
-# https://maven.pkg.github.com/aryamind-tech/onde-verify.
+# https://maven.pkg.github.com/aryamind-tech/carvetrace-verify.
 #
-# Note: onde-verify is also a Maven Central target. The 0.1.0 GA release
+# Note: carvetrace-verify is also a Maven Central target. The 0.1.0 GA release
 # goes to Maven Central via release.yml; this workflow is the
 # pre-Maven-Central snapshot publishing path so cross-repo CI can resolve
 # 0.1.0-SNAPSHOT during ongoing development.
 #
 # Auth: GITHUB_TOKEN_WRITE = secrets.GITHUB_TOKEN (own-repo deploy)
-#       GITHUB_TOKEN_READ  = secrets.ONDE_PACKAGES_PAT (cross-repo dep
-#                            resolution, e.g. onde-protocol)
+#       GITHUB_TOKEN_READ  = secrets.CARVETRACE_PACKAGES_PAT (cross-repo dep
+#                            resolution, e.g. carvetrace-protocol)
 
 on:
   push:
@@ -44,8 +44,8 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN_WRITE: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_TOKEN_READ: ${{ secrets.ONDE_PACKAGES_PAT }}
+          GITHUB_TOKEN_READ: ${{ secrets.CARVETRACE_PACKAGES_PAT }}
         run: |
           mvn -B -ntp -s settings.xml -DskipTests \
-            -DaltSnapshotDeploymentRepository=github-packages::https://maven.pkg.github.com/aryamind-tech/onde-verify \
+            -DaltSnapshotDeploymentRepository=github-packages::https://maven.pkg.github.com/aryamind-tech/carvetrace-verify \
             deploy

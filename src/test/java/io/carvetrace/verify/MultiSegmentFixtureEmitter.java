@@ -27,7 +27,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  * GENERATE_MULTI_SEG_FIXTURES=1} to (re)emit fixtures into a target directory specified by the
  * {@code MULTI_SEG_FIXTURE_DIR} system property.
  *
- * <p>Used to populate the Python cross-impl corpus ({@code onde-verify-python/tests/corpus/valid/})
+ * <p>Used to populate the Python cross-impl corpus ({@code carvetrace-verify-python/tests/corpus/valid/})
  * with 2-, 3-, and 5-segment valid fixtures so the harness can verify both verifiers agree on
  * multi-segment proofs. The fixtures are committed to git after generation; this class is the
  * source of truth for how they were produced.
@@ -36,8 +36,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  *
  * <pre>{@code
  * GENERATE_MULTI_SEG_FIXTURES=1 \
- *   mvn -pl onde-verify -Dtest=MultiSegmentFixtureEmitter \
- *       -DMULTI_SEG_FIXTURE_DIR=/path/to/onde-verify-python/tests/corpus/valid test
+ *   mvn -pl carvetrace-verify -Dtest=MultiSegmentFixtureEmitter \
+ *       -DMULTI_SEG_FIXTURE_DIR=/path/to/carvetrace-verify-python/tests/corpus/valid test
  * }</pre>
  */
 @EnabledIfEnvironmentVariable(named = "GENERATE_MULTI_SEG_FIXTURES", matches = "1")

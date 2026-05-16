@@ -19,7 +19,7 @@ import java.io.InputStream;
 import java.net.URI;
 
 /**
- * Pluggable resolver for content URIs referenced by by-reference Onde events (PM.01, spec v2.4).
+ * Pluggable resolver for content URIs referenced by by-reference Carvetrace events (PM.01, spec v2.4).
  *
  * <p>A {@code ContentResolver} fetches the bytes of content stored elsewhere — S3, an HTTP server,
  * the local filesystem, IPFS, or a customer-internal URI scheme. Implementations register via
@@ -30,10 +30,10 @@ import java.net.URI;
  *
  * <h2>Bundled resolvers</h2>
  *
- * <p>{@code onde-verify} ships {@link FileContentResolver} ({@code file://}) and {@link
+ * <p>{@code carvetrace-verify} ships {@link FileContentResolver} ({@code file://}) and {@link
  * HttpContentResolver} ({@code http://}, {@code https://}). Both depend only on the JDK so the
  * verifier's "dependency-minimal, WASM-portable" property is preserved (D29). An {@code s3://}
- * resolver lives in a separate optional module {@code onde-verify-aws} to avoid pulling the AWS SDK
+ * resolver lives in a separate optional module {@code carvetrace-verify-aws} to avoid pulling the AWS SDK
  * into the core verifier (D32).
  *
  * <h2>Resolver responsibilities</h2>

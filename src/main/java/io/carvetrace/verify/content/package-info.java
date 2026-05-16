@@ -15,7 +15,7 @@
  */
 
 /**
- * Content resolution and full-content verification for by-reference Onde events (PM.01, spec v2.4).
+ * Content resolution and full-content verification for by-reference Carvetrace events (PM.01, spec v2.4).
  *
  * <p>This package provides:
  *
@@ -27,7 +27,7 @@
  *   <li>{@link io.carvetrace.verify.content.ContentVerifier} — fetches, hashes, compares.
  * </ul>
  *
- * <p>An {@code s3://} resolver lives in a separate optional module {@code onde-verify-aws} (D32) to
+ * <p>An {@code s3://} resolver lives in a separate optional module {@code carvetrace-verify-aws} (D32) to
  * keep this artifact dependency-minimal and WASM-compilable.
  *
  * <p>Operators use this from the verify CLI's {@code verify content} subcommand, or

@@ -37,7 +37,7 @@ Verify without modifying files (this is what CI runs):
 ## Lint
 
 A minimal [checkstyle](https://checkstyle.org/) ruleset
-(`onde-checkstyle.xml`, shared verbatim across all six Onde repos)
+(`carvetrace-checkstyle.xml`, shared verbatim across all six Carvetrace repos)
 catches the few things google-java-format cannot: star imports, unused
 imports, and overlong lines (>120 characters).
 

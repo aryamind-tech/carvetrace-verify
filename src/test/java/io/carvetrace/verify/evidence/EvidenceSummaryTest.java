@@ -67,7 +67,7 @@ class EvidenceSummaryTest {
                         new EvidenceSummary.RenderContext(
                                 "evidence.ctp",
                                 Instant.parse("2026-05-09T12:00:00Z"),
-                                "onde-verify 0.1.0",
+                                "carvetrace-verify 0.1.0",
                                 fx.bytes));
 
         assertEquals(EvidenceSummary.Verdict.VERIFIED, summary.header().verdict());
@@ -113,7 +113,7 @@ class EvidenceSummaryTest {
                         new EvidenceSummary.RenderContext(
                                 "tampered.ctp",
                                 Instant.parse("2026-05-09T12:00:00Z"),
-                                "onde-verify 0.1.0",
+                                "carvetrace-verify 0.1.0",
                                 bytes));
 
         assertEquals(EvidenceSummary.Verdict.FAILED, summary.header().verdict());

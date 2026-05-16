@@ -78,12 +78,12 @@ final class TestTsa {
     }
 
     static TestTsa create() throws Exception {
-        return create("CN=Test TSA, O=Onde Test", Instant.parse("2026-05-09T12:00:00Z"));
+        return create("CN=Test TSA, O=Carvetrace Test", Instant.parse("2026-05-09T12:00:00Z"));
     }
 
     static TestTsa createExpired() throws Exception {
         // Cert valid in 2020 only — token genTime in 2026 will be outside notAfter.
-        X500Name subject = new X500Name("CN=Expired Test TSA, O=Onde Test");
+        X500Name subject = new X500Name("CN=Expired Test TSA, O=Carvetrace Test");
         Instant notBefore = Instant.parse("2020-01-01T00:00:00Z");
         Instant notAfter = Instant.parse("2020-12-31T23:59:59Z");
         Instant genTime = Instant.parse("2026-05-09T12:00:00Z"); // outside notAfter

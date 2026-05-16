@@ -2,8 +2,8 @@
 //
 // This file is the single source of truth for the .ctp format. Any
 // implementation that produces a conforming CtpWitnessProof message
-// is compatible with the Onde verifier. Reproduced verbatim from the
-// Onde technical specification, section T30, with the T31 analysis
+// is compatible with the Carvetrace verifier. Reproduced verbatim from the
+// Carvetrace technical specification, section T30, with the T31 analysis
 // extensions applied to ContractProof and ChainProof.
 //
 // Wire-level stability: field numbers are frozen. Add new fields with

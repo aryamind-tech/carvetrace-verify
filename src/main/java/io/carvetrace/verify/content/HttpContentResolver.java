@@ -24,7 +24,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 
 /**
- * {@code http://} and {@code https://} resolver. Uses the JDK 11+ {@link HttpClient} so onde-verify
+ * {@code http://} and {@code https://} resolver. Uses the JDK 11+ {@link HttpClient} so carvetrace-verify
  * pulls no new transitive dependencies (PM.01, spec v2.4).
  *
  * <p>The resolver follows redirects ({@link HttpClient.Redirect#NORMAL}) and applies a 30-second

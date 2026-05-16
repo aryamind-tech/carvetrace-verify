@@ -1,4 +1,4 @@
-# Maven Central release pipeline for onde-verify.
+# Maven Central release pipeline for carvetrace-verify.
 #
 # Triggers ONLY on push of a tag matching v* (e.g. v0.1.0-RC1, v0.1.0).
 # Dormant until the first tag is pushed — gated on Stage C validation.

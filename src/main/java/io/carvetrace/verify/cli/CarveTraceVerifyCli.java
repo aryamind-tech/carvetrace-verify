@@ -54,13 +54,13 @@ import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
 
 /**
- * {@code onde-verify} — standalone CLI verifier for {@code .ctp} files.
+ * {@code carvetrace-verify} — standalone CLI verifier for {@code .ctp} files.
  *
- * <p>Per spec v2.3 §"Onde Modular Architecture", verification MUST work without any Onde
+ * <p>Per spec v2.3 §"Carvetrace Modular Architecture", verification MUST work without any Carvetrace
  * infrastructure. This CLI's runtime dependencies are deliberately minimal — protobuf-java,
- * jackson-cbor, BouncyCastle, picocli, plus onde-protocol's preimage/event types — all in
- * onde-verify's compile classpath. There is no transitive dependency on Onde Store, Onde Witness,
- * or any commercial Onde module.
+ * jackson-cbor, BouncyCastle, picocli, plus carvetrace-protocol's preimage/event types — all in
+ * carvetrace-verify's compile classpath. There is no transitive dependency on Carvetrace Store, Carvetrace Witness,
+ * or any commercial Carvetrace module.
  *
  * <p>Exit codes: {@code 0} VERIFIED, {@code 1} verification failed, {@code 2} usage error, {@code
  * 3} file error.
@@ -233,23 +233,23 @@ public final class CarveTraceVerifyCli implements Callable<Integer> {
     /**
      * Resolve the "verification time" stamped onto the rendered evidence summary. By default this
      * is the wall clock at the moment {@code emitSummary} runs. The {@code
-     * ONDE_VERIFY_NOW_OVERRIDE} environment variable forces a specific value (interpreted as Unix
+     * CARVETRACE_VERIFY_NOW_OVERRIDE} environment variable forces a specific value (interpreted as Unix
      * seconds since epoch); the override exists for long-archive forensic-replay testing — see
-     * {@code onde/docs/test-plans/e2e/scenarios/06-long-archive-replay/}. The override affects ONLY
+     * {@code carvetrace/docs/test-plans/e2e/scenarios/06-long-archive-replay/}. The override affects ONLY
      * the rendered summary's "verification time" metadata; no verdict-affecting code path consults
      * this value (chain integrity / signature / Merkle / schema verification are all
      * time-independent in v0.1.0; per F-15-PARTIAL framework, anchor cert-chain validation is
      * deferred and equally time-independent here).
      */
     private static Instant resolveVerificationTime() {
-        String override = System.getenv("ONDE_VERIFY_NOW_OVERRIDE");
+        String override = System.getenv("CARVETRACE_VERIFY_NOW_OVERRIDE");
         if (override != null && !override.isBlank()) {
             try {
                 long epochSec = Long.parseLong(override.trim());
                 return Instant.ofEpochSecond(epochSec);
             } catch (NumberFormatException nfe) {
                 System.err.println(
-                        "warning: ignoring malformed ONDE_VERIFY_NOW_OVERRIDE='"
+                        "warning: ignoring malformed CARVETRACE_VERIFY_NOW_OVERRIDE='"
                                 + override
                                 + "' (expected Unix epoch seconds); falling back to system clock");
             }
@@ -322,7 +322,7 @@ public final class CarveTraceVerifyCli implements Callable<Integer> {
         if (json) {
             out.println(toJsonMetadata(parsed, subject, producer));
         } else {
-            out.println("Onde Proof Metadata (no cryptographic verification performed)");
+            out.println("Carvetrace Proof Metadata (no cryptographic verification performed)");
             out.println("============================================================");
             out.println("File:           " + owpFile);
             out.println("Header version: " + parsed.headerVersion());
@@ -396,7 +396,7 @@ public final class CarveTraceVerifyCli implements Callable<Integer> {
         if (json) {
             out.println(toJson(placeholder, report));
         } else {
-            out.println("Onde Proof Verification");
+            out.println("Carvetrace Proof Verification");
             out.println("========================");
             out.println("File: " + owpFile);
             out.println();
@@ -416,7 +416,7 @@ public final class CarveTraceVerifyCli implements Callable<Integer> {
         CtpWitnessProof proof = parsed.proof();
         ProofSubject subject = proof.getSubject();
 
-        out.println("Onde Proof Verification");
+        out.println("Carvetrace Proof Verification");
         out.println("========================");
         out.println("File: " + owpFile);
         out.println("Producer: " + subject.getProducerId());

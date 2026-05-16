@@ -15,7 +15,7 @@
  */
 
 /**
- * Enumeration-based proofs of non-existence over Onde event chains (D51, prompt 09.15).
+ * Enumeration-based proofs of non-existence over Carvetrace event chains (D51, prompt 09.15).
  *
  * <p>A non-existence proof asserts that no event in a chain range matches a caller-supplied
  * predicate. The v0.1.0 implementation is enumeration-based: the prover walks the events the caller

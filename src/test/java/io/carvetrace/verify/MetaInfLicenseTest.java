@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * Failure here means the produced artifact will be rejected by Maven Central / Sonatype validations
  * or flagged by enterprise open-source-license scanners.
  *
- * <p>onde-verify ships its top-level file as {@code LICENSE} (no extension); the pom.xml resources
+ * <p>carvetrace-verify ships its top-level file as {@code LICENSE} (no extension); the pom.xml resources
  * include both {@code LICENSE} and {@code LICENSE.txt} so siblings can use either filename
  * convention.
  */

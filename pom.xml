@@ -10,7 +10,7 @@
     <version>0.1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <name>Onde Verify</name>
+    <name>Carvetrace Verify</name>
     <description>
         Standalone verification library for the CarveTrace witness proof (.ctp)
         format. Bundles the canonical Protobuf3 schema (T30) and the CBOR
@@ -21,7 +21,7 @@
         — this artifact is the precursor to the native/WASM verifier and
         must stay portable.
     </description>
-    <url>https://onde.io</url>
+    <url>https://carvetrace.com</url>
     <inceptionYear>2026</inceptionYear>
 
     <licenses>
@@ -48,15 +48,15 @@
     </developers>
 
     <scm>
-        <connection>scm:git:git://github.com/aryamind-tech/onde-verify.git</connection>
-        <developerConnection>scm:git:ssh://git@github.com:aryamind-tech/onde-verify.git</developerConnection>
-        <url>https://github.com/aryamind-tech/onde-verify/tree/main</url>
+        <connection>scm:git:git://github.com/aryamind-tech/carvetrace-verify.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com:aryamind-tech/carvetrace-verify.git</developerConnection>
+        <url>https://github.com/aryamind-tech/carvetrace-verify/tree/main</url>
         <tag>HEAD</tag>
     </scm>
 
     <issueManagement>
         <system>GitHub</system>
-        <url>https://github.com/aryamind-tech/onde-verify/issues</url>
+        <url>https://github.com/aryamind-tech/carvetrace-verify/issues</url>
     </issueManagement>
 
     <!--
@@ -83,7 +83,7 @@
         <required.maven.version>3.9.0</required.maven.version>
         <required.java.version>21</required.java.version>
 
-        <!-- Library versions. Kept tight on purpose: onde-verify must stay
+        <!-- Library versions. Kept tight on purpose: carvetrace-verify must stay
              dependency-minimal so it can be compiled to native/WASM. -->
         <protobuf.version>3.25.5</protobuf.version>
         <jackson.version>2.18.1</jackson.version>
@@ -115,24 +115,24 @@
     </properties>
 
     <!--
-      GitHub Packages mirror for the upstream onde-protocol snapshot.
+      GitHub Packages mirror for the upstream carvetrace-protocol snapshot.
       Auth supplied by the consuming CI workflow's settings.xml
       (server-id = `github-packages`, GITHUB_TOKEN). LAUNCH.01 Phase 2.
     -->
     <repositories>
         <repository>
-            <id>github-onde-protocol</id>
-            <url>https://maven.pkg.github.com/aryamind-tech/onde-protocol</url>
+            <id>github-carvetrace-protocol</id>
+            <url>https://maven.pkg.github.com/aryamind-tech/carvetrace-protocol</url>
             <snapshots><enabled>true</enabled></snapshots>
             <releases><enabled>true</enabled></releases>
         </repository>
     </repositories>
 
     <dependencies>
-        <!-- onde-protocol carries the canonical event types, codec, and
+        <!-- carvetrace-protocol carries the canonical event types, codec, and
              HashComputer. ChainVerifier and SignatureVerifier in this
              module recompute hashes / verify signatures against bytes
-             produced by code in onde-protocol; the dependency direction
+             produced by code in carvetrace-protocol; the dependency direction
              is one-way (verify → protocol). -->
         <dependency>
             <groupId>ma.aryamind.carvetrace</groupId>
@@ -181,7 +181,7 @@
             <version>${bouncycastle.version}</version>
         </dependency>
 
-        <!-- picocli powers the standalone `onde-verify` CLI entry point.
+        <!-- picocli powers the standalone `carvetrace-verify` CLI entry point.
              Single jar, zero transitive dependencies — keeps the verifier's
              native-image footprint small. -->
         <dependency>
@@ -298,7 +298,7 @@
                 </configuration>
             </plugin>
 
-            <!-- Shaded uber-jar so `java -jar onde-verify-*-cli.jar foo.ctp`
+            <!-- Shaded uber-jar so `java -jar carvetrace-verify-*-cli.jar foo.ctp`
                  works without a separate Class-Path / lib/ folder. The thin
                  jar above remains the artifact pulled by libraries that
                  already manage their own dependencies. -->
@@ -401,7 +401,7 @@
                     </dependency>
                 </dependencies>
                 <configuration>
-                    <configLocation>${project.basedir}/onde-checkstyle.xml</configLocation>
+                    <configLocation>${project.basedir}/carvetrace-checkstyle.xml</configLocation>
                     <consoleOutput>true</consoleOutput>
                     <failOnViolation>true</failOnViolation>
                     <includeTestSourceDirectory>true</includeTestSourceDirectory>

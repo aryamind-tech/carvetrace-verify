@@ -45,7 +45,7 @@ public final class CtpFileReader {
 
     /**
      * Magic prefix per CTP_SPECIFICATION §3.1 — ASCII bytes "CTP1". This is the only magic the
-     * reader accepts; the legacy "OWP1" prefix (used by Onde-era files before the 2026-05-15
+     * reader accepts; the legacy "OWP1" prefix (used by Carvetrace-era files before the 2026-05-15
      * rebrand) was retired during the CARVETRACE.REBRAND.SHIP no-back-compat pass.
      */
     public static final byte[] MAGIC = {0x43, 0x54, 0x50, 0x31};

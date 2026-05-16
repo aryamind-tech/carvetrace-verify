@@ -33,11 +33,11 @@ import java.util.Objects;
  * Projects an {@link CtpWitnessProof} into a {@link AnalysisSummary}, runs internal consistency
  * checks, and emits human-readable / JSON renderings.
  *
- * <p>Per spec §T31 ("Onde Witness proves. These extensions interpret.") the interpreter does NOT:
+ * <p>Per spec §T31 ("Carvetrace Witness proves. These extensions interpret.") the interpreter does NOT:
  *
  * <ul>
- *   <li>Recompute the analyses — that requires Onde Store data and lives in {@code
- *       io.onde.store.witness.analysis} (BUSL).
+ *   <li>Recompute the analyses — that requires Carvetrace Store data and lives in {@code
+ *       io.carvetrace.store.witness.analysis} (BUSL).
  *   <li>Affect the cryptographic VERIFIED / FAILED outcome — every issue surfaces as a warning.
  * </ul>
  *

@@ -22,8 +22,8 @@ import java.util.stream.Stream;
 
 /**
  * Read-only view of the events, producer keys, and schemas that a {@link ProofGenerator} needs to
- * build a {@code .ctp} document. The interface is deliberately storage-agnostic: Native Mode (Onde
- * Store) implements it over RocksDB + Chronicle Queue; External Mode (Onde Witness, week 6)
+ * build a {@code .ctp} document. The interface is deliberately storage-agnostic: Native Mode (Carvetrace
+ * Store) implements it over RocksDB + Chronicle Queue; External Mode (Carvetrace Witness, week 6)
  * implements it over Kafka, CDC, S3, etc.
  *
  * <p>Implementations MUST stream events in non-decreasing HLC order. Implementations MUST emit the

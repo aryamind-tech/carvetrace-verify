@@ -43,11 +43,11 @@ import java.util.List;
 
 /**
  * Test fixture for {@code .ctp} verification: builds a small but conforming {@link
- * CtpWitnessProof}, signs it, and frames it via {@link CtpFileWriter}. Lives in onde-verify's test
- * classpath so verifier tests stay free of any cross-repo (onde-store) dependency — keeping the
+ * CtpWitnessProof}, signs it, and frames it via {@link CtpFileWriter}. Lives in carvetrace-verify's test
+ * classpath so verifier tests stay free of any cross-repo (carvetrace-store) dependency — keeping the
  * verifier's standalone-operation guarantee testable from this module alone.
  *
- * <p>The fixture mirrors the algorithm in {@code io.onde.store.witness.NativeProofGenerator} but
+ * <p>The fixture mirrors the algorithm in {@code io.carvetrace.store.witness.NativeProofGenerator} but
  * re-implements the relevant subset here. The two implementations producing byte-identical proofs
  * is itself a cross-implementation conformance check that the verifier exercises indirectly.
  */

@@ -45,7 +45,7 @@ class EvidenceSummaryPdfRendererTest {
                         new EvidenceSummary.RenderContext(
                                 "evidence.ctp",
                                 Instant.parse("2026-05-09T12:00:00Z"),
-                                "onde-verify 0.1.0",
+                                "carvetrace-verify 0.1.0",
                                 fx.bytes));
 
         byte[] pdf = EvidenceSummaryPdfRenderer.render(summary);
@@ -84,7 +84,7 @@ class EvidenceSummaryPdfRendererTest {
                         new EvidenceSummary.RenderContext(
                                 "evidence.ctp",
                                 Instant.parse("2026-05-09T12:00:00Z"),
-                                "onde-verify 0.1.0",
+                                "carvetrace-verify 0.1.0",
                                 fx.bytes));
         byte[] pdf = EvidenceSummaryPdfRenderer.render(summary);
         assertTrue(pdf.length > 0);

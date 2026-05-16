@@ -34,7 +34,7 @@ import java.util.Objects;
  * event's TSA signature. Certificates can be sourced from:
  *
  * <ul>
- *   <li>Bundled well-known TSA roots in {@code io/onde/verify/anchor/} resources (DigiCert,
+ *   <li>Bundled well-known TSA roots in {@code io/carvetrace/verify/anchor/} resources (DigiCert,
  *       Sectigo, GlobalSign, FreeTSA — current as of v0.1.0). See {@link #defaultBundledRoots()}.
  *   <li>Operator-supplied PEM/DER files via {@link #addPem(InputStream)} or {@link
  *       #addCertificate(X509Certificate)} — required for customer-provided TSAs.
@@ -65,7 +65,7 @@ public final class TsaTrustStore {
 
     /**
      * Default trust store containing the bundled well-known TSA roots shipped in the {@code
-     * onde-verify} resources directory. v0.1.0 ships placeholder bundle entries — operators with
+     * carvetrace-verify} resources directory. v0.1.0 ships placeholder bundle entries — operators with
      * production deployments should call {@link #addPem(InputStream)} with the actual TSA roots
      * they trust. The bundle ships as a manifest of file names so a future release can add
      * additional roots without an API change.

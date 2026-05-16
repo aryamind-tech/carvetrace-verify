@@ -27,7 +27,7 @@ import picocli.CommandLine.Option;
 import picocli.CommandLine.Spec;
 
 /**
- * {@code onde-verify verify-content} — full content verification (PM.01, spec v2.4).
+ * {@code carvetrace-verify verify-content} — full content verification (PM.01, spec v2.4).
  *
  * <p>Takes a {@link ContentRef} described by command-line flags ({@code --uri}, {@code --hash},
  * {@code --size}, {@code --content-type}), resolves the URI through the {@link
@@ -102,7 +102,7 @@ public final class VerifyContentCommand implements Callable<Integer> {
         ContentVerifier verifier = new ContentVerifier(registry);
         ContentVerifier.Result result = verifier.verify(ref);
 
-        out.println("Onde Content Verification");
+        out.println("Carvetrace Content Verification");
         out.println("=========================");
         out.println("URI:           " + ref.uri());
         out.println("Declared size: " + ref.contentSize());

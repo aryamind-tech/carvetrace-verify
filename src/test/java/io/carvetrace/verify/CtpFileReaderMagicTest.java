@@ -75,7 +75,7 @@ class CtpFileReaderMagicTest {
     void reader_rejects_legacy_owp1_magic() throws Exception {
         byte[] file = minimalProofBytes();
         // Manually flip the leading 4 bytes back to the legacy OWP1 prefix —
-        // simulates an Onde-era file produced before the 2026-05-15 rebrand.
+        // simulates an Carvetrace-era file produced before the 2026-05-15 rebrand.
         // No-back-compat: the reader MUST reject these.
         byte[] swapped = file.clone();
         swapped[0] = 0x4F;

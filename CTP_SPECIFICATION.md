@@ -6,22 +6,22 @@
 | Version      | 1.1.2                                              |
 | Status       | v1 launch — frozen for major version 1 (patches: v1.0.1 §5.1 prose correction; v1.0.2 §5.2 multi-segment leaf-prefix encoding; v1.1.0 §3 event semantics extended with multi-party signing per D49; v1.1.1 §7 verification procedure extended with anchor verification step per D50; v1.1.2 §7 verification procedure prose extended with the evidence-summary presentation as a legitimate verifier output mode per D53 — no algorithmic change) |
 | License      | Apache 2.0                                         |
-| Repository   | `github.com/onde-io/onde-verify` (canonical proto) |
-| Mirror       | `github.com/onde-io/spec/CTP_SPECIFICATION.md`     |
+| Repository   | `github.com/carvetrace-io/carvetrace-verify` (canonical proto) |
+| Mirror       | `github.com/carvetrace-io/spec/CTP_SPECIFICATION.md`     |
 | Audience     | Implementers of `.ctp` producers and verifiers     |
-| Spec basis   | Onde technical spec v3.0 §3.3, §4 (supersedes v2.3 §T30, §T31) |
+| Spec basis   | Carvetrace technical spec v3.0 §3.3, §4 (supersedes v2.3 §T30, §T31) |
 
-This document is the implementer-facing specification of the Onde
+This document is the implementer-facing specification of the Carvetrace
 Witness Proof file format (`.ctp`). Anyone reading only this document
 should be able to implement a conforming producer or verifier in any
 programming language with a Protobuf3 runtime, a CBOR codec, a
 SHA-256 implementation, and an ECDSA P-256 implementation. Design
-rationale is intentionally not duplicated here — see Onde technical
+rationale is intentionally not duplicated here — see Carvetrace technical
 specification v2.3 §T30 (canonical schema) and §T31 (analysis
 extensions) for that material.
 
 The format is a public protocol. The `.ctp` byte sequence is the
-sole interface between an Onde Witness producer and an Onde Verify
+sole interface between an Carvetrace Witness producer and an Carvetrace Verify
 implementation. No additional inputs, side-channels, or shared
 infrastructure are required for verification. Any two conforming
 implementations producing or consuming the same `.ctp` file MUST
@@ -193,10 +193,10 @@ unchanged.
 A v1.1.0-aware verifier that needs to validate the per-event
 signatures (the depth-3 "full content" verification in §4.3) MUST
 walk the events themselves (typically supplied out-of-band in the
-Onde Store native mode, or reconstructed from the source log in
+Carvetrace Store native mode, or reconstructed from the source log in
 Witness mode) and apply the per-mode signature semantics in §3.4 of
 the technical spec — see also `MultiPartySignatureVerifier` in
-`onde-verify`. The OWP `.ctp` file's chain-only verification levels
+`carvetrace-verify`. The OWP `.ctp` file's chain-only verification levels
 (§4.3 levels 1 and 2) are unaffected.
 
 A v1.0.x verifier reading a v1.1.0-produced `.ctp` file sees no wire
@@ -210,9 +210,9 @@ is unaffected.
 
 The canonical Protobuf3 schema lives at:
 
-`onde-verify/src/main/proto/onde_witness_proof.proto`
+`carvetrace-verify/src/main/proto/carvetrace_witness_proof.proto`
 
-and is republished at `github.com/onde-io/spec/onde_witness_proof.proto`.
+and is republished at `github.com/carvetrace-io/spec/carvetrace_witness_proof.proto`.
 That file is the wire-format source of truth — this document
 describes its semantics.
 
@@ -335,7 +335,7 @@ proof is not invalidated.
 
 ### 4.7 `ContractProof` (optional)
 
-Present only when this proof attests a contract execution (Onde
+Present only when this proof attests a contract execution (Carvetrace
 Contracts). Absent for plain log proofs.
 
 | # | Name                         | Type                       | Semantics                                                |
@@ -379,7 +379,7 @@ chain hashes from event payloads.
 
 The canonical preimage is the byte sequence produced by
 `io.carvetrace.protocol.chain.HashComputer.preimage(...)` and documented
-normatively in **Onde technical specification v3.0 §3.3**. v3.0 §3.3
+normatively in **Carvetrace technical specification v3.0 §3.3**. v3.0 §3.3
 is the authoritative source if this section and §3.3 ever diverge;
 this section reproduces §3.3 verbatim for self-contained reading.
 
@@ -413,7 +413,7 @@ public key bytes. `hlc` is encoded as a Java big-endian signed
 
 Two reference golden vectors with full preimage hex and SHA-256
 hash values are documented in v3.0 §3.3 and committed as a
-machine-readable corpus at `onde-verify-python/tests/fixtures/
+machine-readable corpus at `carvetrace-verify-python/tests/fixtures/
 canonical-vectors.json`. Any conforming producer or verifier MUST
 reproduce both vectors byte-for-byte.
 
@@ -438,7 +438,7 @@ hashes:
 
 A sibling path proof (`merkle_paths` entry) has one of two shapes
 depending on whether the proof is single-segment or multi-segment
-(see D43.8 in `onde/docs/SPEC_DECISIONS.md`):
+(see D43.8 in `carvetrace/docs/SPEC_DECISIONS.md`):
 
 **Single-segment full-audit (canonical for v0.1.0 Native Mode and
 External Mode).** The single non-genesis anchor is the segment's
@@ -756,7 +756,7 @@ name, etc.).
     chain-level PASS/FAIL outcome computed by steps 1..16. The chain
     itself remains PASS for chains whose only failures are anchor
     events; the anchor verdicts are surfaced via the per-event
-    extension axis (§7.4 of onde technical spec v3.0). One bad anchor
+    extension axis (§7.4 of carvetrace technical spec v3.0). One bad anchor
     invalidates only itself; other anchors are verified independently.
 
 18. PASS.
@@ -778,9 +778,9 @@ during steps 1–18 — file SHA-256, header verdict, producer key
 fingerprint, HLC range, per-axis check results, anchor manifest — and
 SHOULD render in HTML and PDF formats. The reference implementations
 expose this via the `--summary html|pdf|both` flag on the standalone
-`onde-verify` CLI and via the inline panel on the
+`carvetrace-verify` CLI and via the inline panel on the
 `verify.aryamind.ma` browser verifier; details are in §7.4 and §7.9 of
-the Onde technical specification (v3.1.1+). The evidence-summary mode
+the Carvetrace technical specification (v3.1.1+). The evidence-summary mode
 does NOT alter the algorithm above; it is an additional surface for
 the verifier's existing output. A conforming verifier MAY omit
 evidence-summary rendering entirely without affecting conformance.
@@ -830,9 +830,9 @@ identically:**
 **Expected verification result:** `PASS`.
 
 A reference encoding of this vector lives at
-`onde-verify/src/test/resources/vectors/vector_a.ctp` once that test
+`carvetrace-verify/src/test/resources/vectors/vector_a.ctp` once that test
 fixture is added in week 5. The fixture is generated by running the
-Onde Witness reference producer with the inputs above; any
+Carvetrace Witness reference producer with the inputs above; any
 conforming producer MUST emit a byte-identical file given the same
 deterministic key derivation and event content.
 
@@ -887,9 +887,9 @@ an internal serialization detail.
    platform.
 
 These three properties are what make the format suitable as a wire
-protocol between independent organizations (per Onde Connect, week 7)
+protocol between independent organizations (per Carvetrace Connect, week 7)
 and as the long-lived attestation artefact regulators receive (per
-spec v2.3 §"Onde Modular Architecture").
+spec v2.3 §"Carvetrace Modular Architecture").
 
 ## 10. Out of scope
 
@@ -914,19 +914,19 @@ need not address:
 
 ## 11. Cross-references
 
-- Onde technical specification v2.3 §T30 — canonical Protobuf3
+- Carvetrace technical specification v2.3 §T30 — canonical Protobuf3
   schema and design rationale.
-- Onde technical specification v2.3 §T31 — analysis-extension
+- Carvetrace technical specification v2.3 §T31 — analysis-extension
   semantics (`CorroborationIndex`, `CommitmentTimingAnalysis`,
   `CausalLinkAssessment`).
-- Onde technical specification v2.3 §T18.5 — segment Merkle tree
-  construction inside Onde Store (the source of the leaf hashes
+- Carvetrace technical specification v2.3 §T18.5 — segment Merkle tree
+  construction inside Carvetrace Store (the source of the leaf hashes
   this format transports).
-- Onde technical specification v2.3 §"Onde Modular Architecture" —
+- Carvetrace technical specification v2.3 §"Carvetrace Modular Architecture" —
   the role of `.ctp` as the spine connecting modules.
-- `onde-verify/src/main/proto/onde_witness_proof.proto` — canonical
+- `carvetrace-verify/src/main/proto/carvetrace_witness_proof.proto` — canonical
   schema source file.
-- `onde-verify/src/main/proto/owp_header.proto` — CBOR header
+- `carvetrace-verify/src/main/proto/owp_header.proto` — CBOR header
   documentation source.
 
 ## Appendix A. Algorithm identifiers
@@ -953,7 +953,7 @@ verifiers to reject the proof.
   summary projection (D53) as a legitimate verifier output mode
   alongside the deterministic PASS / FAIL verdict. The
   algorithm itself is unchanged; the new prose is purely a
-  forward reference to §7.4 / §7.9 of the Onde technical
+  forward reference to §7.4 / §7.9 of the Carvetrace technical
   specification (v3.1.1+) where the layered presentation
   architecture is described. No `.ctp` wire-format change, no
   verification-semantics change. Cross-implementation
@@ -982,7 +982,7 @@ verifiers to reject the proof.
   09.13 Phase 7.
 - **1.0.2** (2026-05-09) — §5.2: documented the multi-segment
   leaf-prefix encoding for non-empty `merkle_paths` entries. Per
-  D43.8 (in `onde/docs/SPEC_DECISIONS.md`), a non-empty path entry
+  D43.8 (in `carvetrace/docs/SPEC_DECISIONS.md`), a non-empty path entry
   is `[32-byte leaf hash][33-byte sibling step]*` where the leaf is
   the boundary event of segment `i-1`. Empty path entries remain the
   canonical encoding for the single-segment full-audit base case
@@ -990,11 +990,11 @@ verifiers to reject the proof.
   leaf and compares against `anchors[i-1]` (= `segment_root[i-1]`).
   v1.0.1 fixtures (single-segment) verify byte-identical under
   v1.0.2 verifiers — D43.5 compatibility commitment preserved.
-  Native Mode (Onde Store) emits multi-segment proofs when the
-  proof range crosses rotation boundaries; External Mode (Onde
+  Native Mode (Carvetrace Store) emits multi-segment proofs when the
+  proof range crosses rotation boundaries; External Mode (Carvetrace
   Witness) is single-segment only in v0.1.0 per D43.9.
 - **1.0.1** (2026-05-08) — §5.1: corrected preimage algorithm to match
-  Onde technical specification v3.0 §3.3 / `HashComputer.preimage()`.
+  Carvetrace technical specification v3.0 §3.3 / `HashComputer.preimage()`.
   The v1.0.0 §5.1 algorithm had stale field order (`payload` before
   `intended_after` instead of `intended_after` before `payload`) and a
   self-contradictory "length-implicit, no framing" description that
@@ -1003,7 +1003,7 @@ verifiers to reject the proof.
   and `payload_length`). The wire format is unchanged; only the
   documentation prose is corrected. No code, no `.ctp` file format
   change, no verifier behaviour change. Resolves finding F-1 from
-  09.06 Phase 1 (`onde-verify-python/findings.md`).
+  09.06 Phase 1 (`carvetrace-verify-python/findings.md`).
 - **1.0.0** (2026-05-03) — initial publication, frozen for v1 launch.
-  Schema matches Onde technical specification v2.3 §T30 with §T31
+  Schema matches Carvetrace technical specification v2.3 §T30 with §T31
   extensions applied to `ContractProof` and `ChainProof`.
