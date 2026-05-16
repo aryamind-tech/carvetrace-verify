@@ -23,9 +23,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * {@code file://} resolver. Bundled with carvetrace-verify; useful for local testing, sealed-disk audit
- * media (a USB drive of {@code .ctp}+content), and dev workflows where content sits next to the
- * proof file (PM.01, spec v2.4).
+ * {@code file://} resolver. Bundled with carvetrace-verify; useful for local testing, sealed-disk
+ * audit media (a USB drive of {@code .ctp}+content), and dev workflows where content sits next to
+ * the proof file (PM.01, spec v2.4).
  */
 public final class FileContentResolver implements ContentResolver {
 

@@ -25,18 +25,18 @@ import io.carvetrace.verify.spec.ProofSubject;
  * and signing the canonical fields 1–8 per {@code CTP_SPECIFICATION.md} §5.3.
  *
  * <p>Native Mode (Carvetrace Store, week 5) implements this interface in {@code
- * io.carvetrace.store.witness.NativeProofGenerator}. External Mode (Carvetrace Witness, week 6) will provide a
- * separate implementation backed by Kafka, CDC, or other external event sources. The two
- * implementations differ in how they obtain events and keys; the resulting {@code .ctp} bytes are
- * indistinguishable to verifiers.
+ * io.carvetrace.store.witness.NativeProofGenerator}. External Mode (Carvetrace Witness, week 6)
+ * will provide a separate implementation backed by Kafka, CDC, or other external event sources. The
+ * two implementations differ in how they obtain events and keys; the resulting {@code .ctp} bytes
+ * are indistinguishable to verifiers.
  */
 public interface ProofGenerator {
 
     /**
      * Build a witness proof. The returned message is a complete, signed {@link CtpWitnessProof}
      * with field 9 ({@code proof_signature}) populated. Callers serialise it via {@code
-     * io.carvetrace.store.witness.CtpFileWriter} (or any conforming framing implementation) to produce an
-     * {@code .ctp} file on disk.
+     * io.carvetrace.store.witness.CtpFileWriter} (or any conforming framing implementation) to
+     * produce an {@code .ctp} file on disk.
      *
      * @throws ProofGenerationException if any required input is missing, the signature cannot be
      *     produced, or the {@link EventSource} fails while iterating.

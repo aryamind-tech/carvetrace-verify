@@ -38,8 +38,8 @@ import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
 
 /**
- * CLI-level tests: invoke {@code carvetrace-verify <file>} via picocli's in-process executor and assert
- * on exit codes, text output structure, JSON validity, and the {@code --strict} / {@code
+ * CLI-level tests: invoke {@code carvetrace-verify <file>} via picocli's in-process executor and
+ * assert on exit codes, text output structure, JSON validity, and the {@code --strict} / {@code
  * --public-key} flag behaviour. These run alongside the lower-level {@link
  * io.carvetrace.verify.CtpVerifierTest} to cover the surface a user actually sees.
  */

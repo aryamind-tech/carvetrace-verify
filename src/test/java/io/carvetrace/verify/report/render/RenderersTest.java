@@ -7,6 +7,7 @@ package io.carvetrace.verify.report.render;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import io.carvetrace.protocol.report.proto.Article12Coverage;
 import io.carvetrace.protocol.report.proto.Attestation;
 import io.carvetrace.protocol.report.proto.CanonicalReport;

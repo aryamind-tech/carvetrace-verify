@@ -6,6 +6,7 @@ package io.carvetrace.verify.crypto;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.Signature;

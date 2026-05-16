@@ -55,18 +55,26 @@ public final class TsaAnchorService {
     }
 
     /** v0.2.1 overload accepting an explicit MeterRegistry. */
-    public TsaAnchorService(TsaClient client, Supplier<byte[]> chainHeadSupplier, Path anchorsDir,
-                            MeterRegistry meterRegistry) throws IOException {
+    public TsaAnchorService(
+            TsaClient client,
+            Supplier<byte[]> chainHeadSupplier,
+            Path anchorsDir,
+            MeterRegistry meterRegistry)
+            throws IOException {
         this.client = Objects.requireNonNull(client, "client");
         this.chainHeadSupplier = Objects.requireNonNull(chainHeadSupplier, "chainHeadSupplier");
         this.anchorsDir = Objects.requireNonNull(anchorsDir, "anchorsDir");
         Files.createDirectories(anchorsDir);
         Objects.requireNonNull(meterRegistry, "meterRegistry");
-        Gauge.builder("carvetrace_tsa_anchor_age_seconds", lastAnchorEpochMillis, last -> {
-                    long v = last.get();
-                    return v < 0 ? Double.POSITIVE_INFINITY
-                            : (System.currentTimeMillis() - v) / 1000.0;
-                })
+        Gauge.builder(
+                        "carvetrace_tsa_anchor_age_seconds",
+                        lastAnchorEpochMillis,
+                        last -> {
+                            long v = last.get();
+                            return v < 0
+                                    ? Double.POSITIVE_INFINITY
+                                    : (System.currentTimeMillis() - v) / 1000.0;
+                        })
                 .description("Seconds since the most recent successful TSA anchor")
                 .register(meterRegistry);
     }

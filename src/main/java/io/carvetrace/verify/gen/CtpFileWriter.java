@@ -40,8 +40,9 @@ import java.util.Objects;
  * enc="identity"}. Compression (the {@code enc="zstd"} variant) is permitted by the spec but not
  * implemented in v1 — no v1 producer or verifier needs it.
  *
- * <p>This class lives in carvetrace-verify so any conforming producer (Native Mode in Carvetrace Store, or
- * External Mode in Carvetrace Witness from week 6) can use it without taking on a BUSL dependency.
+ * <p>This class lives in carvetrace-verify so any conforming producer (Native Mode in Carvetrace
+ * Store, or External Mode in Carvetrace Witness from week 6) can use it without taking on a BUSL
+ * dependency.
  */
 public final class CtpFileWriter {
 

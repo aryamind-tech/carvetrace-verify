@@ -33,7 +33,8 @@ import java.util.Objects;
  * Projects an {@link CtpWitnessProof} into a {@link AnalysisSummary}, runs internal consistency
  * checks, and emits human-readable / JSON renderings.
  *
- * <p>Per spec §T31 ("Carvetrace Witness proves. These extensions interpret.") the interpreter does NOT:
+ * <p>Per spec §T31 ("Carvetrace Witness proves. These extensions interpret.") the interpreter does
+ * NOT:
  *
  * <ul>
  *   <li>Recompute the analyses — that requires Carvetrace Store data and lives in {@code

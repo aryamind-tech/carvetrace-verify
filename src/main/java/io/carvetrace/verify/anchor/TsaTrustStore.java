@@ -65,9 +65,9 @@ public final class TsaTrustStore {
 
     /**
      * Default trust store containing the bundled well-known TSA roots shipped in the {@code
-     * carvetrace-verify} resources directory. v0.1.0 ships placeholder bundle entries — operators with
-     * production deployments should call {@link #addPem(InputStream)} with the actual TSA roots
-     * they trust. The bundle ships as a manifest of file names so a future release can add
+     * carvetrace-verify} resources directory. v0.1.0 ships placeholder bundle entries — operators
+     * with production deployments should call {@link #addPem(InputStream)} with the actual TSA
+     * roots they trust. The bundle ships as a manifest of file names so a future release can add
      * additional roots without an API change.
      */
     public static TsaTrustStore defaultBundledRoots() {

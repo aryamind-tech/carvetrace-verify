@@ -24,10 +24,10 @@ import java.util.Objects;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 /**
- * Verifies an ECDSA P-256 signature produced by an Carvetrace producer. Returns {@code false} for any
- * failure — wrong key, modified preimage, malformed DER — without exposing internal exception text.
- * This is the intentional contract of {@link Signature#verify}: callers should use the boolean for
- * branching, not parse exception strings.
+ * Verifies an ECDSA P-256 signature produced by an Carvetrace producer. Returns {@code false} for
+ * any failure — wrong key, modified preimage, malformed DER — without exposing internal exception
+ * text. This is the intentional contract of {@link Signature#verify}: callers should use the
+ * boolean for branching, not parse exception strings.
  *
  * <p>Stateless and thread-safe at construction. Self-registers BouncyCastle on classload so a
  * standalone verifier (e.g. embedded in an audit tool that has no other Carvetrace module on the

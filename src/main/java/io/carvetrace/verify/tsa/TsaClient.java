@@ -49,8 +49,11 @@ public final class TsaClient {
     private final ConcurrentMap<String, Counter> anchorCounters = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, Timer> anchorTimers = new ConcurrentHashMap<>();
 
-    private TsaClient(List<TsaProvider> providers, HttpClient http, Duration timeout,
-                      MeterRegistry meterRegistry) {
+    private TsaClient(
+            List<TsaProvider> providers,
+            HttpClient http,
+            Duration timeout,
+            MeterRegistry meterRegistry) {
         this.providers = List.copyOf(providers);
         this.http = http;
         this.timeout = timeout;
@@ -58,21 +61,25 @@ public final class TsaClient {
     }
 
     private Counter anchorCounter(String provider, String status) {
-        return anchorCounters.computeIfAbsent(provider + ":" + status, k ->
-                Counter.builder("carvetrace_tsa_anchors_total")
-                        .description("TSA anchor outcomes")
-                        .tag("provider", provider)
-                        .tag("status", status)
-                        .register(meterRegistry));
+        return anchorCounters.computeIfAbsent(
+                provider + ":" + status,
+                k ->
+                        Counter.builder("carvetrace_tsa_anchors_total")
+                                .description("TSA anchor outcomes")
+                                .tag("provider", provider)
+                                .tag("status", status)
+                                .register(meterRegistry));
     }
 
     private Timer anchorTimer(String provider) {
-        return anchorTimers.computeIfAbsent(provider, k ->
-                Timer.builder("carvetrace_tsa_anchor_duration_seconds")
-                        .description("Latency of a single TSA anchor attempt")
-                        .tag("provider", provider)
-                        .publishPercentileHistogram()
-                        .register(meterRegistry));
+        return anchorTimers.computeIfAbsent(
+                provider,
+                k ->
+                        Timer.builder("carvetrace_tsa_anchor_duration_seconds")
+                                .description("Latency of a single TSA anchor attempt")
+                                .tag("provider", provider)
+                                .publishPercentileHistogram()
+                                .register(meterRegistry));
     }
 
     public static Builder builder() {

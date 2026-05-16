@@ -56,11 +56,11 @@ import picocli.CommandLine.Spec;
 /**
  * {@code carvetrace-verify} — standalone CLI verifier for {@code .ctp} files.
  *
- * <p>Per spec v2.3 §"Carvetrace Modular Architecture", verification MUST work without any Carvetrace
- * infrastructure. This CLI's runtime dependencies are deliberately minimal — protobuf-java,
- * jackson-cbor, BouncyCastle, picocli, plus carvetrace-protocol's preimage/event types — all in
- * carvetrace-verify's compile classpath. There is no transitive dependency on Carvetrace Store, Carvetrace Witness,
- * or any commercial Carvetrace module.
+ * <p>Per spec v2.3 §"Carvetrace Modular Architecture", verification MUST work without any
+ * Carvetrace infrastructure. This CLI's runtime dependencies are deliberately minimal —
+ * protobuf-java, jackson-cbor, BouncyCastle, picocli, plus carvetrace-protocol's preimage/event
+ * types — all in carvetrace-verify's compile classpath. There is no transitive dependency on
+ * Carvetrace Store, Carvetrace Witness, or any commercial Carvetrace module.
  *
  * <p>Exit codes: {@code 0} VERIFIED, {@code 1} verification failed, {@code 2} usage error, {@code
  * 3} file error.
@@ -233,11 +233,11 @@ public final class CarveTraceVerifyCli implements Callable<Integer> {
     /**
      * Resolve the "verification time" stamped onto the rendered evidence summary. By default this
      * is the wall clock at the moment {@code emitSummary} runs. The {@code
-     * CARVETRACE_VERIFY_NOW_OVERRIDE} environment variable forces a specific value (interpreted as Unix
-     * seconds since epoch); the override exists for long-archive forensic-replay testing — see
-     * {@code carvetrace/docs/test-plans/e2e/scenarios/06-long-archive-replay/}. The override affects ONLY
-     * the rendered summary's "verification time" metadata; no verdict-affecting code path consults
-     * this value (chain integrity / signature / Merkle / schema verification are all
+     * CARVETRACE_VERIFY_NOW_OVERRIDE} environment variable forces a specific value (interpreted as
+     * Unix seconds since epoch); the override exists for long-archive forensic-replay testing — see
+     * {@code carvetrace/docs/test-plans/e2e/scenarios/06-long-archive-replay/}. The override
+     * affects ONLY the rendered summary's "verification time" metadata; no verdict-affecting code
+     * path consults this value (chain integrity / signature / Merkle / schema verification are all
      * time-independent in v0.1.0; per F-15-PARTIAL framework, anchor cert-chain validation is
      * deferred and equally time-independent here).
      */

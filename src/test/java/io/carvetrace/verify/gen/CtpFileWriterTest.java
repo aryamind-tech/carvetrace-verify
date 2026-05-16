@@ -35,9 +35,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Frame-level round-trip tests for {@link CtpFileWriter}. The tests do not exercise the full
- * proof-generation pipeline (that lives in carvetrace-store/store-server); they verify only that the
- * {@code [OWP1] [cbor header] [protobuf payload]} layout matches CTP_SPECIFICATION §3 byte-for-byte
- * and that the header decodes to the expected key set.
+ * proof-generation pipeline (that lives in carvetrace-store/store-server); they verify only that
+ * the {@code [OWP1] [cbor header] [protobuf payload]} layout matches CTP_SPECIFICATION §3
+ * byte-for-byte and that the header decodes to the expected key set.
  */
 class CtpFileWriterTest {
 
