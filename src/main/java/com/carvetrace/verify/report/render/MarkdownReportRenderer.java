@@ -1,0 +1,125 @@
+/*
+ * Copyright (c) 2026 Aryamind SARL
+ * Licensed under the Apache License, Version 2.0
+ */
+package com.carvetrace.verify.report.render;
+
+import com.carvetrace.protocol.report.proto.Anomaly;
+import com.carvetrace.protocol.report.proto.Article12Coverage;
+import com.carvetrace.protocol.report.proto.CanonicalReport;
+import com.carvetrace.protocol.report.proto.TsaAnchor;
+import com.google.protobuf.ByteString;
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
+
+/**
+ * Markdown renderer for a {@link RenderedReport}. Plain human-readable layout, with the canonical
+ * attestation envelope fenced between explicit delimiters at end-of-document so the verifier can
+ * locate it without parsing arbitrary Markdown :
+ *
+ * <pre>
+ *   [CARVETRACE-ATTESTATION-BEGIN]
+ *   { ... envelope JSON ... }
+ *   [CARVETRACE-ATTESTATION-END]
+ * </pre>
+ *
+ * <p>Reproducibility : same {@link RenderedReport} → byte-identical bytes.
+ */
+public final class MarkdownReportRenderer {
+
+    public static final String ATTESTATION_BEGIN = "[CARVETRACE-ATTESTATION-BEGIN]";
+    public static final String ATTESTATION_END = "[CARVETRACE-ATTESTATION-END]";
+
+    private MarkdownReportRenderer() {}
+
+    public static byte[] render(RenderedReport rendered) {
+        return renderText(rendered).getBytes(StandardCharsets.UTF_8);
+    }
+
+    public static String renderText(RenderedReport rendered) {
+        CanonicalReport r = rendered.report();
+        StringBuilder sb = new StringBuilder(4096);
+        sb.append("# CarveTrace Reconciliation Report\n\n");
+        sb.append("**Verdict:** `").append(r.getVerdict().name()).append("`\n\n");
+        sb.append("## Summary\n\n");
+        sb.append("| Field | Value |\n|---|---|\n");
+        sb.append("| Carve data source | `").append(r.getCarveDataSource()).append("` |\n");
+        sb.append("| External source | `").append(r.getExternalSource()).append("` |\n");
+        sb.append("| Source type | ").append(r.getSourceType()).append(" |\n");
+        sb.append("| Period from HLC | ").append(r.getPeriodFromHlc()).append(" |\n");
+        sb.append("| Period to HLC | ").append(r.getPeriodToHlc()).append(" |\n");
+        sb.append("| Events in chain | ").append(r.getEventsCount()).append(" |\n");
+        sb.append("| Source rows | ").append(r.getSourceRowsCount()).append(" |\n");
+        sb.append("| Matched | ").append(r.getMatchedCount()).append(" |\n");
+        sb.append("| Anomalies | ").append(r.getAnomaliesCount()).append(" |\n\n");
+
+        Article12Coverage cov = r.getArticle12Mapping();
+        sb.append("## EU AI Act Article 12 coverage\n\n");
+        sb.append("| Sub-article | Status |\n|---|---|\n");
+        sb.append("| 12.1 | ").append(cov.getArticle121().name()).append(" |\n");
+        sb.append("| 12.2(a) | ").append(cov.getArticle122A().name()).append(" |\n");
+        sb.append("| 12.2(b) | ").append(cov.getArticle122B().name()).append(" |\n");
+        sb.append("| 12.2(c) | ").append(cov.getArticle122C().name()).append(" |\n");
+        sb.append("| 12.2(d) | ").append(cov.getArticle122D().name()).append(" |\n");
+        sb.append("| 12.3 | ").append(cov.getArticle123().name()).append(" |\n");
+        sb.append("| 12.4 | ").append(cov.getArticle124().name()).append(" |\n\n");
+
+        if (r.getAnomaliesCount() > 0) {
+            sb.append("## Anomalies (").append(r.getAnomaliesCount()).append(")\n\n");
+            sb.append("| Type | Tx ID | Field diffs | Event hash |\n|---|---|---|---|\n");
+            for (Anomaly a : r.getAnomaliesList()) {
+                sb.append("| ")
+                        .append(a.getType().name())
+                        .append(" | `")
+                        .append(a.getTxId())
+                        .append("` | ");
+                StringBuilder diffs = new StringBuilder();
+                for (var fd : a.getFieldDiffsList()) {
+                    if (diffs.length() > 0) diffs.append(" ; ");
+                    diffs.append(fd.getFieldName())
+                            .append(": ")
+                            .append(fd.getCarveValue())
+                            .append(" → ")
+                            .append(fd.getSourceValue());
+                }
+                sb.append(diffs).append(" | `").append(hex(a.getEventHash())).append("` |\n");
+            }
+            sb.append("\n");
+        }
+
+        if (r.getTsaAnchorsCount() > 0) {
+            sb.append("## TSA anchors (").append(r.getTsaAnchorsCount()).append(")\n\n");
+            sb.append("| Provider | Anchor HLC | Chain head |\n|---|---|---|\n");
+            for (TsaAnchor t : r.getTsaAnchorsList()) {
+                sb.append("| ")
+                        .append(t.getTsaProvider())
+                        .append(" | ")
+                        .append(t.getAnchorTimeHlc())
+                        .append(" | `")
+                        .append(hex(t.getChainHeadAtAnchor()))
+                        .append("` |\n");
+            }
+            sb.append("\n");
+        }
+
+        sb.append("## Cryptographic anchors\n\n");
+        sb.append("| Anchor | Value |\n|---|---|\n");
+        sb.append("| Chain root | `").append(hex(r.getChainRoot())).append("` |\n");
+        sb.append("| Producer key fingerprint | `")
+                .append(hex(r.getProducerKeyFingerprint()))
+                .append("` |\n");
+        sb.append("| Schema version | `").append(r.getSchemaVersion()).append("` |\n");
+        sb.append("| Generated at HLC | ").append(r.getGeneratedAtHlc()).append(" |\n\n");
+
+        sb.append("## Cryptographic Attestation\n\n");
+        sb.append("```\n").append(ATTESTATION_BEGIN).append("\n");
+        sb.append(new String(AttestationEnvelope.toJson(rendered), StandardCharsets.UTF_8));
+        sb.append(ATTESTATION_END).append("\n```\n\n");
+        sb.append("Verify offline with `carvetrace verify <file>`.\n");
+        return sb.toString();
+    }
+
+    private static String hex(ByteString b) {
+        return HexFormat.of().formatHex(b.toByteArray());
+    }
+}

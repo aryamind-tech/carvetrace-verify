@@ -5,7 +5,7 @@
                              https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>ma.aryamind.carvetrace</groupId>
+    <groupId>com.carvetrace</groupId>
     <artifactId>carvetrace-verify</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
@@ -135,7 +135,7 @@
              produced by code in carvetrace-protocol; the dependency direction
              is one-way (verify → protocol). -->
         <dependency>
-            <groupId>ma.aryamind.carvetrace</groupId>
+            <groupId>com.carvetrace</groupId>
             <artifactId>carvetrace-protocol</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -292,7 +292,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>io.carvetrace.verify.cli.CarveTraceVerifyCli</mainClass>
+                            <mainClass>com.carvetrace.verify.cli.CarveTraceVerifyCli</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
@@ -316,7 +316,7 @@
                             <shadedClassifierName>cli</shadedClassifierName>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>io.carvetrace.verify.cli.CarveTraceVerifyCli</mainClass>
+                                    <mainClass>com.carvetrace.verify.cli.CarveTraceVerifyCli</mainClass>
                                 </transformer>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                             </transformers>
