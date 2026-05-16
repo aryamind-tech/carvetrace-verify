@@ -111,6 +111,15 @@ public final class CarveTraceVerifyCli implements Callable<Integer> {
     boolean json;
 
     @Option(
+            names = "--verdict-json",
+            description =
+                    "Emit the format-2 verdict JSON (CTP_EVIDENCE_DESIGN §3) for the input file"
+                            + " and exit. Mutually exclusive with --json / --metadata-only."
+                            + " The output is the compact, sorted-key form the cross-impl harness"
+                            + " compares byte-for-byte across Java / Python / Rust verifiers.")
+    boolean verdictJson;
+
+    @Option(
             names = "--strict",
             description =
                     "Fail (exit 1) on any T31 advisory warning. Default is to print warnings"
@@ -171,6 +180,10 @@ public final class CarveTraceVerifyCli implements Callable<Integer> {
         if (!Files.isRegularFile(owpFile)) {
             err.println("error: file not found or not readable: " + owpFile);
             return EXIT_FILE_ERROR;
+        }
+
+        if (verdictJson) {
+            return emitVerdictJson(out, err);
         }
 
         CtpFile parsed;
@@ -373,6 +386,90 @@ public final class CarveTraceVerifyCli implements Callable<Integer> {
 
     private static String escapeJson(String s) {
         return s == null ? "" : s.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    /**
+     * Slice B verdict-JSON mode: load the file, frame-parse it (accepts both v1 and v2 content
+     * types), dispatch through {@link com.carvetrace.verify.envelope.EnvelopeVerifier}, and emit
+     * the §3 verdict JSON in compact form to stdout. Trust stores: empty by default; operators with
+     * bundled trust-roots resources wire them in via the {@code CARVETRACE_SIGNER_TRUST} and {@code
+     * CARVETRACE_TSA_TRUST} env vars (each pointing to a PEM file). For Slice B's use case
+     * (fixtures generated in-process for the cross-impl harness), the harness builds the trust
+     * stores itself via the Java fixture generator and passes the relevant PEM file paths.
+     */
+    private int emitVerdictJson(PrintWriter out, PrintWriter err) {
+        try {
+            byte[] bytes = Files.readAllBytes(owpFile);
+            com.carvetrace.verify.envelope.EnvelopeFileReader.Frame frame =
+                    com.carvetrace.verify.envelope.EnvelopeFileReader.parse(bytes);
+            com.carvetrace.verify.envelope.SignerTrustStore signerTrust = loadSignerTrust(err);
+            com.carvetrace.verify.anchor.TsaTrustStore tsaTrust = loadTsaTrust(err);
+            com.carvetrace.verify.envelope.EnvelopeVerifier.Config config =
+                    new com.carvetrace.verify.envelope.EnvelopeVerifier.Config(
+                            signerTrust,
+                            tsaTrust,
+                            com.carvetrace.verify.envelope.CoSignerRegistry.empty());
+            com.carvetrace.verify.envelope.Verdict verdict =
+                    com.carvetrace.verify.envelope.EnvelopeVerifier.verifyFrame(frame, config);
+            String json =
+                    new com.carvetrace.verify.envelope.VerdictJsonRenderer().renderCompact(verdict);
+            // Use print (not println) so no trailing newline — design doc §3.5.
+            out.print(json);
+            out.flush();
+            return verdict.result == com.carvetrace.verify.envelope.Verdict.Result.FAILED
+                    ? EXIT_FAILED
+                    : EXIT_VERIFIED;
+        } catch (CtpParseException e) {
+            // Emit a minimal verdict JSON for parse failure so the harness still sees JSON.
+            com.carvetrace.verify.envelope.Verdict v = new com.carvetrace.verify.envelope.Verdict();
+            v.result = com.carvetrace.verify.envelope.Verdict.Result.FAILED;
+            v.checks.put(
+                    "chain_integrity", com.carvetrace.verify.envelope.Verdict.CheckStatus.FAIL);
+            v.checks.put(
+                    "merkle_inclusion", com.carvetrace.verify.envelope.Verdict.CheckStatus.SKIP);
+            v.checks.put(
+                    "schema_references", com.carvetrace.verify.envelope.Verdict.CheckStatus.SKIP);
+            v.checks.put(
+                    "signatures_valid", com.carvetrace.verify.envelope.Verdict.CheckStatus.SKIP);
+            v.checks.put(
+                    "x509_chain_valid", com.carvetrace.verify.envelope.Verdict.CheckStatus.SKIP);
+            v.checks.put("tsa_valid", com.carvetrace.verify.envelope.Verdict.CheckStatus.SKIP);
+            v.failure =
+                    new com.carvetrace.verify.envelope.Verdict.Failure(
+                            "chain_integrity", e.getMessage(), "Frame." + e.attribution());
+            out.print(new com.carvetrace.verify.envelope.VerdictJsonRenderer().renderCompact(v));
+            out.flush();
+            return EXIT_FAILED;
+        } catch (IOException e) {
+            err.println("error: could not read " + owpFile + ": " + e.getMessage());
+            return EXIT_FILE_ERROR;
+        }
+    }
+
+    private com.carvetrace.verify.envelope.SignerTrustStore loadSignerTrust(PrintWriter err) {
+        String path = System.getenv("CARVETRACE_SIGNER_TRUST");
+        if (path == null || path.isBlank()) {
+            return com.carvetrace.verify.envelope.SignerTrustStore.empty();
+        }
+        try (java.io.InputStream in = Files.newInputStream(Path.of(path))) {
+            return com.carvetrace.verify.envelope.SignerTrustStore.empty().addPem(in);
+        } catch (Exception e) {
+            err.println("warning: CARVETRACE_SIGNER_TRUST PEM load failed: " + e.getMessage());
+            return com.carvetrace.verify.envelope.SignerTrustStore.empty();
+        }
+    }
+
+    private com.carvetrace.verify.anchor.TsaTrustStore loadTsaTrust(PrintWriter err) {
+        String path = System.getenv("CARVETRACE_TSA_TRUST");
+        if (path == null || path.isBlank()) {
+            return com.carvetrace.verify.anchor.TsaTrustStore.empty();
+        }
+        try (java.io.InputStream in = Files.newInputStream(Path.of(path))) {
+            return com.carvetrace.verify.anchor.TsaTrustStore.empty().addPem(in);
+        } catch (Exception e) {
+            err.println("warning: CARVETRACE_TSA_TRUST PEM load failed: " + e.getMessage());
+            return com.carvetrace.verify.anchor.TsaTrustStore.empty();
+        }
     }
 
     private int emitParseFailure(PrintWriter out, PrintWriter err, CtpParseException e) {
