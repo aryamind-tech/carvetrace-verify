@@ -6,6 +6,7 @@ package com.carvetrace.verify.tsa;
 
 import com.carvetrace.protocol.report.proto.TsaAnchor;
 import com.google.protobuf.ByteString;
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Metrics;
@@ -20,6 +21,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 /**
@@ -42,12 +45,16 @@ import java.util.stream.Stream;
  */
 public final class TsaAnchorService {
 
+    private static final Logger LOG = Logger.getLogger(TsaAnchorService.class.getName());
+
     private final TsaClient client;
     private final Supplier<byte[]> chainHeadSupplier;
     private final Path anchorsDir;
     // v0.2.1 — Micrometer: tracks epoch-millis of the latest successful anchor; the gauge
     // computes age-seconds at scrape time. -1 sentinel = "no anchor yet."
     private final AtomicLong lastAnchorEpochMillis = new AtomicLong(-1L);
+    // v0.2.9 — recon finding §5.5: readAll silently swallows parse errors. Surface them.
+    private final Counter parseFailureCounter;
 
     public TsaAnchorService(TsaClient client, Supplier<byte[]> chainHeadSupplier, Path anchorsDir)
             throws IOException {
@@ -77,6 +84,11 @@ public final class TsaAnchorService {
                         })
                 .description("Seconds since the most recent successful TSA anchor")
                 .register(meterRegistry);
+        this.parseFailureCounter =
+                Counter.builder("carvetrace_tsa_anchor_file_parse_failures_total")
+                        .description(
+                                "Anchor files that failed to parse during readAll (corrupted on disk)")
+                        .register(meterRegistry);
     }
 
     /**
@@ -120,20 +132,49 @@ public final class TsaAnchorService {
         return anchorsDir;
     }
 
-    /** Read every persisted anchor from the configured directory, sorted by anchor_time_hlc. */
+    /**
+     * Read every persisted anchor from the configured directory, sorted by anchor_time_hlc.
+     *
+     * <p>Backward-compatible signature : returns the successful entries only. Parse failures are
+     * counted in {@code carvetrace_tsa_anchor_file_parse_failures_total} and logged at {@link
+     * Level#WARNING}. For a structured result that names the offending files, use {@link
+     * #readAllWithFailures()}.
+     */
     public List<TsaAnchor> readAll() throws IOException {
+        return readAllWithFailures().anchors();
+    }
+
+    /**
+     * v0.2.9 — structured variant that names each parse failure. Closes RECON_TAMPER_PROTECTIONS §5
+     * finding 5 (the v0.2.3 readAll silently swallowed parse errors).
+     */
+    public ReadResult readAllWithFailures() throws IOException {
         List<TsaAnchor> out = new ArrayList<>();
-        if (!Files.isDirectory(anchorsDir)) return out;
+        List<ParseFailure> failures = new ArrayList<>();
+        if (!Files.isDirectory(anchorsDir)) {
+            return new ReadResult(List.of(), List.of());
+        }
         try (Stream<Path> walk = Files.list(anchorsDir)) {
             for (Path p : walk.filter(p -> p.getFileName().toString().endsWith(".tsaa")).toList()) {
                 try {
                     out.add(TsaAnchor.parseFrom(Files.readAllBytes(p)));
                 } catch (Exception e) {
-                    // Skip malformed entries — don't let one bad file kill the report.
+                    parseFailureCounter.increment();
+                    String msg = e.getClass().getSimpleName() + ": " + e.getMessage();
+                    LOG.log(
+                            Level.WARNING,
+                            "TSA anchor file " + p + " failed to parse — skipping. " + msg);
+                    failures.add(new ParseFailure(p, msg));
                 }
             }
         }
         out.sort((a, b) -> Long.compare(a.getAnchorTimeHlc(), b.getAnchorTimeHlc()));
-        return out;
+        return new ReadResult(out, failures);
     }
+
+    /** Outcome of {@link #readAllWithFailures}. */
+    public record ReadResult(List<TsaAnchor> anchors, List<ParseFailure> parseFailures) {}
+
+    /** One {@code .tsaa} file that failed to parse with the captured reason. */
+    public record ParseFailure(Path path, String reason) {}
 }
