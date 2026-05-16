@@ -7,6 +7,8 @@ package com.carvetrace.verify.report;
 import com.carvetrace.protocol.report.proto.Anomaly;
 import com.carvetrace.protocol.report.proto.Article12Coverage;
 import com.carvetrace.protocol.report.proto.CanonicalReport;
+import com.carvetrace.protocol.report.proto.EventManifestEntry;
+import com.carvetrace.protocol.report.proto.HumanOversightReference;
 import com.carvetrace.protocol.report.proto.Methodology;
 import com.carvetrace.protocol.report.proto.TsaAnchor;
 import com.google.protobuf.ByteString;
@@ -42,6 +44,19 @@ public final class CanonicalReportBuilder {
     private byte[] chainRoot = new byte[32];
     private byte[] producerKeyFingerprint = new byte[32];
     private List<TsaAnchor> tsaAnchors = List.of();
+
+    // v0.1.2 additive (USER.REPORT.UPGRADE.V2 Phase 1). Default to empty
+    // strings / empty lists so legacy callers keep producing v0.1.1-shaped
+    // reports until they opt in.
+    private String producerId = "";
+    private String producerDisplayName = "";
+    private int producerShardId = 0;
+    private String sourceName = "";
+    private String periodFromUtc = "";
+    private String periodToUtc = "";
+    private String generatedAtUtc = "";
+    private List<EventManifestEntry> eventManifest = List.of();
+    private List<HumanOversightReference> oversightReferences = List.of();
 
     public CanonicalReportBuilder generatedAtHlc(long hlc) {
         this.generatedAtHlc = hlc;
@@ -115,6 +130,49 @@ public final class CanonicalReportBuilder {
         return this;
     }
 
+    // --- v0.1.2 additive setters (USER.REPORT.UPGRADE.V2 Phase 1) ---
+
+    public CanonicalReportBuilder producerId(String s) {
+        this.producerId = Objects.requireNonNull(s);
+        return this;
+    }
+
+    public CanonicalReportBuilder producerDisplayName(String s) {
+        this.producerDisplayName = Objects.requireNonNull(s);
+        return this;
+    }
+
+    public CanonicalReportBuilder producerShardId(int id) {
+        this.producerShardId = id;
+        return this;
+    }
+
+    public CanonicalReportBuilder sourceName(String s) {
+        this.sourceName = Objects.requireNonNull(s);
+        return this;
+    }
+
+    public CanonicalReportBuilder periodUtc(String fromUtc, String toUtc) {
+        this.periodFromUtc = Objects.requireNonNull(fromUtc);
+        this.periodToUtc = Objects.requireNonNull(toUtc);
+        return this;
+    }
+
+    public CanonicalReportBuilder generatedAtUtc(String utc) {
+        this.generatedAtUtc = Objects.requireNonNull(utc);
+        return this;
+    }
+
+    public CanonicalReportBuilder eventManifest(List<EventManifestEntry> entries) {
+        this.eventManifest = List.copyOf(Objects.requireNonNull(entries));
+        return this;
+    }
+
+    public CanonicalReportBuilder oversightReferences(List<HumanOversightReference> refs) {
+        this.oversightReferences = List.copyOf(Objects.requireNonNull(refs));
+        return this;
+    }
+
     public CanonicalReport build() {
         CanonicalReport.Builder b =
                 CanonicalReport.newBuilder()
@@ -135,6 +193,19 @@ public final class CanonicalReportBuilder {
                         .setProducerKeyFingerprint(ByteString.copyFrom(producerKeyFingerprint));
         for (Anomaly a : anomalies) b.addAnomalies(a);
         for (TsaAnchor t : tsaAnchors) b.addTsaAnchors(t);
+        // v0.1.2 additive fields. Empty strings / empty lists are the
+        // backward-compat default and produce the same bytes as a v0.1.1
+        // report (proto3 omits zero-valued scalars and empty repeats from
+        // the wire form).
+        b.setProducerId(producerId)
+                .setProducerDisplayName(producerDisplayName)
+                .setProducerShardId(producerShardId)
+                .setSourceName(sourceName)
+                .setPeriodFromUtc(periodFromUtc)
+                .setPeriodToUtc(periodToUtc)
+                .setGeneratedAtUtc(generatedAtUtc);
+        for (EventManifestEntry e : eventManifest) b.addEventManifest(e);
+        for (HumanOversightReference r : oversightReferences) b.addOversightReferences(r);
         return b.build();
     }
 }

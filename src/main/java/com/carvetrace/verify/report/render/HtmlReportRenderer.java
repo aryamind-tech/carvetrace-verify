@@ -7,6 +7,8 @@ package com.carvetrace.verify.report.render;
 import com.carvetrace.protocol.report.proto.Anomaly;
 import com.carvetrace.protocol.report.proto.Article12Coverage;
 import com.carvetrace.protocol.report.proto.CanonicalReport;
+import com.carvetrace.protocol.report.proto.EventManifestEntry;
+import com.carvetrace.protocol.report.proto.HumanOversightReference;
 import com.carvetrace.protocol.report.proto.TsaAnchor;
 import com.google.protobuf.ByteString;
 import java.nio.charset.StandardCharsets;
@@ -50,6 +52,9 @@ public final class HtmlReportRenderer {
         renderHeader(sb, r);
         renderSummary(sb, r);
         renderArticle12(sb, r);
+        if (hasProducerInfo(r)) renderProducer(sb, r);
+        if (r.getEventManifestCount() > 0) renderEventManifest(sb, r);
+        if (r.getOversightReferencesCount() > 0) renderOversightReferences(sb, r);
         if (r.getAnomaliesCount() > 0) renderAnomalies(sb, r);
         if (r.getTsaAnchorsCount() > 0) renderTsaAnchors(sb, r);
         renderCryptoFooter(sb, r);
@@ -110,6 +115,18 @@ public final class HtmlReportRenderer {
                 .append(" → ")
                 .append(r.getPeriodToHlc())
                 .append("</td></tr>\n");
+        if (!r.getPeriodFromUtc().isEmpty() || !r.getPeriodToUtc().isEmpty()) {
+            sb.append("<tr><th>Period (UTC)</th><td>")
+                    .append(escape(r.getPeriodFromUtc()))
+                    .append(" → ")
+                    .append(escape(r.getPeriodToUtc()))
+                    .append("</td></tr>\n");
+        }
+        if (!r.getGeneratedAtUtc().isEmpty()) {
+            sb.append("<tr><th>Generated at (UTC)</th><td>")
+                    .append(escape(r.getGeneratedAtUtc()))
+                    .append("</td></tr>\n");
+        }
         sb.append("<tr><th>Events in chain</th><td>")
                 .append(r.getEventsCount())
                 .append("</td></tr>\n");
@@ -148,6 +165,74 @@ public final class HtmlReportRenderer {
         sb.append("<tr><td>12.4</td><td>")
                 .append(cov.getArticle124().name())
                 .append("</td></tr>\n");
+        sb.append("</table>\n");
+    }
+
+    private static boolean hasProducerInfo(CanonicalReport r) {
+        return !r.getProducerId().isEmpty()
+                || !r.getProducerDisplayName().isEmpty()
+                || r.getProducerShardId() != 0
+                || !r.getSourceName().isEmpty();
+    }
+
+    private static void renderProducer(StringBuilder sb, CanonicalReport r) {
+        sb.append("<h2>Producer</h2>\n<table>\n");
+        sb.append("<tr><th>Producer ID</th><td>")
+                .append(escape(r.getProducerId()))
+                .append("</td></tr>\n");
+        sb.append("<tr><th>Display name</th><td>")
+                .append(escape(r.getProducerDisplayName()))
+                .append("</td></tr>\n");
+        sb.append("<tr><th>Shard ID</th><td>")
+                .append(r.getProducerShardId())
+                .append("</td></tr>\n");
+        sb.append("<tr><th>Source name</th><td>")
+                .append(escape(r.getSourceName()))
+                .append("</td></tr>\n");
+        sb.append("</table>\n");
+    }
+
+    private static void renderEventManifest(StringBuilder sb, CanonicalReport r) {
+        sb.append("<h2>Event manifest (")
+                .append(r.getEventManifestCount())
+                .append(")</h2>\n<table>\n");
+        sb.append(
+                "<tr><th>chain_seq</th><th>event_type</th><th>event_hash</th><th>hlc_utc</th>"
+                        + "<th>signers</th></tr>\n");
+        for (EventManifestEntry e : r.getEventManifestList()) {
+            sb.append("<tr><td>")
+                    .append(e.getChainSeq())
+                    .append("</td><td>")
+                    .append(e.getEventType().isEmpty() ? "—" : escape(e.getEventType()))
+                    .append("</td><td class=\"hash\">")
+                    .append(shortHex(e.getEventHash()))
+                    .append("</td><td>")
+                    .append(escape(e.getHlcUtc()))
+                    .append("</td><td>")
+                    .append(e.getSignerFingerprintsCount())
+                    .append("</td></tr>\n");
+        }
+        sb.append("</table>\n");
+    }
+
+    private static void renderOversightReferences(StringBuilder sb, CanonicalReport r) {
+        sb.append("<h2>Human oversight (")
+                .append(r.getOversightReferencesCount())
+                .append(")</h2>\n<table>\n");
+        sb.append(
+                "<tr><th>reviewer</th><th>action</th><th>referenced</th>"
+                        + "<th>rationale</th></tr>\n");
+        for (HumanOversightReference o : r.getOversightReferencesList()) {
+            sb.append("<tr><td class=\"hash\">")
+                    .append(escape(shortHexString(o.getReviewerFingerprint())))
+                    .append("</td><td>")
+                    .append(escape(o.getAction()))
+                    .append("</td><td class=\"hash\">")
+                    .append(shortHex(o.getReferencedEventHash()))
+                    .append("</td><td>")
+                    .append(escape(truncate(o.getRationale(), 80)))
+                    .append("</td></tr>\n");
+        }
         sb.append("</table>\n");
     }
 
@@ -213,6 +298,21 @@ public final class HtmlReportRenderer {
 
     private static String hex(ByteString b) {
         return HexFormat.of().formatHex(b.toByteArray());
+    }
+
+    private static String shortHex(ByteString b) {
+        String full = hex(b);
+        return full.length() > 16 ? full.substring(0, 16) + "…" : full;
+    }
+
+    private static String shortHexString(String hex) {
+        if (hex == null) return "";
+        return hex.length() > 16 ? hex.substring(0, 16) + "…" : hex;
+    }
+
+    private static String truncate(String s, int max) {
+        if (s == null) return "";
+        return s.length() > max ? s.substring(0, max) + "…" : s;
     }
 
     private static String escape(String s) {

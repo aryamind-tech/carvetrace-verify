@@ -7,6 +7,8 @@ package com.carvetrace.verify.report.render;
 import com.carvetrace.protocol.report.proto.Anomaly;
 import com.carvetrace.protocol.report.proto.Article12Coverage;
 import com.carvetrace.protocol.report.proto.CanonicalReport;
+import com.carvetrace.protocol.report.proto.EventManifestEntry;
+import com.carvetrace.protocol.report.proto.HumanOversightReference;
 import com.carvetrace.protocol.report.proto.TsaAnchor;
 import com.google.protobuf.ByteString;
 import java.nio.charset.StandardCharsets;
@@ -48,6 +50,15 @@ public final class MarkdownReportRenderer {
         sb.append("| Source type | ").append(r.getSourceType()).append(" |\n");
         sb.append("| Period from HLC | ").append(r.getPeriodFromHlc()).append(" |\n");
         sb.append("| Period to HLC | ").append(r.getPeriodToHlc()).append(" |\n");
+        if (!r.getPeriodFromUtc().isEmpty()) {
+            sb.append("| Period from UTC | ").append(r.getPeriodFromUtc()).append(" |\n");
+        }
+        if (!r.getPeriodToUtc().isEmpty()) {
+            sb.append("| Period to UTC | ").append(r.getPeriodToUtc()).append(" |\n");
+        }
+        if (!r.getGeneratedAtUtc().isEmpty()) {
+            sb.append("| Generated at UTC | ").append(r.getGeneratedAtUtc()).append(" |\n");
+        }
         sb.append("| Events in chain | ").append(r.getEventsCount()).append(" |\n");
         sb.append("| Source rows | ").append(r.getSourceRowsCount()).append(" |\n");
         sb.append("| Matched | ").append(r.getMatchedCount()).append(" |\n");
@@ -63,6 +74,55 @@ public final class MarkdownReportRenderer {
         sb.append("| 12.2(d) | ").append(cov.getArticle122D().name()).append(" |\n");
         sb.append("| 12.3 | ").append(cov.getArticle123().name()).append(" |\n");
         sb.append("| 12.4 | ").append(cov.getArticle124().name()).append(" |\n\n");
+
+        if (hasProducerInfo(r)) {
+            sb.append("## Producer\n\n");
+            sb.append("| Field | Value |\n|---|---|\n");
+            sb.append("| Producer ID | `").append(r.getProducerId()).append("` |\n");
+            sb.append("| Display name | ").append(r.getProducerDisplayName()).append(" |\n");
+            sb.append("| Shard ID | ").append(r.getProducerShardId()).append(" |\n");
+            sb.append("| Source name | `").append(r.getSourceName()).append("` |\n\n");
+        }
+
+        if (r.getEventManifestCount() > 0) {
+            sb.append("## Event manifest (").append(r.getEventManifestCount()).append(")\n\n");
+            sb.append(
+                    "| chain_seq | event_type | event_hash | hlc_utc | signers |\n"
+                            + "|---|---|---|---|---|\n");
+            for (EventManifestEntry e : r.getEventManifestList()) {
+                sb.append("| ")
+                        .append(e.getChainSeq())
+                        .append(" | ")
+                        .append(e.getEventType().isEmpty() ? "—" : e.getEventType())
+                        .append(" | `")
+                        .append(shortHex(e.getEventHash()))
+                        .append("` | ")
+                        .append(e.getHlcUtc())
+                        .append(" | ")
+                        .append(e.getSignerFingerprintsCount())
+                        .append(" |\n");
+            }
+            sb.append("\n");
+        }
+
+        if (r.getOversightReferencesCount() > 0) {
+            sb.append("## Human oversight (")
+                    .append(r.getOversightReferencesCount())
+                    .append(")\n\n");
+            sb.append("| reviewer | action | referenced | rationale |\n" + "|---|---|---|---|\n");
+            for (HumanOversightReference o : r.getOversightReferencesList()) {
+                sb.append("| `")
+                        .append(shortHexString(o.getReviewerFingerprint()))
+                        .append("` | ")
+                        .append(o.getAction())
+                        .append(" | `")
+                        .append(shortHex(o.getReferencedEventHash()))
+                        .append("` | ")
+                        .append(truncate(o.getRationale(), 80))
+                        .append(" |\n");
+            }
+            sb.append("\n");
+        }
 
         if (r.getAnomaliesCount() > 0) {
             sb.append("## Anomalies (").append(r.getAnomaliesCount()).append(")\n\n");
@@ -121,5 +181,27 @@ public final class MarkdownReportRenderer {
 
     private static String hex(ByteString b) {
         return HexFormat.of().formatHex(b.toByteArray());
+    }
+
+    private static String shortHex(ByteString b) {
+        String full = hex(b);
+        return full.length() > 16 ? full.substring(0, 16) + "…" : full;
+    }
+
+    private static String shortHexString(String hex) {
+        if (hex == null) return "";
+        return hex.length() > 16 ? hex.substring(0, 16) + "…" : hex;
+    }
+
+    private static String truncate(String s, int max) {
+        if (s == null) return "";
+        return s.length() > max ? s.substring(0, max) + "…" : s;
+    }
+
+    private static boolean hasProducerInfo(CanonicalReport r) {
+        return !r.getProducerId().isEmpty()
+                || !r.getProducerDisplayName().isEmpty()
+                || r.getProducerShardId() != 0
+                || !r.getSourceName().isEmpty();
     }
 }
