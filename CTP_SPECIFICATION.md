@@ -779,7 +779,7 @@ fingerprint, HLC range, per-axis check results, anchor manifest — and
 SHOULD render in HTML and PDF formats. The reference implementations
 expose this via the `--summary html|pdf|both` flag on the standalone
 `carvetrace-verify` CLI and via the inline panel on the
-`verify.aryamind.ma` browser verifier; details are in §7.4 and §7.9 of
+`verify.carvetrace.com` browser verifier; details are in §7.4 and §7.9 of
 the Carvetrace technical specification (v3.1.1+). The evidence-summary mode
 does NOT alter the algorithm above; it is an additional surface for
 the verifier's existing output. A conforming verifier MAY omit

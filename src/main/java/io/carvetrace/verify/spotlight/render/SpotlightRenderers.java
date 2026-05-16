@@ -160,7 +160,7 @@ public final class SpotlightRenderers {
             ByteArrayOutputStream htmlPdfOut = new ByteArrayOutputStream();
             PdfRendererBuilder builder = new PdfRendererBuilder();
             builder.useFastMode();
-            builder.withHtmlContent(html, "https://verify.aryamind.ma/");
+            builder.withHtmlContent(html, "https://verify.carvetrace.com/");
             builder.toStream(htmlPdfOut);
             builder.run();
 
