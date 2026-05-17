@@ -66,6 +66,10 @@ public final class CanonicalReportBuilder {
     private byte[] preRangeChainHead = new byte[0];
     private byte[] postRangeChainHead = new byte[0];
 
+    // v0.1.2 TSA auto-anchor flags (USER.REPORT.UPGRADE.V2 Phase 4).
+    private boolean tsaAnchorNowAttempted = false;
+    private boolean tsaAnchorNowSucceeded = false;
+
     public CanonicalReportBuilder generatedAtHlc(long hlc) {
         this.generatedAtHlc = hlc;
         return this;
@@ -212,6 +216,13 @@ public final class CanonicalReportBuilder {
         return this;
     }
 
+    /** Phase 4 — record the outcome of a {@code --tsa-anchor-now} attempt. */
+    public CanonicalReportBuilder tsaAnchorNow(boolean attempted, boolean succeeded) {
+        this.tsaAnchorNowAttempted = attempted;
+        this.tsaAnchorNowSucceeded = succeeded;
+        return this;
+    }
+
     public CanonicalReport build() {
         CanonicalReport.Builder b =
                 CanonicalReport.newBuilder()
@@ -256,6 +267,8 @@ public final class CanonicalReportBuilder {
                     .setPreRangeChainHead(ByteString.copyFrom(preRangeChainHead))
                     .setPostRangeChainHead(ByteString.copyFrom(postRangeChainHead));
         }
+        b.setTsaAnchorNowAttempted(tsaAnchorNowAttempted)
+                .setTsaAnchorNowSucceeded(tsaAnchorNowSucceeded);
         return b.build();
     }
 }
