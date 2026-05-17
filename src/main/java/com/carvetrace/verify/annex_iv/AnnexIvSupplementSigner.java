@@ -53,6 +53,9 @@ public final class AnnexIvSupplementSigner {
                 .setSignature(ByteString.copyFrom(sig))
                 .setProducerKeyFingerprint(ByteString.copyFrom(producerKeyFingerprint))
                 .setAttestationHlc(supplement.getGeneratedAtHlc())
+                // VCP.ALIGNMENT Axis 7 — algorithm-agility identifier.
+                .setSignatureAlgorithm(
+                        com.carvetrace.verify.report.AttestationSigner.SIG_ALG_ECDSA_P256_SHA256)
                 .build();
     }
 

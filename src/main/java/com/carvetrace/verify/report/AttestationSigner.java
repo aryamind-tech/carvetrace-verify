@@ -61,8 +61,16 @@ public final class AttestationSigner {
                 .setSignature(ByteString.copyFrom(sig))
                 .setProducerKeyFingerprint(ByteString.copyFrom(producerKeyFingerprint))
                 .setAttestationHlc(attestationHlc)
+                // VCP.ALIGNMENT Axis 7 — algorithm-agility : pin the identifier so a
+                // future PQC verifier knows which algorithm was used. Empty would also
+                // mean ECDSA-P256-SHA256 (back-compat) ; explicit is preferred for new
+                // signatures.
+                .setSignatureAlgorithm(SIG_ALG_ECDSA_P256_SHA256)
                 .build();
     }
+
+    /** Canonical identifier for today's signing algorithm. */
+    public static final String SIG_ALG_ECDSA_P256_SHA256 = "ECDSA-P256-SHA256";
 
     /**
      * Build the byte sequence that the signature covers. Exposed so the verifier can call the same

@@ -29,7 +29,9 @@ public final class AttestationVerifier {
         FINGERPRINT_MISMATCH,
         CANONICAL_HASH_MISMATCH,
         SIGNATURE_INVALID,
-        SIGNATURE_FAILURE
+        SIGNATURE_FAILURE,
+        /** VCP.ALIGNMENT Axis 7 — verifier doesn't recognise the signature_algorithm. */
+        SIGNATURE_ALGORITHM_UNKNOWN
     }
 
     public record Result(boolean ok, Reason reason, String detail) {}
@@ -57,6 +59,22 @@ public final class AttestationVerifier {
                             + "' ; this verifier knows '"
                             + CanonicalReportBuilder.SCHEMA_VERSION
                             + "'");
+        }
+
+        // VCP.ALIGNMENT Axis 7 — algorithm-agility : empty string means today's default
+        // (ECDSA-P256-SHA256, for back-compat with pre-axis-7 attestations). Any value
+        // we don't know is refused outright — a PQC migration must ship a verifier
+        // upgrade BEFORE producers start signing with the new algorithm.
+        String sigAlg = attestation.getSignatureAlgorithm();
+        if (!sigAlg.isEmpty() && !AttestationSigner.SIG_ALG_ECDSA_P256_SHA256.equals(sigAlg)) {
+            return new Result(
+                    false,
+                    Reason.SIGNATURE_ALGORITHM_UNKNOWN,
+                    "attestation.signature_algorithm = '"
+                            + sigAlg
+                            + "' is not known to this verifier (knows only '' / '"
+                            + AttestationSigner.SIG_ALG_ECDSA_P256_SHA256
+                            + "')");
         }
 
         byte[] computedFp = AttestationSigner.fingerprintOf(verifyingKey);

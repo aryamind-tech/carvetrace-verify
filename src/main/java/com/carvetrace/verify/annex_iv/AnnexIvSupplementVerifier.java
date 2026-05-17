@@ -46,6 +46,8 @@ public final class AnnexIvSupplementVerifier {
         SIGNATURE_INVALID,
         SIGNATURE_FAILURE,
         AUDIT_TRAIL_STRUCTURAL_INVALID,
+        /** VCP.ALIGNMENT Axis 7 — verifier doesn't recognise the signature_algorithm. */
+        SIGNATURE_ALGORITHM_UNKNOWN,
     }
 
     public record Result(boolean ok, Reason reason, String detail) {}
@@ -72,6 +74,18 @@ public final class AnnexIvSupplementVerifier {
                     Reason.ATTESTATION_MISSING,
                     "supplement carries no attestation — refusing to trust an unsigned"
                             + " audit-trail supplement");
+        }
+        // VCP.ALIGNMENT Axis 7 — algorithm-agility gate.
+        String sigAlg = att.getSignatureAlgorithm();
+        if (!sigAlg.isEmpty()
+                && !com.carvetrace.verify.report.AttestationSigner.SIG_ALG_ECDSA_P256_SHA256.equals(
+                        sigAlg)) {
+            return new Result(
+                    false,
+                    Reason.SIGNATURE_ALGORITHM_UNKNOWN,
+                    "attestation.signature_algorithm = '"
+                            + sigAlg
+                            + "' not known to this verifier");
         }
 
         byte[] computedFp = sha256(verifyingKey.getEncoded());
