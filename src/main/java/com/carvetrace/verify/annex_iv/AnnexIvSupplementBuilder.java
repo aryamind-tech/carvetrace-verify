@@ -131,6 +131,21 @@ public final class AnnexIvSupplementBuilder {
         return this;
     }
 
+    private com.carvetrace.protocol.annex_iv.proto.BiometricMatchStatistics biometricStats;
+    private com.carvetrace.protocol.annex_iv.proto.OperatorActivityStatistics operatorStats;
+
+    public AnnexIvSupplementBuilder biometricStats(
+            com.carvetrace.protocol.annex_iv.proto.BiometricMatchStatistics s) {
+        this.biometricStats = s;
+        return this;
+    }
+
+    public AnnexIvSupplementBuilder operatorStats(
+            com.carvetrace.protocol.annex_iv.proto.OperatorActivityStatistics s) {
+        this.operatorStats = s;
+        return this;
+    }
+
     public AnnexIvSupplementBuilder tsaAnchors(List<TsaAnchor> anchors) {
         this.tsaAnchors = List.copyOf(Objects.requireNonNull(anchors));
         return this;
@@ -171,6 +186,8 @@ public final class AnnexIvSupplementBuilder {
         for (BiasMonitoringSummary bm : biasObservations) b.addBiasObservations(bm);
         for (TamperingObservation t : tamperingObservations) b.addTamperingObservations(t);
         for (TsaAnchor a : tsaAnchors) b.addTsaAnchors(a);
+        if (biometricStats != null) b.setBiometricStats(biometricStats);
+        if (operatorStats != null) b.setOperatorStats(operatorStats);
         if (parentCanonicalHash.length == 32) {
             b.setParentCanonicalHash(ByteString.copyFrom(parentCanonicalHash));
         }

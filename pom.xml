@@ -212,6 +212,24 @@
             <version>1.13.0</version>
         </dependency>
 
+        <!-- v0.3.x CARVETRACE.OTS.COMPLETE_ROUNDTRIP — OpenTimestamps Java
+             implementation. License : LGPL-3.
+             Marked OPTIONAL : the library shades vintage-2014 protobuf-2.x
+             classes AND an old slf4j-simple factory that fight Spring Boot's
+             Logback in downstream consumers. Optional scope keeps it OUT of
+             every transitive consumer ; consumers that need OTS support
+             (only carvetrace-cli today) declare it directly.
+             Per operator decision B1, the carvetrace-cli launcher additionally
+             EXCLUDES this artefact from the shaded uber-jar and ships it
+             un-shaded in target/lib/ so the LGPL §4 "replace the LGPL
+             component" obligation is satisfied. -->
+        <dependency>
+            <groupId>com.eternitywall</groupId>
+            <artifactId>java-opentimestamps</artifactId>
+            <version>1.20</version>
+            <optional>true</optional>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
