@@ -21,6 +21,7 @@ package com.carvetrace.verify;
  * "header", "v", "h", "len", "protobuf", etc.) — exactly the attribution semantics that
  * CTP_SPECIFICATION §7 requires for {@code FAIL} reports.
  */
+@Deprecated(since = "0.3", forRemoval = true)
 public class CtpParseException extends Exception {
 
     private static final long serialVersionUID = 1L;

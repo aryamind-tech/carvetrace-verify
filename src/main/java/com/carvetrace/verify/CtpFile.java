@@ -35,6 +35,7 @@ import java.util.Objects;
  *     encoding == "zstd"}; v1 files always carry {@code encoding == "identity"})
  * @param proof the parsed {@link CtpWitnessProof} from {@code payloadBytes}
  */
+@Deprecated(since = "0.3", forRemoval = true)
 public record CtpFile(
         int headerVersion,
         long payloadLength,

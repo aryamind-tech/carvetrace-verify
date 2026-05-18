@@ -59,6 +59,7 @@ import java.util.Set;
  * extracts the embedded key and accepts any fingerprint. PKI-style trust roots are out of scope per
  * CTP §10.
  */
+@Deprecated(since = "0.3", forRemoval = true)
 public final class CtpVerifier {
 
     /** Step-pair length on the wire for sibling-paths per CTP §5.2. */

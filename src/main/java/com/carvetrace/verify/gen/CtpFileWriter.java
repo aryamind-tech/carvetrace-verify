@@ -44,6 +44,7 @@ import java.util.Objects;
  * Store, or External Mode in Carvetrace Witness from week 6) can use it without taking on a BUSL
  * dependency.
  */
+@Deprecated(since = "0.3", forRemoval = true)
 public final class CtpFileWriter {
 
     /** ASCII bytes "CTP1" — file magic per CTP_SPECIFICATION.md §3.1. */

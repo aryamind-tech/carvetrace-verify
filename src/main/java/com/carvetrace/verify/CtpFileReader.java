@@ -41,7 +41,23 @@ import java.util.Objects;
  * CtpParseException}) distinctly from cryptographic failures (which surface as verification-report
  * fields).
  */
+@Deprecated(since = "0.3", forRemoval = true)
 public final class CtpFileReader {
+
+    private static final java.util.concurrent.atomic.AtomicBoolean DEPRECATION_LOGGED =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    private static void logDeprecationOnce() {
+        if (DEPRECATION_LOGGED.compareAndSet(false, true)) {
+            // verify module avoids slf4j ; use java.util.logging instead.
+            java.util.logging.Logger.getLogger(CtpFileReader.class.getName())
+                    .warning(
+                            "CtpFileReader / .ctp witness format is DEPRECATED in v0.3 and will"
+                                    + " be REMOVED in v0.4. Migrate to AnnexIvAuditTrailSupplement,"
+                                    + " RetentionProof, or Article12CoverageReport. See"
+                                    + " docs/migration/ctp-removal.md");
+        }
+    }
 
     /**
      * Magic prefix per CTP_SPECIFICATION §3.1 — ASCII bytes "CTP1". This is the only magic the
@@ -81,6 +97,7 @@ public final class CtpFileReader {
      * @throws CtpParseException for any framing-level failure with a descriptive attribution.
      */
     public static CtpFile parse(byte[] bytes) throws CtpParseException {
+        logDeprecationOnce();
         Objects.requireNonNull(bytes, "bytes");
         if (bytes.length < MAGIC.length) {
             throw new CtpParseException("file shorter than 4-byte magic prefix", "file");
