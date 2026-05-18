@@ -1,0 +1,152 @@
+/*
+ * Copyright (c) 2026 Aryamind SARL
+ * Licensed under the Apache License, Version 2.0
+ */
+package com.carvetrace.verify.article12;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.carvetrace.protocol.report.proto.Article12CoverageReport;
+import com.carvetrace.protocol.report.proto.ArticleVerdict;
+import com.carvetrace.protocol.report.proto.Attestation;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.MessageDigest;
+import java.security.PublicKey;
+import java.security.spec.ECGenParameterSpec;
+import org.junit.jupiter.api.Test;
+
+class Article12CoverageRoundtripTest {
+
+    private static KeyPair p256() throws Exception {
+        KeyPairGenerator kpg = KeyPairGenerator.getInstance("EC");
+        kpg.initialize(new ECGenParameterSpec("secp256r1"));
+        return kpg.generateKeyPair();
+    }
+
+    private static byte[] fingerprint(PublicKey pub) throws Exception {
+        return MessageDigest.getInstance("SHA-256").digest(pub.getEncoded());
+    }
+
+    private static Article12CoverageReport buildAllCovered(byte[] fp) {
+        Article12CoverageBuilder b =
+                new Article12CoverageBuilder()
+                        .producerId("acme-prod")
+                        .producerKeyFingerprint(fp)
+                        .period(1_700_000_000L, 1_710_000_000L)
+                        .generatedAtHlc(1_711_000_000L);
+        for (String a : Article12CoverageBuilder.ALL_ARTICLES) {
+            b.verdict(
+                    ArticleVerdict.newBuilder()
+                            .setArticleReference(a)
+                            .setVerdict("COVERED")
+                            .setMechanism("test mechanism for " + a)
+                            .setEventsCount(10)
+                            .build());
+        }
+        return b.build();
+    }
+
+    @Test
+    void all_covered_yields_overall_covered_and_correct_counts() throws Exception {
+        KeyPair kp = p256();
+        Article12CoverageReport r = buildAllCovered(fingerprint(kp.getPublic()));
+        assertEquals("COVERED", r.getOverallStatus());
+        assertEquals(7, r.getArticlesCoveredCount());
+        assertEquals(7, r.getArticlesTotalCount());
+    }
+
+    @Test
+    void one_gap_yields_overall_gap() throws Exception {
+        KeyPair kp = p256();
+        Article12CoverageBuilder b =
+                new Article12CoverageBuilder()
+                        .producerId("acme-prod")
+                        .producerKeyFingerprint(fingerprint(kp.getPublic()))
+                        .period(1L, 2L)
+                        .generatedAtHlc(3L);
+        for (int i = 0; i < 6; i++) {
+            b.verdict(
+                    ArticleVerdict.newBuilder()
+                            .setArticleReference("12." + i)
+                            .setVerdict("COVERED")
+                            .build());
+        }
+        b.verdict(
+                ArticleVerdict.newBuilder().setArticleReference("12.4").setVerdict("GAP").build());
+        Article12CoverageReport r = b.build();
+        assertEquals("GAP", r.getOverallStatus());
+        assertEquals(6, r.getArticlesCoveredCount());
+        assertEquals(7, r.getArticlesTotalCount());
+    }
+
+    @Test
+    void sign_then_verify_succeeds() throws Exception {
+        KeyPair kp = p256();
+        byte[] fp = fingerprint(kp.getPublic());
+        Article12CoverageReport unsigned = buildAllCovered(fp);
+        Attestation att = Article12CoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
+        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        Article12CoverageReportVerifier.Result res =
+                Article12CoverageReportVerifier.verify(signed, kp.getPublic());
+        assertTrue(res.ok(), () -> "verify failed : " + res.reason() + " " + res.detail());
+    }
+
+    @Test
+    void tampered_period_fails_verify() throws Exception {
+        KeyPair kp = p256();
+        byte[] fp = fingerprint(kp.getPublic());
+        Article12CoverageReport unsigned = buildAllCovered(fp);
+        Attestation att = Article12CoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
+        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        Article12CoverageReport tampered = signed.toBuilder().setPeriodFromHlc(99L).build();
+        Article12CoverageReportVerifier.Result res =
+                Article12CoverageReportVerifier.verify(tampered, kp.getPublic());
+        assertFalse(res.ok());
+        assertEquals(Article12CoverageReportVerifier.Reason.CANONICAL_HASH_MISMATCH, res.reason());
+    }
+
+    @Test
+    void missing_attestation_fails_verify() throws Exception {
+        KeyPair kp = p256();
+        Article12CoverageReport r = buildAllCovered(fingerprint(kp.getPublic()));
+        Article12CoverageReportVerifier.Result res =
+                Article12CoverageReportVerifier.verify(r, kp.getPublic());
+        assertFalse(res.ok());
+        assertEquals(Article12CoverageReportVerifier.Reason.ATTESTATION_MISSING, res.reason());
+    }
+
+    @Test
+    void wrong_schema_version_fails_verify() throws Exception {
+        KeyPair kp = p256();
+        byte[] fp = fingerprint(kp.getPublic());
+        Article12CoverageReport unsigned = buildAllCovered(fp);
+        Attestation att = Article12CoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
+        Article12CoverageReport signed =
+                unsigned.toBuilder()
+                        .setAttestation(att)
+                        .setSchemaVersion("carvetrace.article-12-coverage.v999")
+                        .build();
+        Article12CoverageReportVerifier.Result res =
+                Article12CoverageReportVerifier.verify(signed, kp.getPublic());
+        assertFalse(res.ok());
+        assertEquals(Article12CoverageReportVerifier.Reason.SCHEMA_VERSION_UNKNOWN, res.reason());
+    }
+
+    @Test
+    void schema_version_constant_is_v1() {
+        assertEquals(
+                "carvetrace.article-12-coverage.v1",
+                Article12CoverageReportVerifier.SCHEMA_VERSION);
+    }
+
+    @Test
+    void roundtrip_proto_serialise() throws Exception {
+        Article12CoverageReport r = buildAllCovered(new byte[32]);
+        Article12CoverageReport decoded = Article12CoverageReport.parseFrom(r.toByteArray());
+        assertEquals(r, decoded);
+        assertEquals(7, decoded.getArticleVerdictsCount());
+    }
+}
