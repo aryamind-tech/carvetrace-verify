@@ -9,18 +9,64 @@ import com.carvetrace.protocol.report.proto.Attestation;
 import java.security.PublicKey;
 import java.security.Signature;
 import java.util.Arrays;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Offline verifier for {@link Article12CoverageReport}. Mirrors the AnnexIvSupplement /
  * TamperReport verifier pattern : schema_version pin + canonical_hash match + signature match.
+ *
+ * <p>CARVETRACE.V04.REBRAND_TO_AI_EVIDENCE_PLATFORM : the verifier now accepts BOTH the v0.3
+ * legacy schema_version string ({@link #SCHEMA_VERSION_LEGACY_V03}) AND the v0.4 generic-naming
+ * string ({@link #SCHEMA_VERSION_V04}). The two strings denote the SAME report shape ; the rebrand
+ * preserves wire-format compatibility by giving the legacy and v0.4 messages identical field
+ * numbers (see {@code carvetrace-protocol} test
+ * {@code com.carvetrace.protocol.rebrand.RebrandWireEquivalenceTest}). Already-signed v0.3 reports
+ * MUST continue to verify under v0.4 verifiers — touching the schema_version string would
+ * invalidate every existing signed report, so both strings live in the {@link #SCHEMA_VERSIONS}
+ * allow-set indefinitely.
  */
 public final class Article12CoverageReportVerifier {
 
-    public static final String SCHEMA_VERSION = "carvetrace.article-12-coverage.v1";
+    /** v0.3 schema_version string ; emitted by every signed report produced before v0.4. */
+    public static final String SCHEMA_VERSION_LEGACY_V03 = "carvetrace.article-12-coverage.v1";
+
+    /** v0.4 schema_version string ; emitted by AiEvidenceCoverageReport-producing code paths. */
+    public static final String SCHEMA_VERSION_V04 = "carvetrace.ai-evidence-coverage.v1";
+
+    /** Backwards-compat alias for the legacy constant ; pre-v0.4 callers keep working. */
+    @Deprecated(since = "0.4.0")
+    public static final String SCHEMA_VERSION = SCHEMA_VERSION_LEGACY_V03;
+
+    /**
+     * Allow-set of schema_version strings the verifier treats as the COVERAGE report shape.
+     * Both members denote the same wire layout (same field numbers). Frozen indefinitely —
+     * removing either string would invalidate already-signed reports.
+     */
+    public static final Set<String> SCHEMA_VERSIONS =
+            Set.of(SCHEMA_VERSION_LEGACY_V03, SCHEMA_VERSION_V04);
+
+    /**
+     * CARVETRACE.V04.REBRAND Phase 1 G3 patch — heuristic for distinguishing a "future CarveTrace
+     * schema version this binary doesn't know yet" from a "forged or corrupted schema_version".
+     * A string matching {@code carvetrace.<slug>.v<digits>} is treated as a plausible future
+     * CarveTrace version (operator likely needs a newer verifier) ; anything else is treated as
+     * suspicious (forgery / corruption). We deliberately avoid a KNOWN_FUTURE_VERSIONS table —
+     * it would be empty in v0.4 (we don't know v0.5 strings) and would rot.
+     */
+    private static final Pattern CARVETRACE_SCHEMA_PATTERN =
+            Pattern.compile("^carvetrace\\.[a-z0-9-]+\\.v\\d+$");
 
     public enum Reason {
         OK,
         SCHEMA_VERSION_UNKNOWN,
+        /**
+         * CARVETRACE.V04.REBRAND Phase 1 G3 — the {@code schema_version} string looks like a
+         * legitimate CarveTrace version but is not in this verifier's allow-set. Operator likely
+         * needs a newer verifier from Maven Central. Distinguished from
+         * {@link #SCHEMA_VERSION_UNKNOWN} which suggests a forged or corrupted report.
+         */
+        SCHEMA_VERSION_NEWER_THAN_VERIFIER,
         ATTESTATION_MISSING,
         SIGNATURE_ALGORITHM_UNKNOWN,
         CANONICAL_HASH_MISMATCH,
@@ -32,11 +78,28 @@ public final class Article12CoverageReportVerifier {
     private Article12CoverageReportVerifier() {}
 
     public static Result verify(Article12CoverageReport report, PublicKey verifyingKey) {
-        if (!SCHEMA_VERSION.equals(report.getSchemaVersion())) {
+        String observed = report.getSchemaVersion();
+        if (!SCHEMA_VERSIONS.contains(observed)) {
+            if (CARVETRACE_SCHEMA_PATTERN.matcher(observed).matches()) {
+                return new Result(
+                        false,
+                        Reason.SCHEMA_VERSION_NEWER_THAN_VERIFIER,
+                        "This report uses schema_version '"
+                                + observed
+                                + "' which is not recognised by this verifier (supports: "
+                                + SCHEMA_VERSIONS
+                                + "). The string looks like a CarveTrace future-version format ;"
+                                + " download the latest verifier from Maven Central"
+                                + " (groupId=ma.aryamind artifactId=carvetrace-verify).");
+            }
             return new Result(
                     false,
                     Reason.SCHEMA_VERSION_UNKNOWN,
-                    "expected " + SCHEMA_VERSION + " got " + report.getSchemaVersion());
+                    "Unknown schema_version '"
+                            + observed
+                            + "' (expected one of: "
+                            + SCHEMA_VERSIONS
+                            + "). This may indicate a forged or corrupted report.");
         }
         if (!report.hasAttestation()) {
             return new Result(false, Reason.ATTESTATION_MISSING, "no Attestation field");

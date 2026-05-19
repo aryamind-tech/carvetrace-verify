@@ -120,6 +120,12 @@ class Article12CoverageRoundtripTest {
 
     @Test
     void wrong_schema_version_fails_verify() throws Exception {
+        // CARVETRACE.V04.REBRAND Phase 1 G3 — the schema_version string
+        // "carvetrace.article-12-coverage.v999" matches the CarveTrace-future
+        // heuristic (carvetrace.<slug>.v<digits>) so the verifier returns
+        // SCHEMA_VERSION_NEWER_THAN_VERIFIER, not SCHEMA_VERSION_UNKNOWN.
+        // The intent of this test — "refuse a schema_version we don't recognise" —
+        // is unchanged ; only the failure-classification code is more precise now.
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
         Article12CoverageReport unsigned = buildAllCovered(fp);
@@ -132,7 +138,9 @@ class Article12CoverageRoundtripTest {
         Article12CoverageReportVerifier.Result res =
                 Article12CoverageReportVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok());
-        assertEquals(Article12CoverageReportVerifier.Reason.SCHEMA_VERSION_UNKNOWN, res.reason());
+        assertEquals(
+                Article12CoverageReportVerifier.Reason.SCHEMA_VERSION_NEWER_THAN_VERIFIER,
+                res.reason());
     }
 
     @Test

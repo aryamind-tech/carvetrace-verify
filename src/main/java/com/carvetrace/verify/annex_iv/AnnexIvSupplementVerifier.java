@@ -33,13 +33,45 @@ import java.util.Objects;
  */
 public final class AnnexIvSupplementVerifier {
 
-    public static final String SCHEMA_VERSION = "carvetrace.annex-iv-supplement.v1";
+    /** v0.3 schema_version string ; emitted by every signed supplement produced before v0.4. */
+    public static final String SCHEMA_VERSION_LEGACY_V03 = "carvetrace.annex-iv-supplement.v1";
+
+    /** v0.4 schema_version string ; emitted by AiDecisionAuditReport-producing code paths. */
+    public static final String SCHEMA_VERSION_V04 = "carvetrace.ai-decision-audit.v1";
+
+    /** Backwards-compat alias for the legacy constant ; pre-v0.4 callers keep working. */
+    @Deprecated(since = "0.4.0")
+    public static final String SCHEMA_VERSION = SCHEMA_VERSION_LEGACY_V03;
+
+    /**
+     * CARVETRACE.V04.REBRAND_TO_AI_EVIDENCE_PLATFORM — allow-set of schema_version strings the
+     * verifier treats as the AUDIT report shape. Both members denote the same wire layout (same
+     * field numbers). Frozen indefinitely — removing either string would invalidate already-signed
+     * v0.3 supplements.
+     */
+    public static final java.util.Set<String> SCHEMA_VERSIONS =
+            java.util.Set.of(SCHEMA_VERSION_LEGACY_V03, SCHEMA_VERSION_V04);
+
+    /**
+     * CARVETRACE.V04.REBRAND Phase 1 G3 patch — same heuristic as
+     * {@code Article12CoverageReportVerifier} for distinguishing future CarveTrace versions
+     * from forged / corrupted strings. See that verifier's docstring for the rationale on
+     * not maintaining a KNOWN_FUTURE_VERSIONS table.
+     */
+    private static final java.util.regex.Pattern CARVETRACE_SCHEMA_PATTERN =
+            java.util.regex.Pattern.compile("^carvetrace\\.[a-z0-9-]+\\.v\\d+$");
 
     private AnnexIvSupplementVerifier() {}
 
     public enum Reason {
         VERIFIED,
         SCHEMA_VERSION_UNKNOWN,
+        /**
+         * CARVETRACE.V04.REBRAND Phase 1 G3 — observed schema_version looks like a legitimate
+         * CarveTrace future version (matches {@code carvetrace.<slug>.v<digits>}) but is not in
+         * this verifier's allow-set. Operator likely needs a newer verifier from Maven Central.
+         */
+        SCHEMA_VERSION_NEWER_THAN_VERIFIER,
         ATTESTATION_MISSING,
         FINGERPRINT_MISMATCH,
         CANONICAL_HASH_MISMATCH,
@@ -56,15 +88,28 @@ public final class AnnexIvSupplementVerifier {
         Objects.requireNonNull(supplement, "supplement");
         Objects.requireNonNull(verifyingKey, "verifyingKey");
 
-        if (!SCHEMA_VERSION.equals(supplement.getSchemaVersion())) {
+        String observed = supplement.getSchemaVersion();
+        if (!SCHEMA_VERSIONS.contains(observed)) {
+            if (CARVETRACE_SCHEMA_PATTERN.matcher(observed).matches()) {
+                return new Result(
+                        false,
+                        Reason.SCHEMA_VERSION_NEWER_THAN_VERIFIER,
+                        "This audit report uses schema_version '"
+                                + observed
+                                + "' which is not recognised by this verifier (supports: "
+                                + SCHEMA_VERSIONS
+                                + "). The string looks like a CarveTrace future-version format ;"
+                                + " download the latest verifier from Maven Central"
+                                + " (groupId=ma.aryamind artifactId=carvetrace-verify).");
+            }
             return new Result(
                     false,
                     Reason.SCHEMA_VERSION_UNKNOWN,
-                    "annex-iv-supplement schema_version is '"
-                            + supplement.getSchemaVersion()
-                            + "' ; this verifier knows '"
-                            + SCHEMA_VERSION
-                            + "'");
+                    "Unknown annex-iv-supplement schema_version '"
+                            + observed
+                            + "' (expected one of: "
+                            + SCHEMA_VERSIONS
+                            + "). This may indicate a forged or corrupted report.");
         }
 
         Attestation att = supplement.getAttestation();
