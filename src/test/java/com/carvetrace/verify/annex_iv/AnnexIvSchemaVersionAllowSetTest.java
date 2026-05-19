@@ -22,8 +22,8 @@ import java.security.spec.ECGenParameterSpec;
 import org.junit.jupiter.api.Test;
 
 /**
- * CARVETRACE.V04.REBRAND_TO_AI_EVIDENCE_PLATFORM — Phase 1 G4 mirror of
- * {@code com.carvetrace.verify.article12.SchemaVersionAllowSetTest} for the AUDIT-shape verifier.
+ * CARVETRACE.V04.REBRAND_TO_AI_EVIDENCE_PLATFORM — Phase 1 G4 mirror of {@code
+ * com.carvetrace.verify.article12.SchemaVersionAllowSetTest} for the AUDIT-shape verifier.
  *
  * <p>Six tests, symmetric to the COVERAGE side : v0.3 legacy verifies, v0.4 verifies, unknown
  * non-CarveTrace prefix is refused as UNKNOWN, future-CarveTrace prefix is refused as
@@ -53,10 +53,11 @@ class AnnexIvSchemaVersionAllowSetTest {
                 AnnexIvSupplementVerifier.verify(reloaded, kp.getPublic());
         assertTrue(
                 res.ok(),
-                () -> "v0.3-shape signed supplement MUST verify under v0.4 verifier ; got "
-                        + res.reason()
-                        + " : "
-                        + res.detail());
+                () ->
+                        "v0.3-shape signed supplement MUST verify under v0.4 verifier ; got "
+                                + res.reason()
+                                + " : "
+                                + res.detail());
         assertEquals(AnnexIvSupplementVerifier.Reason.VERIFIED, res.reason());
     }
 
@@ -79,10 +80,11 @@ class AnnexIvSchemaVersionAllowSetTest {
                 AnnexIvSupplementVerifier.verify(reloaded, kp.getPublic());
         assertTrue(
                 res.ok(),
-                () -> "v0.4-shape signed supplement MUST verify under v0.4 verifier ; got "
-                        + res.reason()
-                        + " : "
-                        + res.detail());
+                () ->
+                        "v0.4-shape signed supplement MUST verify under v0.4 verifier ; got "
+                                + res.reason()
+                                + " : "
+                                + res.detail());
         assertEquals(AnnexIvSupplementVerifier.Reason.VERIFIED, res.reason());
     }
 
@@ -139,7 +141,8 @@ class AnnexIvSchemaVersionAllowSetTest {
 
     @Test
     void non_carvetrace_schema_version_returns_unknown_not_newer() throws Exception {
-        // Explicit distinct check — duplicates unknown_non_carvetrace_schema_version_is_refused_as_unknown
+        // Explicit distinct check — duplicates
+        // unknown_non_carvetrace_schema_version_is_refused_as_unknown
         // intentionally with a different forged string to catch heuristic edge cases.
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());

@@ -21,13 +21,13 @@ import org.junit.jupiter.api.Test;
 /**
  * CARVETRACE.V04.REBRAND_TO_AI_EVIDENCE_PLATFORM — Phase 1.5.
  *
- * <p>The v0.4 verifier MUST accept both the legacy v0.3 {@code schema_version} string
- * ({@code "carvetrace.article-12-coverage.v1"}) and the new v0.4 string
- * ({@code "carvetrace.ai-evidence-coverage.v1"}). The two strings denote the same wire-format
- * shape (the proto messages share field numbers 1-14 — see
- * {@code com.carvetrace.protocol.rebrand.RebrandWireEquivalenceTest}). Already-signed v0.3
- * reports carry the legacy string inside the bytes the producer signed, so a verifier that
- * refuses the legacy string would invalidate every existing signed v0.3 report.
+ * <p>The v0.4 verifier MUST accept both the legacy v0.3 {@code schema_version} string ({@code
+ * "carvetrace.article-12-coverage.v1"}) and the new v0.4 string ({@code
+ * "carvetrace.ai-evidence-coverage.v1"}). The two strings denote the same wire-format shape (the
+ * proto messages share field numbers 1-14 — see {@code
+ * com.carvetrace.protocol.rebrand.RebrandWireEquivalenceTest}). Already-signed v0.3 reports carry
+ * the legacy string inside the bytes the producer signed, so a verifier that refuses the legacy
+ * string would invalidate every existing signed v0.3 report.
  *
  * <p>This test exercises three paths through the verifier's {@code SCHEMA_VERSIONS} allow-set :
  *
@@ -38,9 +38,9 @@ import org.junit.jupiter.api.Test;
  * </ol>
  *
  * <p>Note on "real v0.3 fixture" : the {@code carvetrace-samples} repo does not yet carry a
- * persisted v0.3 signed report. When one is added (a future operator action), this test will
- * be extended with a fourth case that loads the bytes from disk and verifies them, catching
- * any regression that would break the proto-binary parse path against historical artefacts.
+ * persisted v0.3 signed report. When one is added (a future operator action), this test will be
+ * extended with a fourth case that loads the bytes from disk and verifies them, catching any
+ * regression that would break the proto-binary parse path against historical artefacts.
  */
 class SchemaVersionAllowSetTest {
 
@@ -72,10 +72,11 @@ class SchemaVersionAllowSetTest {
                 Article12CoverageReportVerifier.verify(reloaded, kp.getPublic());
         assertTrue(
                 res.ok(),
-                () -> "v0.3-shape signed report MUST verify under v0.4 verifier ; got "
-                        + res.reason()
-                        + " : "
-                        + res.detail());
+                () ->
+                        "v0.3-shape signed report MUST verify under v0.4 verifier ; got "
+                                + res.reason()
+                                + " : "
+                                + res.detail());
         assertEquals(Article12CoverageReportVerifier.Reason.OK, res.reason());
     }
 
@@ -100,10 +101,11 @@ class SchemaVersionAllowSetTest {
                 Article12CoverageReportVerifier.verify(reloaded, kp.getPublic());
         assertTrue(
                 res.ok(),
-                () -> "v0.4-shape signed report MUST verify under v0.4 verifier ; got "
-                        + res.reason()
-                        + " : "
-                        + res.detail());
+                () ->
+                        "v0.4-shape signed report MUST verify under v0.4 verifier ; got "
+                                + res.reason()
+                                + " : "
+                                + res.detail());
         assertEquals(Article12CoverageReportVerifier.Reason.OK, res.reason());
     }
 
@@ -128,8 +130,7 @@ class SchemaVersionAllowSetTest {
         Article12CoverageReportVerifier.Result res =
                 Article12CoverageReportVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok(), "verifier must refuse unknown schema_version");
-        assertEquals(
-                Article12CoverageReportVerifier.Reason.SCHEMA_VERSION_UNKNOWN, res.reason());
+        assertEquals(Article12CoverageReportVerifier.Reason.SCHEMA_VERSION_UNKNOWN, res.reason());
     }
 
     @Test
@@ -173,9 +174,7 @@ class SchemaVersionAllowSetTest {
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
         Article12CoverageReport unsigned =
-                buildSampleReport(fp).toBuilder()
-                        .setSchemaVersion("attacker.forged.v1")
-                        .build();
+                buildSampleReport(fp).toBuilder().setSchemaVersion("attacker.forged.v1").build();
         Attestation att = Article12CoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
         Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 

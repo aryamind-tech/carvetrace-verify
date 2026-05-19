@@ -53,10 +53,10 @@ public final class AnnexIvSupplementVerifier {
             java.util.Set.of(SCHEMA_VERSION_LEGACY_V03, SCHEMA_VERSION_V04);
 
     /**
-     * CARVETRACE.V04.REBRAND Phase 1 G3 patch — same heuristic as
-     * {@code Article12CoverageReportVerifier} for distinguishing future CarveTrace versions
-     * from forged / corrupted strings. See that verifier's docstring for the rationale on
-     * not maintaining a KNOWN_FUTURE_VERSIONS table.
+     * CARVETRACE.V04.REBRAND Phase 1 G3 patch — same heuristic as {@code
+     * Article12CoverageReportVerifier} for distinguishing future CarveTrace versions from forged /
+     * corrupted strings. See that verifier's docstring for the rationale on not maintaining a
+     * KNOWN_FUTURE_VERSIONS table.
      */
     private static final java.util.regex.Pattern CARVETRACE_SCHEMA_PATTERN =
             java.util.regex.Pattern.compile("^carvetrace\\.[a-z0-9-]+\\.v\\d+$");
