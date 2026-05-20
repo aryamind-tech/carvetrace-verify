@@ -4,7 +4,7 @@
  */
 package com.carvetrace.verify.annex_iv.render;
 
-import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
+import com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport;
 import com.google.protobuf.util.JsonFormat;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -27,7 +27,7 @@ public final class AiDecisionAuditJsonRenderer {
 
     public static byte[] render(RenderedAiDecisionAuditReport rendered) {
         try {
-            AnnexIvAuditTrailSupplement s = rendered.supplement();
+            AiDecisionAuditReport s = rendered.supplement();
             String supplementJson =
                     JsonFormat.printer()
                             .omittingInsignificantWhitespace()

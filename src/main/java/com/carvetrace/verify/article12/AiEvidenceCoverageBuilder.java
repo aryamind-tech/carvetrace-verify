@@ -4,8 +4,12 @@
  */
 package com.carvetrace.verify.article12;
 
-import com.carvetrace.protocol.report.proto.Article12CoverageReport;
+import com.carvetrace.protocol.report.proto.AiEvidenceCoverageReport;
 import com.carvetrace.protocol.report.proto.ArticleVerdict;
+import com.carvetrace.protocol.report.proto.FrameworkMapping;
+import com.carvetrace.protocol.report.proto.OperationalSummary;
+import com.carvetrace.protocol.report.proto.RepresentativeSample;
+import com.carvetrace.protocol.report.proto.TsaCoverage;
 import com.google.protobuf.ByteString;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -13,9 +17,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Fluent builder for {@link Article12CoverageReport}. The caller assembles the per-article verdicts
- * (via the higher-level AiEvidenceAuditService walking the chain) ; this builder produces the proto
- * envelope ready for {@link AiEvidenceCoverageReportSigner}.
+ * Fluent builder for {@link AiEvidenceCoverageReport} (v0.4 generic-naming proto). The caller
+ * assembles the per-article verdicts (via the higher-level {@code AiEvidenceAuditService} walking
+ * the chain) ; this builder produces the proto envelope ready for {@code
+ * AiEvidenceCoverageReportSigner}.
+ *
+ * <p><b>CARVETRACE.V04.RICH_REPORTS Phase 3 (B1 decision)</b> : {@link #build()} now returns {@link
+ * AiEvidenceCoverageReport} (the v0.4 type) instead of {@code Article12CoverageReport} (the
+ * deprecated legacy type). The schema_version string flips from {@code
+ * carvetrace.article-12-coverage.v1} to {@code carvetrace.ai-evidence-coverage.v1}. Verifiers
+ * accept both strings (allow-set established in REBRAND Phase 01) so already-signed v0.3 reports
+ * continue to verify.
+ *
+ * <p>The builder remains <b>data-plumbing only</b> — it does NOT walk the chain. Rich-report
+ * payload fields ({@code operationalSummary}, {@code representativeSample}, {@code tsaCoverage},
+ * {@code privacyMode}) are passed in via setters ; the upstream computer (typically {@code
+ * RichReportComputer} in {@code carvetrace-verify} fed by a CLI-side {@code ChainEventCursor})
+ * produces them.
  */
 public class AiEvidenceCoverageBuilder {
 
@@ -30,6 +48,14 @@ public class AiEvidenceCoverageBuilder {
     private String producerId = "";
     private byte[] producerKeyFingerprint = new byte[32];
     private String generatedByOperatorPseudonym = "";
+
+    // Phase 2 / Phase 3 rich-report extension fields. All optional ; unset = byte-equivalent
+    // wire-shape to a v0.3 / pre-rich v0.4 report.
+    private FrameworkMapping frameworkMapping;
+    private OperationalSummary operationalSummary;
+    private RepresentativeSample representativeSample;
+    private TsaCoverage tsaCoverage;
+    private String privacyMode = "";
 
     public AiEvidenceCoverageBuilder generatedAtHlc(long hlc) {
         this.generatedAtHlc = hlc;
@@ -65,7 +91,37 @@ public class AiEvidenceCoverageBuilder {
         return this;
     }
 
-    public Article12CoverageReport build() {
+    /** Phase 2 — generic FrameworkMapping (Article 12 / NIST / ISO ...). Optional. */
+    public AiEvidenceCoverageBuilder frameworkMapping(FrameworkMapping fm) {
+        this.frameworkMapping = fm;
+        return this;
+    }
+
+    /** Phase 3 — Layer 2 operational summary (counts, distributions, oversight rate). Optional. */
+    public AiEvidenceCoverageBuilder operationalSummary(OperationalSummary os) {
+        this.operationalSummary = os;
+        return this;
+    }
+
+    /** Phase 3 — Layer 3 representative decoded decisions sample. Optional. */
+    public AiEvidenceCoverageBuilder representativeSample(RepresentativeSample rs) {
+        this.representativeSample = rs;
+        return this;
+    }
+
+    /** Phase 3 — Layer 1.5 TSA coverage transparency (anchor count, cadence, gap). Optional. */
+    public AiEvidenceCoverageBuilder tsaCoverage(TsaCoverage tc) {
+        this.tsaCoverage = tc;
+        return this;
+    }
+
+    /** Phase 3 — privacy mode wire string ("internal" / "auditor" / "regulator" / "public"). */
+    public AiEvidenceCoverageBuilder privacyMode(String mode) {
+        this.privacyMode = mode == null ? "" : mode;
+        return this;
+    }
+
+    public AiEvidenceCoverageReport build() {
         int covered = (int) verdicts.stream().filter(v -> "COVERED".equals(v.getVerdict())).count();
         String overall;
         if (covered == verdicts.size() && !verdicts.isEmpty()) {
@@ -76,19 +132,25 @@ public class AiEvidenceCoverageBuilder {
             overall = "PARTIAL";
         }
         String iso = DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(generatedAtHlc));
-        return Article12CoverageReport.newBuilder()
-                .setSchemaVersion(AiEvidenceCoverageReportVerifier.SCHEMA_VERSION)
-                .setGeneratedAtHlc(generatedAtHlc)
-                .setGeneratedAtUtc(iso)
-                .setPeriodFromHlc(periodFromHlc)
-                .setPeriodToHlc(periodToHlc)
-                .setProducerId(producerId)
-                .setProducerKeyFingerprint(ByteString.copyFrom(producerKeyFingerprint))
-                .setGeneratedByOperatorPseudonym(generatedByOperatorPseudonym)
-                .addAllArticleVerdicts(verdicts)
-                .setOverallStatus(overall)
-                .setArticlesCoveredCount(covered)
-                .setArticlesTotalCount(verdicts.size())
-                .build();
+        AiEvidenceCoverageReport.Builder b =
+                AiEvidenceCoverageReport.newBuilder()
+                        .setSchemaVersion(AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_V04)
+                        .setGeneratedAtHlc(generatedAtHlc)
+                        .setGeneratedAtUtc(iso)
+                        .setPeriodFromHlc(periodFromHlc)
+                        .setPeriodToHlc(periodToHlc)
+                        .setProducerId(producerId)
+                        .setProducerKeyFingerprint(ByteString.copyFrom(producerKeyFingerprint))
+                        .setGeneratedByOperatorPseudonym(generatedByOperatorPseudonym)
+                        .addAllArticleVerdicts(verdicts)
+                        .setOverallStatus(overall)
+                        .setArticlesCoveredCount(covered)
+                        .setArticlesTotalCount(verdicts.size())
+                        .setPrivacyMode(privacyMode);
+        if (frameworkMapping != null) b.setFrameworkMapping(frameworkMapping);
+        if (operationalSummary != null) b.setOperationalSummary(operationalSummary);
+        if (representativeSample != null) b.setRepresentativeSample(representativeSample);
+        if (tsaCoverage != null) b.setTsaCoverage(tsaCoverage);
+        return b.build();
     }
 }

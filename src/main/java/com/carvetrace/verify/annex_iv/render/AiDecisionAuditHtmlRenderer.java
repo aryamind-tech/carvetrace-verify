@@ -4,7 +4,7 @@
  */
 package com.carvetrace.verify.annex_iv.render;
 
-import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
+import com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport;
 import com.carvetrace.protocol.annex_iv.proto.AuditTrailIntegrity;
 import com.carvetrace.protocol.annex_iv.proto.BiasMonitoringSummary;
 import com.carvetrace.protocol.annex_iv.proto.DatasetReferenceSummary;
@@ -44,7 +44,7 @@ public final class AiDecisionAuditHtmlRenderer {
 
     /** Exposed so {@link AiDecisionAuditPdfRenderer} can reuse the XHTML body. */
     public static String renderXhtml(RenderedAiDecisionAuditReport rendered) {
-        AnnexIvAuditTrailSupplement s = rendered.supplement();
+        AiDecisionAuditReport s = rendered.supplement();
         String body = renderBody(s);
         String b64 = Base64.getEncoder().withoutPadding().encodeToString(s.toByteArray());
         StringBuilder sb = new StringBuilder(8192);
@@ -71,7 +71,7 @@ public final class AiDecisionAuditHtmlRenderer {
      * scaffolding and without the embedded attestation tag). Shared with {@link
      * AiDecisionAuditPdfRenderer} so HTML + PDF stay in lock-step.
      */
-    public static String renderBody(AnnexIvAuditTrailSupplement s) {
+    public static String renderBody(AiDecisionAuditReport s) {
         StringBuilder sb = new StringBuilder(8192);
         renderCover(sb, s);
         renderSection1SystemOverview(sb, s);
@@ -106,7 +106,7 @@ public final class AiDecisionAuditHtmlRenderer {
                 + " word-break: break-all; }\n";
     }
 
-    private static void renderCover(StringBuilder sb, AnnexIvAuditTrailSupplement s) {
+    private static void renderCover(StringBuilder sb, AiDecisionAuditReport s) {
         sb.append("<h1>AI Act Annex IV Audit Trail Supplement</h1>\n");
 
         String verdict = s.getAuditTrail().getIntegrityVerdict();
@@ -173,8 +173,7 @@ public final class AiDecisionAuditHtmlRenderer {
         sb.append("</table>\n");
     }
 
-    private static void renderSection1SystemOverview(
-            StringBuilder sb, AnnexIvAuditTrailSupplement s) {
+    private static void renderSection1SystemOverview(StringBuilder sb, AiDecisionAuditReport s) {
         sb.append("<h2>Section 1 — System Overview</h2>\n");
         sb.append("<p>Models registered or in effect during the reporting period : ")
                 .append(s.getModelsInPeriodCount())
@@ -207,7 +206,7 @@ public final class AiDecisionAuditHtmlRenderer {
         sb.append("</table>\n");
     }
 
-    private static void renderSection2Datasets(StringBuilder sb, AnnexIvAuditTrailSupplement s) {
+    private static void renderSection2Datasets(StringBuilder sb, AiDecisionAuditReport s) {
         sb.append("<h2>Section 2 — Datasets Used</h2>\n");
         sb.append("<p>Datasets referenced during the reporting period : ")
                 .append(s.getDatasetsInPeriodCount())
@@ -236,8 +235,7 @@ public final class AiDecisionAuditHtmlRenderer {
         sb.append("</table>\n");
     }
 
-    private static void renderSection3RiskManagement(
-            StringBuilder sb, AnnexIvAuditTrailSupplement s) {
+    private static void renderSection3RiskManagement(StringBuilder sb, AiDecisionAuditReport s) {
         sb.append("<h2>Section 3 — Risk Management</h2>\n");
         sb.append("<p>Bias monitoring observations in period : ")
                 .append(s.getBiasObservationsCount())
@@ -292,8 +290,7 @@ public final class AiDecisionAuditHtmlRenderer {
         }
     }
 
-    private static void renderSection4HumanOversight(
-            StringBuilder sb, AnnexIvAuditTrailSupplement s) {
+    private static void renderSection4HumanOversight(StringBuilder sb, AiDecisionAuditReport s) {
         HumanOversightStatistics o = s.getOversightStats();
         sb.append("<h2>Section 4 — Human Oversight</h2>\n");
         sb.append("<table>\n");
@@ -322,7 +319,7 @@ public final class AiDecisionAuditHtmlRenderer {
     }
 
     private static void renderSection5AuditTrailIntegrity(
-            StringBuilder sb, AnnexIvAuditTrailSupplement s) {
+            StringBuilder sb, AiDecisionAuditReport s) {
         AuditTrailIntegrity a = s.getAuditTrail();
         sb.append("<h2>Section 5 — Audit Trail Integrity</h2>\n");
         String verdict = a.getIntegrityVerdict();
@@ -377,7 +374,7 @@ public final class AiDecisionAuditHtmlRenderer {
     }
 
     private static void renderSection6InferenceStatistics(
-            StringBuilder sb, AnnexIvAuditTrailSupplement s) {
+            StringBuilder sb, AiDecisionAuditReport s) {
         InferenceStatistics i = s.getInferenceStats();
         sb.append("<h2>Section 6 — Inference Statistics</h2>\n");
         sb.append("<table>\n");
@@ -423,11 +420,11 @@ public final class AiDecisionAuditHtmlRenderer {
         }
     }
 
-    private static void renderFooter(StringBuilder sb, AnnexIvAuditTrailSupplement s) {
+    private static void renderFooter(StringBuilder sb, AiDecisionAuditReport s) {
         sb.append(
                 "<p style=\"font-size:9pt;color:#555;margin-top:24pt;\">"
                         + "Cryptographic attestation embedded in the document head as"
-                        + " base64-encoded AnnexIvAuditTrailSupplement proto bytes. Verify offline"
+                        + " base64-encoded AiDecisionAuditReport proto bytes. Verify offline"
                         + " with <code>carvetrace verify &lt;file&gt;</code>.</p>\n");
     }
 

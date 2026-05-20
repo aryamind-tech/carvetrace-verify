@@ -4,7 +4,7 @@
  */
 package com.carvetrace.verify.annex_iv.render;
 
-import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
+import com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport;
 import com.carvetrace.protocol.annex_iv.proto.AuditTrailIntegrity;
 import com.carvetrace.protocol.annex_iv.proto.BiasMonitoringSummary;
 import com.carvetrace.protocol.annex_iv.proto.DatasetReferenceSummary;
@@ -45,7 +45,7 @@ public final class AiDecisionAuditMarkdownRenderer {
     }
 
     public static String renderText(RenderedAiDecisionAuditReport rendered) {
-        AnnexIvAuditTrailSupplement s = rendered.supplement();
+        AiDecisionAuditReport s = rendered.supplement();
         StringBuilder sb = new StringBuilder(8192);
         sb.append("# AI Act Annex IV Audit Trail Supplement\n\n");
 

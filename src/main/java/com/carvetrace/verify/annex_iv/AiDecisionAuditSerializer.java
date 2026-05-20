@@ -4,6 +4,7 @@
  */
 package com.carvetrace.verify.annex_iv;
 
+import com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport;
 import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
 import com.google.protobuf.CodedOutputStream;
 import java.io.ByteArrayOutputStream;
@@ -12,24 +13,38 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /**
- * Deterministic serializer + SHA-256 canonical hash for {@link AnnexIvAuditTrailSupplement}.
- *
- * <p>Mirrors {@code CanonicalReportSerializer} + {@code TamperReportSerializer}. The attestation
- * field is cleared before hashing so the signing payload doesn't include the signature being
- * computed.
+ * Deterministic serializer + SHA-256 canonical hash for the AI Decision Audit report shape. Accepts
+ * both proto types ({@link AnnexIvAuditTrailSupplement} legacy + {@link AiDecisionAuditReport}
+ * v0.4) ; canonical bytes are message-shape-agnostic since both messages share field numbers.
  */
 public final class AiDecisionAuditSerializer {
 
     private AiDecisionAuditSerializer() {}
 
-    /** Serialize {@code s} via proto3 deterministic encoding, after clearing its attestation. */
     public static byte[] serializeForSigning(AnnexIvAuditTrailSupplement s) {
         AnnexIvAuditTrailSupplement noAttestation = s.toBuilder().clearAttestation().build();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream(noAttestation.getSerializedSize());
+        return deterministicBytes(noAttestation);
+    }
+
+    public static byte[] serializeForSigning(AiDecisionAuditReport s) {
+        AiDecisionAuditReport noAttestation = s.toBuilder().clearAttestation().build();
+        return deterministicBytes(noAttestation);
+    }
+
+    public static byte[] canonicalHash(AnnexIvAuditTrailSupplement s) {
+        return sha256(serializeForSigning(s));
+    }
+
+    public static byte[] canonicalHash(AiDecisionAuditReport s) {
+        return sha256(serializeForSigning(s));
+    }
+
+    private static byte[] deterministicBytes(com.google.protobuf.Message m) {
+        ByteArrayOutputStream baos = new ByteArrayOutputStream(m.getSerializedSize());
         CodedOutputStream cos = CodedOutputStream.newInstance(baos);
         cos.useDeterministicSerialization();
         try {
-            noAttestation.writeTo(cos);
+            m.writeTo(cos);
             cos.flush();
         } catch (IOException e) {
             throw new IllegalStateException("deterministic proto serialization failed", e);
@@ -37,10 +52,9 @@ public final class AiDecisionAuditSerializer {
         return baos.toByteArray();
     }
 
-    /** SHA-256 over {@link #serializeForSigning}. */
-    public static byte[] canonicalHash(AnnexIvAuditTrailSupplement s) {
+    private static byte[] sha256(byte[] in) {
         try {
-            return MessageDigest.getInstance("SHA-256").digest(serializeForSigning(s));
+            return MessageDigest.getInstance("SHA-256").digest(in);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 unavailable", e);
         }

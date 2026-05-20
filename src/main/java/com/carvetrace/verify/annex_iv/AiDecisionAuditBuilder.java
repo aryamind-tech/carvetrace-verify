@@ -4,7 +4,7 @@
  */
 package com.carvetrace.verify.annex_iv;
 
-import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
+import com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport;
 import com.carvetrace.protocol.annex_iv.proto.AuditTrailIntegrity;
 import com.carvetrace.protocol.annex_iv.proto.BiasMonitoringSummary;
 import com.carvetrace.protocol.annex_iv.proto.DatasetReferenceSummary;
@@ -12,23 +12,35 @@ import com.carvetrace.protocol.annex_iv.proto.HumanOversightStatistics;
 import com.carvetrace.protocol.annex_iv.proto.InferenceStatistics;
 import com.carvetrace.protocol.annex_iv.proto.ModelRegistrationSummary;
 import com.carvetrace.protocol.annex_iv.proto.TamperingObservation;
+import com.carvetrace.protocol.report.proto.FrameworkMapping;
+import com.carvetrace.protocol.report.proto.OperationalSummary;
+import com.carvetrace.protocol.report.proto.RepresentativeSample;
 import com.carvetrace.protocol.report.proto.TsaAnchor;
+import com.carvetrace.protocol.report.proto.TsaCoverage;
 import com.google.protobuf.ByteString;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * CARVETRACE.AI_ACT.ANNEX_IV_REPORT — fluent builder for {@link AnnexIvAuditTrailSupplement}.
+ * CARVETRACE.AI_ACT.ANNEX_IV_REPORT — fluent builder for {@link AiDecisionAuditReport} (v0.4
+ * generic-naming proto, renamed from {@code AnnexIvAuditTrailSupplement}).
  *
- * <p>The builder is data-plumbing only — it does NOT compose the supplement from raw events. The
- * CLI side ({@code carvetrace ai-act-report}) walks the producer's chain, filters by event type,
- * computes the summaries, and feeds them here. Splitting the responsibility keeps {@code
- * carvetrace-verify} chain-free (no RocksDB dependency) and parallel to the {@code
- * CanonicalReportBuilder} design.
+ * <p><b>CARVETRACE.V04.RICH_REPORTS Phase 3 (B1 decision)</b> : {@link #build()} returns the v0.4
+ * proto type with schema_version {@code carvetrace.ai-decision-audit.v1}. Verifiers accept both the
+ * new and legacy strings (allow-set established in REBRAND Phase 01) so v0.3 supplements continue
+ * to verify.
+ *
+ * <p>The builder is data-plumbing only — it does NOT compose the audit from raw events. The CLI
+ * side ({@code carvetrace decision-audit-report}) walks the chain, decodes via {@code
+ * RichReportComputer}, and feeds the resulting {@code OperationalSummary} / {@code
+ * RepresentativeSample} / {@code TsaCoverage} into this builder via the pass-through setters.
+ * Splitting the responsibility preserves {@code carvetrace-verify}'s chain-free invariant (no
+ * RocksDB dependency).
  */
 public class AiDecisionAuditBuilder {
 
-    public static final String SCHEMA_VERSION = "carvetrace.annex-iv-supplement.v1";
+    /** v0.4 default. The verifier also accepts the legacy v0.3 string. */
+    public static final String SCHEMA_VERSION = "carvetrace.ai-decision-audit.v1";
 
     private String supplementId = "";
     private long generatedAtHlc;
@@ -56,6 +68,16 @@ public class AiDecisionAuditBuilder {
     private List<TsaAnchor> tsaAnchors = List.of();
 
     private byte[] parentCanonicalHash = new byte[0];
+
+    private com.carvetrace.protocol.annex_iv.proto.BiometricMatchStatistics biometricStats;
+    private com.carvetrace.protocol.annex_iv.proto.OperatorActivityStatistics operatorStats;
+
+    // Phase 2 / Phase 3 rich-report extension fields.
+    private FrameworkMapping frameworkMapping;
+    private OperationalSummary operationalSummary;
+    private RepresentativeSample representativeSample;
+    private TsaCoverage tsaCoverage;
+    private String privacyMode = "";
 
     public AiDecisionAuditBuilder supplementId(String s) {
         this.supplementId = Objects.requireNonNull(s);
@@ -131,9 +153,6 @@ public class AiDecisionAuditBuilder {
         return this;
     }
 
-    private com.carvetrace.protocol.annex_iv.proto.BiometricMatchStatistics biometricStats;
-    private com.carvetrace.protocol.annex_iv.proto.OperatorActivityStatistics operatorStats;
-
     public AiDecisionAuditBuilder biometricStats(
             com.carvetrace.protocol.annex_iv.proto.BiometricMatchStatistics s) {
         this.biometricStats = s;
@@ -161,9 +180,39 @@ public class AiDecisionAuditBuilder {
         return this;
     }
 
-    public AnnexIvAuditTrailSupplement build() {
-        AnnexIvAuditTrailSupplement.Builder b =
-                AnnexIvAuditTrailSupplement.newBuilder()
+    /** Phase 2 — generic FrameworkMapping. Optional. */
+    public AiDecisionAuditBuilder frameworkMapping(FrameworkMapping fm) {
+        this.frameworkMapping = fm;
+        return this;
+    }
+
+    /** Phase 3 — Layer 2 operational summary. Optional. */
+    public AiDecisionAuditBuilder operationalSummary(OperationalSummary os) {
+        this.operationalSummary = os;
+        return this;
+    }
+
+    /** Phase 3 — Layer 3 representative decoded decisions sample. Optional. */
+    public AiDecisionAuditBuilder representativeSample(RepresentativeSample rs) {
+        this.representativeSample = rs;
+        return this;
+    }
+
+    /** Phase 3 — Layer 1.5 TSA coverage transparency. Optional. */
+    public AiDecisionAuditBuilder tsaCoverage(TsaCoverage tc) {
+        this.tsaCoverage = tc;
+        return this;
+    }
+
+    /** Phase 3 — privacy mode wire string. */
+    public AiDecisionAuditBuilder privacyMode(String mode) {
+        this.privacyMode = mode == null ? "" : mode;
+        return this;
+    }
+
+    public AiDecisionAuditReport build() {
+        AiDecisionAuditReport.Builder b =
+                AiDecisionAuditReport.newBuilder()
                         .setSchemaVersion(SCHEMA_VERSION)
                         .setSupplementId(supplementId)
                         .setGeneratedAtHlc(generatedAtHlc)
@@ -180,7 +229,8 @@ public class AiDecisionAuditBuilder {
                         .setSourceName(sourceName)
                         .setOversightStats(oversightStats)
                         .setAuditTrail(auditTrail)
-                        .setInferenceStats(inferenceStats);
+                        .setInferenceStats(inferenceStats)
+                        .setPrivacyMode(privacyMode);
         for (ModelRegistrationSummary m : modelsInPeriod) b.addModelsInPeriod(m);
         for (DatasetReferenceSummary d : datasetsInPeriod) b.addDatasetsInPeriod(d);
         for (BiasMonitoringSummary bm : biasObservations) b.addBiasObservations(bm);
@@ -191,6 +241,10 @@ public class AiDecisionAuditBuilder {
         if (parentCanonicalHash.length == 32) {
             b.setParentCanonicalHash(ByteString.copyFrom(parentCanonicalHash));
         }
+        if (frameworkMapping != null) b.setFrameworkMapping(frameworkMapping);
+        if (operationalSummary != null) b.setOperationalSummary(operationalSummary);
+        if (representativeSample != null) b.setRepresentativeSample(representativeSample);
+        if (tsaCoverage != null) b.setTsaCoverage(tsaCoverage);
         return b.build();
     }
 }

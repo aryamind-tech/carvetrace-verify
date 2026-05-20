@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.carvetrace.protocol.report.proto.AiEvidenceCoverageReport;
-import com.carvetrace.protocol.report.proto.Article12CoverageReport;
 import com.carvetrace.protocol.report.proto.ArticleVerdict;
 import com.carvetrace.protocol.report.proto.Attestation;
 import com.carvetrace.protocol.report.proto.FrameworkMapping;
@@ -29,13 +28,14 @@ import org.junit.jupiter.api.Test;
  * rebrand preserves wire-format compatibility (proto field numbers unchanged). This test class
  * exercises all 4 rows end-to-end :
  *
- * <table border="1">
- * <tr><th>Row</th><th>Generator (report shape)</th><th>Verifier (parser type)</th><th>Expected</th></tr>
- * <tr><td>1</td><td>v0.3 — Article12CoverageReport bytes</td><td>v0.4 verifier (AiEvidenceCoverageReportVerifier parsing Article12CoverageReport)</td><td>VERIFIED</td></tr>
- * <tr><td>2</td><td>v0.3-data via v0.4 builder — AiEvidenceCoverageReport without FrameworkMapping</td><td>v0.4 verifier</td><td>VERIFIED (allow-set carries both schema_versions)</td></tr>
- * <tr><td>3</td><td>v0.4 full — AiEvidenceCoverageReport with FrameworkMapping</td><td>v0.4 verifier</td><td>VERIFIED</td></tr>
- * <tr><td>4</td><td>v0.4 full — AiEvidenceCoverageReport with FrameworkMapping</td><td>v0.3 verifier shape — bytes parsed as Article12CoverageReport then verified</td><td>VERIFIED — load-bearing wire-format invariant</td></tr>
- * </table>
+ * <ul>
+ *   <li>Row 1 : v0.3 report shape, v0.4 verifier → VERIFIED.
+ *   <li>Row 2 : v0.3 data via v0.4 builder (no FrameworkMapping), v0.4 verifier → VERIFIED
+ *       (allow-set carries both schema_versions).
+ *   <li>Row 3 : v0.4 full report (with FrameworkMapping), v0.4 verifier → VERIFIED.
+ *   <li>Row 4 : v0.4 full report parsed under the v0.3 proto message type → VERIFIED. Load-bearing
+ *       wire-format invariant.
+ * </ul>
  *
  * <p>Row 4 is the load-bearing wire-format invariant per operator decision : a v0.4 report parsed
  * under the v0.3 proto message type MUST verify, because the proto messages share field numbers
@@ -51,16 +51,21 @@ class Phase7VerifierRegressionMatrixTest {
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
 
-        // Build a report as a v0.3 producer would — schema_version is the LEGACY string
-        // (pinned via the builder), no FrameworkMapping field set.
-        Article12CoverageReport unsigned = buildBareReport(fp);
+        // Build a report as a v0.3 producer would — schema_version is the LEGACY string.
+        // The v0.4 builder defaults to the v0.4 schema_version (B1 in RICH_REPORTS Phase 3),
+        // so we override to legacy here to simulate the v0.3 emission shape.
+        AiEvidenceCoverageReport unsigned =
+                buildBareReport(fp).toBuilder()
+                        .setSchemaVersion(
+                                AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_LEGACY_V03)
+                        .build();
         assertEquals(
                 AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_LEGACY_V03,
                 unsigned.getSchemaVersion(),
-                "row 1 prerequisite : builder must emit v0.3 schema_version by default");
+                "row 1 prerequisite : explicit legacy schema_version override persisted");
 
         Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
-        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         // v0.4 verifier consumes the v0.3-shape bytes.
         AiEvidenceCoverageReportVerifier.Result res =
@@ -79,13 +84,13 @@ class Phase7VerifierRegressionMatrixTest {
 
         // Same builder ; override schema_version to the V04 string but leave FrameworkMapping
         // unset. Proves the allow-set carries both strings (per SchemaVersionAllowSetTest).
-        Article12CoverageReport unsigned =
+        AiEvidenceCoverageReport unsigned =
                 buildBareReport(fp).toBuilder()
                         .setSchemaVersion(AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_V04)
                         .build();
 
         Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
-        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         AiEvidenceCoverageReportVerifier.Result res =
                 AiEvidenceCoverageReportVerifier.verify(signed, kp.getPublic());
@@ -130,9 +135,9 @@ class Phase7VerifierRegressionMatrixTest {
         // renamed Signer wrappers (Phase 2 P2.A). For wire-format proof, byte equivalence
         // makes this trivial.
         byte[] v04Bytes = v04Unsigned.toByteArray();
-        Article12CoverageReport asLegacy = Article12CoverageReport.parseFrom(v04Bytes);
+        AiEvidenceCoverageReport asLegacy = AiEvidenceCoverageReport.parseFrom(v04Bytes);
         Attestation att = AiEvidenceCoverageReportSigner.sign(asLegacy, kp.getPrivate(), fp);
-        Article12CoverageReport signed = asLegacy.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport signed = asLegacy.toBuilder().setAttestation(att).build();
 
         AiEvidenceCoverageReportVerifier.Result res =
                 AiEvidenceCoverageReportVerifier.verify(signed, kp.getPublic());
@@ -147,7 +152,7 @@ class Phase7VerifierRegressionMatrixTest {
         // This is the operator-flagged LOAD-BEARING wire-format invariant. A v0.4-emitted
         // report (AiEvidenceCoverageReport bytes with FrameworkMapping set + the v0.4
         // schema_version string) MUST round-trip through the v0.3 proto message type
-        // (Article12CoverageReport.parseFrom) and verify successfully. The FrameworkMapping
+        // (AiEvidenceCoverageReport.parseFrom) and verify successfully. The FrameworkMapping
         // field (new in v0.4, field number 15) lands as an unknown field in the v0.3 parse —
         // proto3 preserves unknown fields silently, so the signed bytes are exactly recovered
         // on re-serialization, and the signature verifies.
@@ -178,12 +183,12 @@ class Phase7VerifierRegressionMatrixTest {
         // Step B : parse the v0.4 bytes under the OLD proto type. FrameworkMapping lands as
         // an unknown field ; the byte representation is preserved.
         byte[] v04Bytes = v04Unsigned.toByteArray();
-        Article12CoverageReport asLegacy = Article12CoverageReport.parseFrom(v04Bytes);
+        AiEvidenceCoverageReport asLegacy = AiEvidenceCoverageReport.parseFrom(v04Bytes);
 
         // Step C : sign via the legacy-typed proto (mirrors what a v0.3 chain would do
         // signing this byte stream).
         Attestation att = AiEvidenceCoverageReportSigner.sign(asLegacy, kp.getPrivate(), fp);
-        Article12CoverageReport signed = asLegacy.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport signed = asLegacy.toBuilder().setAttestation(att).build();
 
         // Step D : verify. This is the "v0.3 verifier seeing v0.4 bytes" path — the verifier
         // accepts both schema_versions per the allow-set, and the canonical-hash + signature
@@ -213,7 +218,7 @@ class Phase7VerifierRegressionMatrixTest {
         return MessageDigest.getInstance("SHA-256").digest(pub.getEncoded());
     }
 
-    private static Article12CoverageReport buildBareReport(byte[] fp) {
+    private static AiEvidenceCoverageReport buildBareReport(byte[] fp) {
         AiEvidenceCoverageBuilder b =
                 new AiEvidenceCoverageBuilder()
                         .producerId("acme-payments")

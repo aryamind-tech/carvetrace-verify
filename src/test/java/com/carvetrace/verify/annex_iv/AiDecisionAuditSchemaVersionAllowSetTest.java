@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
+import com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport;
 import com.carvetrace.protocol.annex_iv.proto.AuditTrailIntegrity;
 import com.carvetrace.protocol.annex_iv.proto.HumanOversightStatistics;
 import com.carvetrace.protocol.annex_iv.proto.InferenceStatistics;
@@ -32,22 +32,37 @@ import org.junit.jupiter.api.Test;
 class AiDecisionAuditSchemaVersionAllowSetTest {
 
     @Test
+    void builder_emits_v04_schema_version_by_default() throws Exception {
+        // CARVETRACE.V04.RICH_REPORTS Phase 3 (B1) — pin the audit-shape builder default.
+        KeyPair kp = p256();
+        byte[] fp = fingerprint(kp.getPublic());
+        AiDecisionAuditReport unsigned = buildSampleSupplement(fp);
+        assertEquals(
+                AiDecisionAuditVerifier.SCHEMA_VERSION_V04,
+                unsigned.getSchemaVersion(),
+                "builder default MUST be the v0.4 schema_version (B1)");
+    }
+
+    @Test
     void v03_legacy_schema_version_verifies_under_v04_verifier() throws Exception {
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
 
-        AnnexIvAuditTrailSupplement unsigned = buildSampleSupplement(fp);
-        // Defensive : the builder pins the legacy string. Confirm.
+        // The v0.4 builder defaults to the v0.4 schema_version (B1 in RICH_REPORTS
+        // Phase 3) ; override to legacy to simulate an at-rest v0.3 supplement.
+        AiDecisionAuditReport unsigned =
+                buildSampleSupplement(fp).toBuilder()
+                        .setSchemaVersion(AiDecisionAuditVerifier.SCHEMA_VERSION_LEGACY_V03)
+                        .build();
         assertEquals(
                 AiDecisionAuditVerifier.SCHEMA_VERSION_LEGACY_V03,
                 unsigned.getSchemaVersion(),
-                "v0.3 builder must continue to emit the legacy schema_version string");
+                "explicit override must persist into the unsigned supplement");
 
         Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fp);
-        AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
+        AiDecisionAuditReport signed = unsigned.toBuilder().setAttestation(att).build();
 
-        AnnexIvAuditTrailSupplement reloaded =
-                AnnexIvAuditTrailSupplement.parseFrom(signed.toByteArray());
+        AiDecisionAuditReport reloaded = AiDecisionAuditReport.parseFrom(signed.toByteArray());
 
         AiDecisionAuditVerifier.Result res =
                 AiDecisionAuditVerifier.verify(reloaded, kp.getPublic());
@@ -66,15 +81,14 @@ class AiDecisionAuditSchemaVersionAllowSetTest {
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
 
-        AnnexIvAuditTrailSupplement unsigned =
+        AiDecisionAuditReport unsigned =
                 buildSampleSupplement(fp).toBuilder()
                         .setSchemaVersion(AiDecisionAuditVerifier.SCHEMA_VERSION_V04)
                         .build();
         Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fp);
-        AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
+        AiDecisionAuditReport signed = unsigned.toBuilder().setAttestation(att).build();
 
-        AnnexIvAuditTrailSupplement reloaded =
-                AnnexIvAuditTrailSupplement.parseFrom(signed.toByteArray());
+        AiDecisionAuditReport reloaded = AiDecisionAuditReport.parseFrom(signed.toByteArray());
 
         AiDecisionAuditVerifier.Result res =
                 AiDecisionAuditVerifier.verify(reloaded, kp.getPublic());
@@ -94,12 +108,12 @@ class AiDecisionAuditSchemaVersionAllowSetTest {
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
 
-        AnnexIvAuditTrailSupplement unsigned =
+        AiDecisionAuditReport unsigned =
                 buildSampleSupplement(fp).toBuilder()
                         .setSchemaVersion("definitely-not-carvetrace.bogus.v1")
                         .build();
         Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fp);
-        AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
+        AiDecisionAuditReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         AiDecisionAuditVerifier.Result res = AiDecisionAuditVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok(), "verifier must refuse unknown schema_version");
@@ -116,12 +130,12 @@ class AiDecisionAuditSchemaVersionAllowSetTest {
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
 
-        AnnexIvAuditTrailSupplement unsigned =
+        AiDecisionAuditReport unsigned =
                 buildSampleSupplement(fp).toBuilder()
                         .setSchemaVersion("carvetrace.audit-shape-future.v9")
                         .build();
         Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fp);
-        AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
+        AiDecisionAuditReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         AiDecisionAuditVerifier.Result res = AiDecisionAuditVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok());
@@ -145,12 +159,12 @@ class AiDecisionAuditSchemaVersionAllowSetTest {
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
 
-        AnnexIvAuditTrailSupplement unsigned =
+        AiDecisionAuditReport unsigned =
                 buildSampleSupplement(fp).toBuilder()
                         .setSchemaVersion("attacker.forged.v1")
                         .build();
         Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fp);
-        AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
+        AiDecisionAuditReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         AiDecisionAuditVerifier.Result res = AiDecisionAuditVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok());
@@ -189,7 +203,7 @@ class AiDecisionAuditSchemaVersionAllowSetTest {
         return MessageDigest.getInstance("SHA-256").digest(pub.getEncoded());
     }
 
-    private static AnnexIvAuditTrailSupplement buildSampleSupplement(byte[] fp) {
+    private static AiDecisionAuditReport buildSampleSupplement(byte[] fp) {
         // The AiDecisionAuditBuilder requires oversight + audit-trail + inference stats.
         // We construct a minimal but valid supplement so the verifier exercises the full
         // schema_version path. The structural integrity check is exercised elsewhere.

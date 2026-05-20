@@ -85,30 +85,112 @@ public final class AiDecisionAuditVerifier {
     public record Result(boolean ok, Reason reason, String detail) {}
 
     /**
-     * CARVETRACE.V04.REBRAND patch P3.B — overload accepting the v0.4 generic-name proto type.
-     * Mirrors the P3.A signer overload for API symmetry. A v0.4 customer constructing {@link
-     * com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport} can verify it directly without
-     * an awkward parseFrom round-trip.
-     *
-     * <p>Implementation : parse the v0.4 bytes back into the legacy proto type ({@link
-     * AnnexIvAuditTrailSupplement}, retained as a deprecated alias with identical field numbers per
-     * Phase 1) and delegate.
+     * CARVETRACE.V04.REBRAND patch P3.B + RICH_REPORTS Phase 3 (B1) — verify the v0.4 generic proto
+     * type natively (no parseFrom round-trip). Same schema_version allow-set, same canonical_hash
+     * recomputation, same signature check as the legacy-typed path.
      */
     public static Result verify(
             com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport report,
             PublicKey verifyingKey) {
         Objects.requireNonNull(report, "report");
-        try {
-            AnnexIvAuditTrailSupplement legacy =
-                    AnnexIvAuditTrailSupplement.parseFrom(report.toByteArray());
-            return verify(legacy, verifyingKey);
-        } catch (com.google.protobuf.InvalidProtocolBufferException e) {
-            // Phase 1 wire-compat invariant guarantees this parse always succeeds.
+        Objects.requireNonNull(verifyingKey, "verifyingKey");
+
+        String observed = report.getSchemaVersion();
+        if (!SCHEMA_VERSIONS.contains(observed)) {
+            if (CARVETRACE_SCHEMA_PATTERN.matcher(observed).matches()) {
+                return new Result(
+                        false,
+                        Reason.SCHEMA_VERSION_NEWER_THAN_VERIFIER,
+                        "This audit report uses schema_version '"
+                                + observed
+                                + "' which is not recognised by this verifier (supports: "
+                                + SCHEMA_VERSIONS
+                                + "). The string looks like a CarveTrace future-version format ;"
+                                + " download the latest verifier from Maven Central"
+                                + " (groupId=ma.aryamind artifactId=carvetrace-verify).");
+            }
             return new Result(
                     false,
                     Reason.SCHEMA_VERSION_UNKNOWN,
-                    "wire-compat parse failed (Phase 1 invariant regression?) : " + e.getMessage());
+                    "Unknown ai-decision-audit schema_version '"
+                            + observed
+                            + "' (expected one of: "
+                            + SCHEMA_VERSIONS
+                            + "). This may indicate a forged or corrupted report.");
         }
+
+        Attestation att = report.getAttestation();
+        if (att.getSignature().isEmpty()) {
+            return new Result(
+                    false,
+                    Reason.ATTESTATION_MISSING,
+                    "audit report carries no attestation — refusing to trust an unsigned"
+                            + " audit report");
+        }
+        String sigAlg = att.getSignatureAlgorithm();
+        if (!sigAlg.isEmpty()
+                && !com.carvetrace.verify.report.AttestationSigner.SIG_ALG_ECDSA_P256_SHA256.equals(
+                        sigAlg)) {
+            return new Result(
+                    false,
+                    Reason.SIGNATURE_ALGORITHM_UNKNOWN,
+                    "attestation.signature_algorithm = '"
+                            + sigAlg
+                            + "' not known to this verifier");
+        }
+
+        byte[] computedFp = sha256(verifyingKey.getEncoded());
+        byte[] declaredFp = att.getProducerKeyFingerprint().toByteArray();
+        if (!Arrays.equals(computedFp, declaredFp)) {
+            return new Result(
+                    false,
+                    Reason.FINGERPRINT_MISMATCH,
+                    "supplied public key fingerprint does not match the attestation's"
+                            + " producer_key_fingerprint");
+        }
+
+        byte[] recomputedHash = AiDecisionAuditSerializer.canonicalHash(report);
+        byte[] declaredHash = att.getCanonicalHash().toByteArray();
+        if (!Arrays.equals(recomputedHash, declaredHash)) {
+            return new Result(
+                    false,
+                    Reason.CANONICAL_HASH_MISMATCH,
+                    "recomputed SHA-256 of the audit report does not match the attestation");
+        }
+
+        try {
+            byte[] signedPayload = AiDecisionAuditSigner.signedPayload(declaredHash, report);
+            Signature s = Signature.getInstance("SHA256withECDSA");
+            s.initVerify(verifyingKey);
+            s.update(signedPayload);
+            if (!s.verify(att.getSignature().toByteArray())) {
+                return new Result(
+                        false,
+                        Reason.SIGNATURE_INVALID,
+                        "ECDSA P-256 signature does not verify under the supplied public key");
+            }
+        } catch (GeneralSecurityException e) {
+            return new Result(false, Reason.SIGNATURE_FAILURE, e.getMessage());
+        }
+
+        var ati = report.getAuditTrail();
+        if (ati.getRangeMerkleRoot().size() > 0) {
+            if (ati.getRangeMerkleRoot().size() != MerkleTree.HASH_LENGTH) {
+                return new Result(
+                        false,
+                        Reason.AUDIT_TRAIL_STRUCTURAL_INVALID,
+                        "audit_trail.range_merkle_root has length "
+                                + ati.getRangeMerkleRoot().size()
+                                + ", expected 32");
+            }
+            if (ati.getRangeLastSeq() < ati.getRangeFirstSeq()) {
+                return new Result(
+                        false,
+                        Reason.AUDIT_TRAIL_STRUCTURAL_INVALID,
+                        "audit_trail.range_last_seq < range_first_seq");
+            }
+        }
+        return new Result(true, Reason.VERIFIED, "");
     }
 
     public static Result verify(AnnexIvAuditTrailSupplement supplement, PublicKey verifyingKey) {

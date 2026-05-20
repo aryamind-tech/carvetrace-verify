@@ -4,7 +4,7 @@
  */
 package com.carvetrace.verify.annex_iv.render;
 
-import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
+import com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -116,11 +116,11 @@ public final class RenderedAiDecisionAuditReportParser {
             }
             try {
                 return new RenderedAiDecisionAuditReport(
-                        AnnexIvAuditTrailSupplement.parseFrom(supplementBytes));
+                        AiDecisionAuditReport.parseFrom(supplementBytes));
             } catch (com.google.protobuf.InvalidProtocolBufferException e) {
                 throw new AiDecisionAuditParseException(
                         "PDF embedded supplement bytes are not a valid"
-                                + " AnnexIvAuditTrailSupplement: "
+                                + " AiDecisionAuditReport: "
                                 + e.getMessage(),
                         e);
             }
@@ -169,14 +169,14 @@ public final class RenderedAiDecisionAuditReportParser {
     private static RenderedAiDecisionAuditReport decodeSupplement(String b64) {
         try {
             byte[] proto = Base64.getDecoder().decode(b64);
-            return new RenderedAiDecisionAuditReport(AnnexIvAuditTrailSupplement.parseFrom(proto));
+            return new RenderedAiDecisionAuditReport(AiDecisionAuditReport.parseFrom(proto));
         } catch (IllegalArgumentException e) {
             throw new AiDecisionAuditParseException(
                     "embedded Annex IV attestation is not valid base64: " + e.getMessage(), e);
         } catch (com.google.protobuf.InvalidProtocolBufferException e) {
             throw new AiDecisionAuditParseException(
                     "embedded Annex IV attestation bytes are not a valid"
-                            + " AnnexIvAuditTrailSupplement: "
+                            + " AiDecisionAuditReport: "
                             + e.getMessage(),
                     e);
         }

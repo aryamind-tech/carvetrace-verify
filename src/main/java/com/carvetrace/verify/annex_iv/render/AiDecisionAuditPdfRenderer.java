@@ -4,7 +4,7 @@
  */
 package com.carvetrace.verify.annex_iv.render;
 
-import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
+import com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport;
 import com.carvetrace.verify.annex_iv.AiDecisionAuditSerializer;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import java.io.ByteArrayInputStream;
@@ -74,7 +74,7 @@ public final class AiDecisionAuditPdfRenderer {
 
     private static void pinDocumentInformation(
             PDDocument doc, RenderedAiDecisionAuditReport rendered) {
-        AnnexIvAuditTrailSupplement s = rendered.supplement();
+        AiDecisionAuditReport s = rendered.supplement();
         PDDocumentInformation info = new PDDocumentInformation();
         long hlcMillis = s.getGeneratedAtHlc();
         Calendar calendar = new GregorianCalendar(TimeZone.getTimeZone("UTC"));

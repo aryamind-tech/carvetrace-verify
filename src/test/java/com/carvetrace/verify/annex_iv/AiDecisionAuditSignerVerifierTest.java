@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
+import com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport;
 import com.carvetrace.protocol.annex_iv.proto.AuditTrailIntegrity;
 import com.carvetrace.protocol.annex_iv.proto.ModelRegistrationSummary;
 import com.carvetrace.protocol.report.proto.Attestation;
@@ -35,7 +35,7 @@ class AiDecisionAuditSignerVerifierTest {
         fingerprint = MessageDigest.getInstance("SHA-256").digest(kp.getPublic().getEncoded());
     }
 
-    private static AnnexIvAuditTrailSupplement sample() {
+    private static AiDecisionAuditReport sample() {
         return new AiDecisionAuditBuilder()
                 .supplementId("supp-2024-q1")
                 .generatedAt(1715817600000L, "2026-05-16T00:00:00Z")
@@ -71,9 +71,9 @@ class AiDecisionAuditSignerVerifierTest {
 
     @Test
     void honest_sign_then_verify_succeeds() throws Exception {
-        AnnexIvAuditTrailSupplement unsigned = sample();
+        AiDecisionAuditReport unsigned = sample();
         Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fingerprint);
-        AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
+        AiDecisionAuditReport signed = unsigned.toBuilder().setAttestation(att).build();
         AiDecisionAuditVerifier.Result res = AiDecisionAuditVerifier.verify(signed, kp.getPublic());
         assertTrue(res.ok(), () -> "honest supplement MUST verify: " + res);
     }
@@ -88,12 +88,11 @@ class AiDecisionAuditSignerVerifierTest {
 
     @Test
     void tampered_after_signing_is_detected() throws Exception {
-        AnnexIvAuditTrailSupplement unsigned = sample();
+        AiDecisionAuditReport unsigned = sample();
         Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fingerprint);
-        AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
+        AiDecisionAuditReport signed = unsigned.toBuilder().setAttestation(att).build();
         // Attacker swaps the operator org id.
-        AnnexIvAuditTrailSupplement modified =
-                signed.toBuilder().setOperatorOrgId("evil-corp").build();
+        AiDecisionAuditReport modified = signed.toBuilder().setOperatorOrgId("evil-corp").build();
         AiDecisionAuditVerifier.Result res =
                 AiDecisionAuditVerifier.verify(modified, kp.getPublic());
         assertFalse(res.ok());
@@ -102,9 +101,9 @@ class AiDecisionAuditSignerVerifierTest {
 
     @Test
     void wrong_public_key_detected() throws Exception {
-        AnnexIvAuditTrailSupplement unsigned = sample();
+        AiDecisionAuditReport unsigned = sample();
         Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fingerprint);
-        AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
+        AiDecisionAuditReport signed = unsigned.toBuilder().setAttestation(att).build();
         KeyPairGenerator g = KeyPairGenerator.getInstance("EC");
         g.initialize(new ECGenParameterSpec("secp256r1"));
         KeyPair other = g.generateKeyPair();
@@ -118,8 +117,8 @@ class AiDecisionAuditSignerVerifierTest {
     void parent_canonical_hash_binding_signed() throws Exception {
         // Same supplement signed twice — once standalone, once with parent — MUST produce
         // different signatures (the parent hash is in the signed payload).
-        AnnexIvAuditTrailSupplement standalone = sample();
-        AnnexIvAuditTrailSupplement bound =
+        AiDecisionAuditReport standalone = sample();
+        AiDecisionAuditReport bound =
                 sample().toBuilder()
                         .setParentCanonicalHash(ByteString.copyFrom(new byte[32]))
                         .build();
@@ -134,14 +133,14 @@ class AiDecisionAuditSignerVerifierTest {
 
     @Test
     void deterministic_serialization_property() {
-        AnnexIvAuditTrailSupplement a =
+        AiDecisionAuditReport a =
                 new AiDecisionAuditBuilder()
                         .supplementId("s")
                         .generatedAt(1, "")
                         .period(0, 0, "", "")
                         .producerContext("p", "", "", 0, new byte[32], "")
                         .build();
-        AnnexIvAuditTrailSupplement b =
+        AiDecisionAuditReport b =
                 new AiDecisionAuditBuilder()
                         .producerContext("p", "", "", 0, new byte[32], "")
                         .period(0, 0, "", "")
@@ -155,10 +154,9 @@ class AiDecisionAuditSignerVerifierTest {
 
     @Test
     void unknown_schema_version_rejected() throws Exception {
-        AnnexIvAuditTrailSupplement evil =
-                sample().toBuilder().setSchemaVersion("evil-v999").build();
+        AiDecisionAuditReport evil = sample().toBuilder().setSchemaVersion("evil-v999").build();
         Attestation att = AiDecisionAuditSigner.sign(evil, kp.getPrivate(), fingerprint);
-        AnnexIvAuditTrailSupplement signed = evil.toBuilder().setAttestation(att).build();
+        AiDecisionAuditReport signed = evil.toBuilder().setAttestation(att).build();
         AiDecisionAuditVerifier.Result res = AiDecisionAuditVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok());
         assertEquals(AiDecisionAuditVerifier.Reason.SCHEMA_VERSION_UNKNOWN, res.reason());

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
+import com.carvetrace.protocol.annex_iv.proto.AiDecisionAuditReport;
 import com.carvetrace.protocol.annex_iv.proto.AuditTrailIntegrity;
 import com.carvetrace.protocol.annex_iv.proto.BiasMonitoringSummary;
 import com.carvetrace.protocol.annex_iv.proto.DatasetReferenceSummary;
@@ -136,7 +136,7 @@ class AiDecisionAuditRenderersTest {
                         .setLowConfidenceCount(47)
                         .build();
 
-        AnnexIvAuditTrailSupplement unsigned =
+        AiDecisionAuditReport unsigned =
                 new AiDecisionAuditBuilder()
                         .supplementId("supp-2024-q1")
                         .generatedAt(1715817600000L, "2026-05-16T00:00:00Z")
@@ -163,7 +163,7 @@ class AiDecisionAuditRenderersTest {
                         .build();
 
         Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fingerprint);
-        AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
+        AiDecisionAuditReport signed = unsigned.toBuilder().setAttestation(att).build();
         sample = new RenderedAiDecisionAuditReport(signed);
     }
 

@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.carvetrace.protocol.report.proto.Article12CoverageReport;
+import com.carvetrace.protocol.report.proto.AiEvidenceCoverageReport;
 import com.carvetrace.protocol.report.proto.ArticleVerdict;
 import com.carvetrace.protocol.report.proto.Attestation;
 import java.security.KeyPair;
@@ -30,7 +30,7 @@ class AiEvidenceCoverageRoundtripTest {
         return MessageDigest.getInstance("SHA-256").digest(pub.getEncoded());
     }
 
-    private static Article12CoverageReport buildAllCovered(byte[] fp) {
+    private static AiEvidenceCoverageReport buildAllCovered(byte[] fp) {
         AiEvidenceCoverageBuilder b =
                 new AiEvidenceCoverageBuilder()
                         .producerId("acme-prod")
@@ -52,7 +52,7 @@ class AiEvidenceCoverageRoundtripTest {
     @Test
     void all_covered_yields_overall_covered_and_correct_counts() throws Exception {
         KeyPair kp = p256();
-        Article12CoverageReport r = buildAllCovered(fingerprint(kp.getPublic()));
+        AiEvidenceCoverageReport r = buildAllCovered(fingerprint(kp.getPublic()));
         assertEquals("COVERED", r.getOverallStatus());
         assertEquals(7, r.getArticlesCoveredCount());
         assertEquals(7, r.getArticlesTotalCount());
@@ -76,7 +76,7 @@ class AiEvidenceCoverageRoundtripTest {
         }
         b.verdict(
                 ArticleVerdict.newBuilder().setArticleReference("12.4").setVerdict("GAP").build());
-        Article12CoverageReport r = b.build();
+        AiEvidenceCoverageReport r = b.build();
         assertEquals("GAP", r.getOverallStatus());
         assertEquals(6, r.getArticlesCoveredCount());
         assertEquals(7, r.getArticlesTotalCount());
@@ -86,9 +86,9 @@ class AiEvidenceCoverageRoundtripTest {
     void sign_then_verify_succeeds() throws Exception {
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
-        Article12CoverageReport unsigned = buildAllCovered(fp);
+        AiEvidenceCoverageReport unsigned = buildAllCovered(fp);
         Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
-        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
         AiEvidenceCoverageReportVerifier.Result res =
                 AiEvidenceCoverageReportVerifier.verify(signed, kp.getPublic());
         assertTrue(res.ok(), () -> "verify failed : " + res.reason() + " " + res.detail());
@@ -98,10 +98,10 @@ class AiEvidenceCoverageRoundtripTest {
     void tampered_period_fails_verify() throws Exception {
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
-        Article12CoverageReport unsigned = buildAllCovered(fp);
+        AiEvidenceCoverageReport unsigned = buildAllCovered(fp);
         Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
-        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
-        Article12CoverageReport tampered = signed.toBuilder().setPeriodFromHlc(99L).build();
+        AiEvidenceCoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport tampered = signed.toBuilder().setPeriodFromHlc(99L).build();
         AiEvidenceCoverageReportVerifier.Result res =
                 AiEvidenceCoverageReportVerifier.verify(tampered, kp.getPublic());
         assertFalse(res.ok());
@@ -111,7 +111,7 @@ class AiEvidenceCoverageRoundtripTest {
     @Test
     void missing_attestation_fails_verify() throws Exception {
         KeyPair kp = p256();
-        Article12CoverageReport r = buildAllCovered(fingerprint(kp.getPublic()));
+        AiEvidenceCoverageReport r = buildAllCovered(fingerprint(kp.getPublic()));
         AiEvidenceCoverageReportVerifier.Result res =
                 AiEvidenceCoverageReportVerifier.verify(r, kp.getPublic());
         assertFalse(res.ok());
@@ -128,9 +128,9 @@ class AiEvidenceCoverageRoundtripTest {
         // is unchanged ; only the failure-classification code is more precise now.
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
-        Article12CoverageReport unsigned = buildAllCovered(fp);
+        AiEvidenceCoverageReport unsigned = buildAllCovered(fp);
         Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
-        Article12CoverageReport signed =
+        AiEvidenceCoverageReport signed =
                 unsigned.toBuilder()
                         .setAttestation(att)
                         .setSchemaVersion("carvetrace.article-12-coverage.v999")
@@ -152,8 +152,8 @@ class AiEvidenceCoverageRoundtripTest {
 
     @Test
     void roundtrip_proto_serialise() throws Exception {
-        Article12CoverageReport r = buildAllCovered(new byte[32]);
-        Article12CoverageReport decoded = Article12CoverageReport.parseFrom(r.toByteArray());
+        AiEvidenceCoverageReport r = buildAllCovered(new byte[32]);
+        AiEvidenceCoverageReport decoded = AiEvidenceCoverageReport.parseFrom(r.toByteArray());
         assertEquals(r, decoded);
         assertEquals(7, decoded.getArticleVerdictsCount());
     }

@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.carvetrace.protocol.report.proto.Article12CoverageReport;
+import com.carvetrace.protocol.report.proto.AiEvidenceCoverageReport;
 import com.carvetrace.protocol.report.proto.ArticleVerdict;
 import com.carvetrace.protocol.report.proto.Attestation;
 import java.security.KeyPair;
@@ -45,28 +45,45 @@ import org.junit.jupiter.api.Test;
 class SchemaVersionAllowSetTest {
 
     @Test
+    void builder_emits_v04_schema_version_by_default() throws Exception {
+        // CARVETRACE.V04.RICH_REPORTS Phase 3 (B1) — pin the contract that the v0.4 builder
+        // emits the v0.4 schema_version BY DEFAULT. A regression that silently flipped this
+        // back to the legacy string would be invisible to the override-based tests below.
+        KeyPair kp = p256();
+        byte[] fp = fingerprint(kp.getPublic());
+        AiEvidenceCoverageReport unsigned = buildSampleReport(fp);
+        assertEquals(
+                AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_V04,
+                unsigned.getSchemaVersion(),
+                "builder default MUST be the v0.4 schema_version (B1)");
+    }
+
+    @Test
     void v03_legacy_schema_version_verifies_under_v04_verifier() throws Exception {
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
 
-        // Build a report shaped exactly as a v0.3 producer would emit one :
-        // legacy schema_version literal, all other fields populated through the
-        // existing v0.3 builder pipeline.
-        Article12CoverageReport unsigned = buildSampleReport(fp);
-        // Defensive : the builder pins the legacy string. Confirm — if it ever
-        // drifts, this assertion fires before the verify call, which would be
-        // misleading.
+        // Build a report shaped exactly as a v0.3 producer would emit one. The v0.4
+        // builder defaults to the v0.4 schema_version (B1 decision in RICH_REPORTS
+        // Phase 3) ; we override to the legacy string explicitly to simulate an
+        // at-rest v0.3 report being verified.
+        AiEvidenceCoverageReport unsigned =
+                buildSampleReport(fp).toBuilder()
+                        .setSchemaVersion(
+                                AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_LEGACY_V03)
+                        .build();
         assertEquals(
                 AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_LEGACY_V03,
                 unsigned.getSchemaVersion(),
-                "v0.3 builder must continue to emit the legacy schema_version string");
+                "explicit override must persist into the unsigned report");
 
         Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
-        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         // Serialize to bytes and reload — this mirrors what a v0.4 verifier does
         // when handed an at-rest v0.3 report on disk.
-        Article12CoverageReport reloaded = Article12CoverageReport.parseFrom(signed.toByteArray());
+        AiEvidenceCoverageReport reloaded =
+                AiEvidenceCoverageReport.parseFrom(signed.toByteArray());
 
         AiEvidenceCoverageReportVerifier.Result res =
                 AiEvidenceCoverageReportVerifier.verify(reloaded, kp.getPublic());
@@ -88,14 +105,15 @@ class SchemaVersionAllowSetTest {
         // Same payload structure as the v0.3 path but with the v0.4 schema_version
         // string. Wire format is otherwise identical — proves the allow-set carries
         // both strings.
-        Article12CoverageReport unsigned =
+        AiEvidenceCoverageReport unsigned =
                 buildSampleReport(fp).toBuilder()
                         .setSchemaVersion(AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_V04)
                         .build();
         Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
-        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
-        Article12CoverageReport reloaded = Article12CoverageReport.parseFrom(signed.toByteArray());
+        AiEvidenceCoverageReport reloaded =
+                AiEvidenceCoverageReport.parseFrom(signed.toByteArray());
 
         AiEvidenceCoverageReportVerifier.Result res =
                 AiEvidenceCoverageReportVerifier.verify(reloaded, kp.getPublic());
@@ -120,12 +138,12 @@ class SchemaVersionAllowSetTest {
         // non-CarveTrace prefix so the heuristic in
         // future_carvetrace_schema_version_returns_newer_than_verifier does not
         // re-classify this case.
-        Article12CoverageReport unsigned =
+        AiEvidenceCoverageReport unsigned =
                 buildSampleReport(fp).toBuilder()
                         .setSchemaVersion("definitely-not-carvetrace.bogus.v1")
                         .build();
         Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
-        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         AiEvidenceCoverageReportVerifier.Result res =
                 AiEvidenceCoverageReportVerifier.verify(signed, kp.getPublic());
@@ -142,12 +160,12 @@ class SchemaVersionAllowSetTest {
         // an older v0.4 binary against a v0.5+ report will hit.
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
-        Article12CoverageReport unsigned =
+        AiEvidenceCoverageReport unsigned =
                 buildSampleReport(fp).toBuilder()
                         .setSchemaVersion("carvetrace.future-shape.v9")
                         .build();
         Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
-        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         AiEvidenceCoverageReportVerifier.Result res =
                 AiEvidenceCoverageReportVerifier.verify(signed, kp.getPublic());
@@ -173,10 +191,10 @@ class SchemaVersionAllowSetTest {
         // the two failure modes apart without reading source.
         KeyPair kp = p256();
         byte[] fp = fingerprint(kp.getPublic());
-        Article12CoverageReport unsigned =
+        AiEvidenceCoverageReport unsigned =
                 buildSampleReport(fp).toBuilder().setSchemaVersion("attacker.forged.v1").build();
         Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
-        Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
+        AiEvidenceCoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         AiEvidenceCoverageReportVerifier.Result res =
                 AiEvidenceCoverageReportVerifier.verify(signed, kp.getPublic());
@@ -221,7 +239,7 @@ class SchemaVersionAllowSetTest {
         return MessageDigest.getInstance("SHA-256").digest(pub.getEncoded());
     }
 
-    private static Article12CoverageReport buildSampleReport(byte[] fp) {
+    private static AiEvidenceCoverageReport buildSampleReport(byte[] fp) {
         AiEvidenceCoverageBuilder b =
                 new AiEvidenceCoverageBuilder()
                         .producerId("acme-payments")
