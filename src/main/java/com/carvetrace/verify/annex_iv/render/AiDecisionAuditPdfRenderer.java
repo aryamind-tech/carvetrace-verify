@@ -42,9 +42,17 @@ import org.apache.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile;
  */
 public final class AiDecisionAuditPdfRenderer {
 
-    private static final String FIXED_PRODUCER =
-            "CarveTrace v0.1.1 (carvetrace-annex-iv-supplement)";
-    private static final String FIXED_CREATOR = "carvetrace-annex-iv-supplement";
+    // RICH_REPORTS Phase 4a — bumped from the legacy
+    // "CarveTrace v0.1.1 (carvetrace-annex-iv-supplement)" string. Per the v0.4 rebrand
+    // ("supplement" / "annex-iv" naming → generic AI Decision Audit Report) the visible PDF
+    // metadata strings are aligned with the new naming. v0.3 PDFs already shipped retain the
+    // legacy strings ; this only affects PDFs generated under v0.4+.
+    //
+    // Coverage-side note (for Phase 4b) : when AiEvidenceCoveragePdfRenderer is added, mirror
+    // this with "CarveTrace (carvetrace-ai-evidence-coverage)" — do NOT copy the legacy
+    // "annex-iv-supplement" string.
+    private static final String FIXED_PRODUCER = "CarveTrace (carvetrace-ai-decision-audit)";
+    private static final String FIXED_CREATOR = "carvetrace-ai-decision-audit";
 
     private AiDecisionAuditPdfRenderer() {}
 

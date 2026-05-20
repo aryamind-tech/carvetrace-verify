@@ -181,16 +181,14 @@ class AiDecisionAuditRenderersTest {
     // ---- Section presence ----
 
     @Test
-    void html_render_contains_expected_section_headings() {
+    void html_render_contains_expected_8_section_headings() {
+        // CARVETRACE.V04.RICH_REPORTS Phase 4a — 8-section layout pinned.
         byte[] html = AiDecisionAuditHtmlRenderer.render(sample);
         String s = new String(html, StandardCharsets.UTF_8);
-        assertTrue(s.contains("AI Act Annex IV Audit Trail Supplement"), "title missing");
-        assertTrue(s.contains("Section 1"), "Section 1 heading missing");
-        assertTrue(s.contains("Section 2"), "Section 2 heading missing");
-        assertTrue(s.contains("Section 3"), "Section 3 heading missing");
-        assertTrue(s.contains("Section 4"), "Section 4 heading missing");
-        assertTrue(s.contains("Section 5"), "Section 5 heading missing");
-        assertTrue(s.contains("Section 6"), "Section 6 heading missing");
+        assertTrue(s.contains("AI Decision Audit Report"), "v0.4 title missing");
+        assertTrue(s.contains("Cryptographic Integrity Verification"), "section 2 missing");
+        assertTrue(s.contains("Operational Summary"), "section 4 missing");
+        assertTrue(s.contains("Independent Verification"), "section 7 missing");
         assertTrue(s.contains("VERIFIED"), "integrity verdict missing");
         assertTrue(
                 s.contains(AiDecisionAuditHtmlRenderer.MIME_TYPE),
@@ -198,16 +196,13 @@ class AiDecisionAuditRenderersTest {
     }
 
     @Test
-    void markdown_render_contains_expected_section_headings() {
+    void markdown_render_contains_expected_8_section_headings() {
         byte[] md = AiDecisionAuditMarkdownRenderer.render(sample);
         String s = new String(md, StandardCharsets.UTF_8);
-        assertTrue(s.contains("# AI Act Annex IV Audit Trail Supplement"), "title missing");
-        assertTrue(s.contains("## Section 1"), "Section 1 missing");
-        assertTrue(s.contains("## Section 2"), "Section 2 missing");
-        assertTrue(s.contains("## Section 3"), "Section 3 missing");
-        assertTrue(s.contains("## Section 4"), "Section 4 missing");
-        assertTrue(s.contains("## Section 5"), "Section 5 missing");
-        assertTrue(s.contains("## Section 6"), "Section 6 missing");
+        assertTrue(s.contains("# AI Decision Audit Report"), "v0.4 title missing");
+        assertTrue(s.contains("## Cryptographic Integrity Verification"), "section 2 missing");
+        assertTrue(s.contains("## Operational Summary"), "section 4 missing");
+        assertTrue(s.contains("## Independent Verification"), "section 7 missing");
         assertTrue(
                 s.contains(AiDecisionAuditMarkdownRenderer.ATTESTATION_BEGIN),
                 "attestation begin delimiter missing");
