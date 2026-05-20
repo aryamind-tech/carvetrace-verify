@@ -4,91 +4,21 @@
  */
 package com.carvetrace.verify.article12;
 
-import com.carvetrace.protocol.report.proto.Article12CoverageReport;
-import com.carvetrace.protocol.report.proto.ArticleVerdict;
-import com.google.protobuf.ByteString;
-import java.time.Instant;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-
 /**
- * Fluent builder for {@link Article12CoverageReport}. The caller assembles the per-article verdicts
- * (via the higher-level Article12AuditService walking the chain) ; this builder produces the proto
- * envelope ready for {@link Article12CoverageReportSigner}.
+ * v0.3 alias for {@link AiEvidenceCoverageBuilder}. Preserves backward compatibility for customers
+ * wiring builders through the SPI before the v0.4 rebrand. Empty subclass — all behaviour delegated
+ * to the renamed parent class.
+ *
+ * <p>Package {@code com.carvetrace.verify.article12} retained per TD-007 in {@code
+ * carvetrace/TECHNICAL_DEBT.md} (package rename deferred to v0.5 paired with the Maven artifactId
+ * rename consideration).
+ *
+ * @deprecated since v0.4 ; use {@link AiEvidenceCoverageBuilder} instead. Will be removed in v0.5.
  */
-public final class Article12CoverageBuilder {
+@Deprecated(since = "0.4.0", forRemoval = true)
+public class Article12CoverageBuilder extends AiEvidenceCoverageBuilder {
 
-    /** All 7 article references in the order an auditor reads them. */
-    public static final List<String> ALL_ARTICLES =
-            List.of("12.1", "12.2a", "12.2b", "12.2c", "12.2d", "12.3", "12.4");
-
-    private final List<ArticleVerdict> verdicts = new ArrayList<>();
-    private long generatedAtHlc = System.currentTimeMillis();
-    private long periodFromHlc;
-    private long periodToHlc;
-    private String producerId = "";
-    private byte[] producerKeyFingerprint = new byte[32];
-    private String generatedByOperatorPseudonym = "";
-
-    public Article12CoverageBuilder generatedAtHlc(long hlc) {
-        this.generatedAtHlc = hlc;
-        return this;
-    }
-
-    public Article12CoverageBuilder period(long fromHlc, long toHlc) {
-        this.periodFromHlc = fromHlc;
-        this.periodToHlc = toHlc;
-        return this;
-    }
-
-    public Article12CoverageBuilder producerId(String id) {
-        this.producerId = id == null ? "" : id;
-        return this;
-    }
-
-    public Article12CoverageBuilder producerKeyFingerprint(byte[] fp) {
-        if (fp == null || fp.length != 32) {
-            throw new IllegalArgumentException("producerKeyFingerprint must be 32 bytes");
-        }
-        this.producerKeyFingerprint = fp.clone();
-        return this;
-    }
-
-    public Article12CoverageBuilder generatedByOperatorPseudonym(String hex) {
-        this.generatedByOperatorPseudonym = hex == null ? "" : hex;
-        return this;
-    }
-
-    public Article12CoverageBuilder verdict(ArticleVerdict v) {
-        this.verdicts.add(v);
-        return this;
-    }
-
-    public Article12CoverageReport build() {
-        int covered = (int) verdicts.stream().filter(v -> "COVERED".equals(v.getVerdict())).count();
-        String overall;
-        if (covered == verdicts.size() && !verdicts.isEmpty()) {
-            overall = "COVERED";
-        } else if (verdicts.stream().anyMatch(v -> "GAP".equals(v.getVerdict()))) {
-            overall = "GAP";
-        } else {
-            overall = "PARTIAL";
-        }
-        String iso = DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(generatedAtHlc));
-        return Article12CoverageReport.newBuilder()
-                .setSchemaVersion(Article12CoverageReportVerifier.SCHEMA_VERSION)
-                .setGeneratedAtHlc(generatedAtHlc)
-                .setGeneratedAtUtc(iso)
-                .setPeriodFromHlc(periodFromHlc)
-                .setPeriodToHlc(periodToHlc)
-                .setProducerId(producerId)
-                .setProducerKeyFingerprint(ByteString.copyFrom(producerKeyFingerprint))
-                .setGeneratedByOperatorPseudonym(generatedByOperatorPseudonym)
-                .addAllArticleVerdicts(verdicts)
-                .setOverallStatus(overall)
-                .setArticlesCoveredCount(covered)
-                .setArticlesTotalCount(verdicts.size())
-                .build();
+    public Article12CoverageBuilder() {
+        super();
     }
 }

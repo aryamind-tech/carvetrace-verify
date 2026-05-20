@@ -65,7 +65,7 @@ class BiometricMatchEventAndAuditTest {
 
     @Test
     void honest_no_match_passes_article_124_audit() {
-        Article124Audit.Verdict v = Article124Audit.audit(honestMatch().build());
+        BiometricMatchAudit.Verdict v = BiometricMatchAudit.audit(honestMatch().build());
         assertTrue(v.ok(), () -> "honest NO_MATCH must pass : " + v.summary());
     }
 
@@ -77,7 +77,7 @@ class BiometricMatchEventAndAuditTest {
                         .setFinalDecision("REQUIRES_OVERSIGHT")
                         .setDecisionReferencedOversight(ByteString.copyFrom(new byte[32]))
                         .build();
-        Article124Audit.Verdict v = Article124Audit.audit(e);
+        BiometricMatchAudit.Verdict v = BiometricMatchAudit.audit(e);
         assertTrue(v.ok(), () -> v.summary());
     }
 
@@ -85,24 +85,27 @@ class BiometricMatchEventAndAuditTest {
     void ambiguous_without_oversight_fails_audit() {
         BiometricMatchEvent e =
                 honestMatch().setOutcome(MatchOutcome.MATCH_OUTCOME_AMBIGUOUS).build();
-        Article124Audit.Verdict v = Article124Audit.audit(e);
+        BiometricMatchAudit.Verdict v = BiometricMatchAudit.audit(e);
         assertFalse(v.ok());
         assertTrue(
                 v.findings().stream()
-                        .anyMatch(f -> f.item() == Article124Audit.Item.HUMAN_OVERSIGHT && !f.ok()),
+                        .anyMatch(
+                                f ->
+                                        f.item() == BiometricMatchAudit.Item.HUMAN_OVERSIGHT
+                                                && !f.ok()),
                 "oversight finding must fail when AMBIGUOUS lacks oversight reference");
     }
 
     @Test
     void missing_reference_database_fails_audit() {
         BiometricMatchEvent e = honestMatch().clearReferenceDatabaseId().build();
-        Article124Audit.Verdict v = Article124Audit.audit(e);
+        BiometricMatchAudit.Verdict v = BiometricMatchAudit.audit(e);
         assertFalse(v.ok());
         assertTrue(
                 v.findings().stream()
                         .anyMatch(
                                 f ->
-                                        f.item() == Article124Audit.Item.REFERENCE_DATABASE
+                                        f.item() == BiometricMatchAudit.Item.REFERENCE_DATABASE
                                                 && !f.ok()));
     }
 
@@ -111,20 +114,22 @@ class BiometricMatchEventAndAuditTest {
         // Simulate attempt to store a non-hash template (1024 bytes).
         BiometricMatchEvent e =
                 honestMatch().setInputTemplateHash(ByteString.copyFrom(new byte[1024])).build();
-        Article124Audit.Verdict v = Article124Audit.audit(e);
+        BiometricMatchAudit.Verdict v = BiometricMatchAudit.audit(e);
         assertFalse(v.ok());
         assertTrue(
                 v.findings().stream()
                         .anyMatch(
                                 f ->
-                                        f.item() == Article124Audit.Item.PRIVACY_TEMPLATE_HASH_SHAPE
+                                        f.item()
+                                                        == BiometricMatchAudit.Item
+                                                                .PRIVACY_TEMPLATE_HASH_SHAPE
                                                 && !f.ok()));
     }
 
     @Test
     void real_time_in_public_flag_surfaces_warning() {
         BiometricMatchEvent e = honestMatch().setRealTimeInPublic(true).build();
-        Article124Audit.Verdict v = Article124Audit.audit(e);
+        BiometricMatchAudit.Verdict v = BiometricMatchAudit.audit(e);
         // Real-time in public surfaces as a non-ok finding (operator must document Article 26
         // derogation outside the proto).
         assertFalse(v.ok());
@@ -133,7 +138,7 @@ class BiometricMatchEventAndAuditTest {
                         .anyMatch(
                                 f ->
                                         f.item()
-                                                        == Article124Audit.Item
+                                                        == BiometricMatchAudit.Item
                                                                 .REAL_TIME_PUBLIC_FLAG_DOCUMENTED
                                                 && !f.ok()));
     }

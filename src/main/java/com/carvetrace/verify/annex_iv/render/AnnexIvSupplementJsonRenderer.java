@@ -4,43 +4,26 @@
  */
 package com.carvetrace.verify.annex_iv.render;
 
-import com.carvetrace.protocol.annex_iv.proto.AnnexIvAuditTrailSupplement;
-import com.google.protobuf.util.JsonFormat;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-
 /**
- * JSON renderer for a {@link RenderedAnnexIvSupplement}. Mirrors {@code JsonReportRenderer} and
- * {@code TamperReportJsonRenderer} : a pretty proto-to-JSON projection of the supplement under the
- * top-level {@code "supplement"} key, plus the raw supplement wire bytes under {@code
- * "_annex_iv_attestation_envelope_b64"} so the verifier can recompute hashes from the exact same
- * bytes the producer signed.
+ * v0.3 alias for {@link AiDecisionAuditJsonRenderer}. Static-method + static-constant delegate.
  *
- * <p>Reproducibility : same {@link RenderedAnnexIvSupplement} → byte-identical output.
+ * @deprecated since v0.4 ; use {@link AiDecisionAuditJsonRenderer} instead. Will be removed in v0.5
+ *     ({@code Sunset: 2027-01-01}).
  */
+@Deprecated(since = "0.4.0", forRemoval = true)
 public final class AnnexIvSupplementJsonRenderer {
-
-    public static final String ATTESTATION_KEY = "_annex_iv_attestation_envelope_b64";
 
     private AnnexIvSupplementJsonRenderer() {}
 
-    public static byte[] render(RenderedAnnexIvSupplement rendered) {
-        try {
-            AnnexIvAuditTrailSupplement s = rendered.supplement();
-            String supplementJson =
-                    JsonFormat.printer()
-                            .omittingInsignificantWhitespace()
-                            .preservingProtoFieldNames()
-                            .print(s);
-            String b64 = Base64.getEncoder().withoutPadding().encodeToString(s.toByteArray());
-            StringBuilder sb = new StringBuilder(supplementJson.length() + 256);
-            sb.append("{\"supplement\":").append(supplementJson);
-            sb.append(",\"").append(ATTESTATION_KEY).append("\":\"").append(b64).append("\"}");
-            return sb.toString().getBytes(StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Annex IV supplement JSON rendering failed: " + e.getMessage(), e);
-        }
+    /**
+     * @see AiDecisionAuditJsonRenderer#ATTESTATION_KEY
+     */
+    public static final String ATTESTATION_KEY = AiDecisionAuditJsonRenderer.ATTESTATION_KEY;
+
+    /**
+     * @see AiDecisionAuditJsonRenderer#render
+     */
+    public static byte[] render(RenderedAiDecisionAuditReport rendered) {
+        return AiDecisionAuditJsonRenderer.render(rendered);
     }
 }

@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
  * non-CarveTrace prefix is refused as UNKNOWN, future-CarveTrace prefix is refused as
  * NEWER_THAN_VERIFIER with Maven Central guidance, and the allow-set contract is pinned.
  */
-class AnnexIvSchemaVersionAllowSetTest {
+class AiDecisionAuditSchemaVersionAllowSetTest {
 
     @Test
     void v03_legacy_schema_version_verifies_under_v04_verifier() throws Exception {
@@ -39,18 +39,18 @@ class AnnexIvSchemaVersionAllowSetTest {
         AnnexIvAuditTrailSupplement unsigned = buildSampleSupplement(fp);
         // Defensive : the builder pins the legacy string. Confirm.
         assertEquals(
-                AnnexIvSupplementVerifier.SCHEMA_VERSION_LEGACY_V03,
+                AiDecisionAuditVerifier.SCHEMA_VERSION_LEGACY_V03,
                 unsigned.getSchemaVersion(),
                 "v0.3 builder must continue to emit the legacy schema_version string");
 
-        Attestation att = AnnexIvSupplementSigner.sign(unsigned, kp.getPrivate(), fp);
+        Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fp);
         AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
 
         AnnexIvAuditTrailSupplement reloaded =
                 AnnexIvAuditTrailSupplement.parseFrom(signed.toByteArray());
 
-        AnnexIvSupplementVerifier.Result res =
-                AnnexIvSupplementVerifier.verify(reloaded, kp.getPublic());
+        AiDecisionAuditVerifier.Result res =
+                AiDecisionAuditVerifier.verify(reloaded, kp.getPublic());
         assertTrue(
                 res.ok(),
                 () ->
@@ -58,7 +58,7 @@ class AnnexIvSchemaVersionAllowSetTest {
                                 + res.reason()
                                 + " : "
                                 + res.detail());
-        assertEquals(AnnexIvSupplementVerifier.Reason.VERIFIED, res.reason());
+        assertEquals(AiDecisionAuditVerifier.Reason.VERIFIED, res.reason());
     }
 
     @Test
@@ -68,16 +68,16 @@ class AnnexIvSchemaVersionAllowSetTest {
 
         AnnexIvAuditTrailSupplement unsigned =
                 buildSampleSupplement(fp).toBuilder()
-                        .setSchemaVersion(AnnexIvSupplementVerifier.SCHEMA_VERSION_V04)
+                        .setSchemaVersion(AiDecisionAuditVerifier.SCHEMA_VERSION_V04)
                         .build();
-        Attestation att = AnnexIvSupplementSigner.sign(unsigned, kp.getPrivate(), fp);
+        Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fp);
         AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
 
         AnnexIvAuditTrailSupplement reloaded =
                 AnnexIvAuditTrailSupplement.parseFrom(signed.toByteArray());
 
-        AnnexIvSupplementVerifier.Result res =
-                AnnexIvSupplementVerifier.verify(reloaded, kp.getPublic());
+        AiDecisionAuditVerifier.Result res =
+                AiDecisionAuditVerifier.verify(reloaded, kp.getPublic());
         assertTrue(
                 res.ok(),
                 () ->
@@ -85,7 +85,7 @@ class AnnexIvSchemaVersionAllowSetTest {
                                 + res.reason()
                                 + " : "
                                 + res.detail());
-        assertEquals(AnnexIvSupplementVerifier.Reason.VERIFIED, res.reason());
+        assertEquals(AiDecisionAuditVerifier.Reason.VERIFIED, res.reason());
     }
 
     @Test
@@ -98,13 +98,12 @@ class AnnexIvSchemaVersionAllowSetTest {
                 buildSampleSupplement(fp).toBuilder()
                         .setSchemaVersion("definitely-not-carvetrace.bogus.v1")
                         .build();
-        Attestation att = AnnexIvSupplementSigner.sign(unsigned, kp.getPrivate(), fp);
+        Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fp);
         AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
 
-        AnnexIvSupplementVerifier.Result res =
-                AnnexIvSupplementVerifier.verify(signed, kp.getPublic());
+        AiDecisionAuditVerifier.Result res = AiDecisionAuditVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok(), "verifier must refuse unknown schema_version");
-        assertEquals(AnnexIvSupplementVerifier.Reason.SCHEMA_VERSION_UNKNOWN, res.reason());
+        assertEquals(AiDecisionAuditVerifier.Reason.SCHEMA_VERSION_UNKNOWN, res.reason());
         assertTrue(
                 res.detail().contains("forged or corrupted"),
                 "error message must surface forgery/corruption suspicion explicitly");
@@ -121,14 +120,13 @@ class AnnexIvSchemaVersionAllowSetTest {
                 buildSampleSupplement(fp).toBuilder()
                         .setSchemaVersion("carvetrace.audit-shape-future.v9")
                         .build();
-        Attestation att = AnnexIvSupplementSigner.sign(unsigned, kp.getPrivate(), fp);
+        Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fp);
         AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
 
-        AnnexIvSupplementVerifier.Result res =
-                AnnexIvSupplementVerifier.verify(signed, kp.getPublic());
+        AiDecisionAuditVerifier.Result res = AiDecisionAuditVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok());
         assertEquals(
-                AnnexIvSupplementVerifier.Reason.SCHEMA_VERSION_NEWER_THAN_VERIFIER,
+                AiDecisionAuditVerifier.Reason.SCHEMA_VERSION_NEWER_THAN_VERIFIER,
                 res.reason(),
                 "future-looking CarveTrace string must classify as NEWER_THAN_VERIFIER");
         assertTrue(
@@ -151,14 +149,13 @@ class AnnexIvSchemaVersionAllowSetTest {
                 buildSampleSupplement(fp).toBuilder()
                         .setSchemaVersion("attacker.forged.v1")
                         .build();
-        Attestation att = AnnexIvSupplementSigner.sign(unsigned, kp.getPrivate(), fp);
+        Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fp);
         AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
 
-        AnnexIvSupplementVerifier.Result res =
-                AnnexIvSupplementVerifier.verify(signed, kp.getPublic());
+        AiDecisionAuditVerifier.Result res = AiDecisionAuditVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok());
         assertEquals(
-                AnnexIvSupplementVerifier.Reason.SCHEMA_VERSION_UNKNOWN,
+                AiDecisionAuditVerifier.Reason.SCHEMA_VERSION_UNKNOWN,
                 res.reason(),
                 "non-CarveTrace prefix must classify as UNKNOWN (forgery), not NEWER (version)");
     }
@@ -167,16 +164,16 @@ class AnnexIvSchemaVersionAllowSetTest {
     void schema_versions_allow_set_carries_exactly_both_strings() {
         // Defensive pin : same contract as the COVERAGE-shape allow-set.
         assertTrue(
-                AnnexIvSupplementVerifier.SCHEMA_VERSIONS.contains(
-                        AnnexIvSupplementVerifier.SCHEMA_VERSION_LEGACY_V03),
+                AiDecisionAuditVerifier.SCHEMA_VERSIONS.contains(
+                        AiDecisionAuditVerifier.SCHEMA_VERSION_LEGACY_V03),
                 "v0.3 schema_version MUST remain in the allow-set indefinitely");
         assertTrue(
-                AnnexIvSupplementVerifier.SCHEMA_VERSIONS.contains(
-                        AnnexIvSupplementVerifier.SCHEMA_VERSION_V04),
+                AiDecisionAuditVerifier.SCHEMA_VERSIONS.contains(
+                        AiDecisionAuditVerifier.SCHEMA_VERSION_V04),
                 "v0.4 schema_version MUST be in the allow-set");
         assertEquals(
                 2,
-                AnnexIvSupplementVerifier.SCHEMA_VERSIONS.size(),
+                AiDecisionAuditVerifier.SCHEMA_VERSIONS.size(),
                 "exactly two strings ; adding a third needs a deliberate v0.5 decision");
     }
 
@@ -193,10 +190,10 @@ class AnnexIvSchemaVersionAllowSetTest {
     }
 
     private static AnnexIvAuditTrailSupplement buildSampleSupplement(byte[] fp) {
-        // The AnnexIvSupplementBuilder requires oversight + audit-trail + inference stats.
+        // The AiDecisionAuditBuilder requires oversight + audit-trail + inference stats.
         // We construct a minimal but valid supplement so the verifier exercises the full
         // schema_version path. The structural integrity check is exercised elsewhere.
-        return new AnnexIvSupplementBuilder()
+        return new AiDecisionAuditBuilder()
                 .supplementId("acme-payments-2026-Q1")
                 .generatedAt(1_711_000_000L, "2026-04-04T01:46:40Z")
                 .period(

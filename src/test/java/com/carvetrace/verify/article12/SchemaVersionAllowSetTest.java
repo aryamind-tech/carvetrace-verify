@@ -57,19 +57,19 @@ class SchemaVersionAllowSetTest {
         // drifts, this assertion fires before the verify call, which would be
         // misleading.
         assertEquals(
-                Article12CoverageReportVerifier.SCHEMA_VERSION_LEGACY_V03,
+                AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_LEGACY_V03,
                 unsigned.getSchemaVersion(),
                 "v0.3 builder must continue to emit the legacy schema_version string");
 
-        Attestation att = Article12CoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
+        Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
         Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         // Serialize to bytes and reload — this mirrors what a v0.4 verifier does
         // when handed an at-rest v0.3 report on disk.
         Article12CoverageReport reloaded = Article12CoverageReport.parseFrom(signed.toByteArray());
 
-        Article12CoverageReportVerifier.Result res =
-                Article12CoverageReportVerifier.verify(reloaded, kp.getPublic());
+        AiEvidenceCoverageReportVerifier.Result res =
+                AiEvidenceCoverageReportVerifier.verify(reloaded, kp.getPublic());
         assertTrue(
                 res.ok(),
                 () ->
@@ -77,7 +77,7 @@ class SchemaVersionAllowSetTest {
                                 + res.reason()
                                 + " : "
                                 + res.detail());
-        assertEquals(Article12CoverageReportVerifier.Reason.OK, res.reason());
+        assertEquals(AiEvidenceCoverageReportVerifier.Reason.OK, res.reason());
     }
 
     @Test
@@ -90,15 +90,15 @@ class SchemaVersionAllowSetTest {
         // both strings.
         Article12CoverageReport unsigned =
                 buildSampleReport(fp).toBuilder()
-                        .setSchemaVersion(Article12CoverageReportVerifier.SCHEMA_VERSION_V04)
+                        .setSchemaVersion(AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_V04)
                         .build();
-        Attestation att = Article12CoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
+        Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
         Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
         Article12CoverageReport reloaded = Article12CoverageReport.parseFrom(signed.toByteArray());
 
-        Article12CoverageReportVerifier.Result res =
-                Article12CoverageReportVerifier.verify(reloaded, kp.getPublic());
+        AiEvidenceCoverageReportVerifier.Result res =
+                AiEvidenceCoverageReportVerifier.verify(reloaded, kp.getPublic());
         assertTrue(
                 res.ok(),
                 () ->
@@ -106,7 +106,7 @@ class SchemaVersionAllowSetTest {
                                 + res.reason()
                                 + " : "
                                 + res.detail());
-        assertEquals(Article12CoverageReportVerifier.Reason.OK, res.reason());
+        assertEquals(AiEvidenceCoverageReportVerifier.Reason.OK, res.reason());
     }
 
     @Test
@@ -124,13 +124,13 @@ class SchemaVersionAllowSetTest {
                 buildSampleReport(fp).toBuilder()
                         .setSchemaVersion("definitely-not-carvetrace.bogus.v1")
                         .build();
-        Attestation att = Article12CoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
+        Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
         Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
-        Article12CoverageReportVerifier.Result res =
-                Article12CoverageReportVerifier.verify(signed, kp.getPublic());
+        AiEvidenceCoverageReportVerifier.Result res =
+                AiEvidenceCoverageReportVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok(), "verifier must refuse unknown schema_version");
-        assertEquals(Article12CoverageReportVerifier.Reason.SCHEMA_VERSION_UNKNOWN, res.reason());
+        assertEquals(AiEvidenceCoverageReportVerifier.Reason.SCHEMA_VERSION_UNKNOWN, res.reason());
     }
 
     @Test
@@ -146,14 +146,14 @@ class SchemaVersionAllowSetTest {
                 buildSampleReport(fp).toBuilder()
                         .setSchemaVersion("carvetrace.future-shape.v9")
                         .build();
-        Attestation att = Article12CoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
+        Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
         Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
-        Article12CoverageReportVerifier.Result res =
-                Article12CoverageReportVerifier.verify(signed, kp.getPublic());
+        AiEvidenceCoverageReportVerifier.Result res =
+                AiEvidenceCoverageReportVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok());
         assertEquals(
-                Article12CoverageReportVerifier.Reason.SCHEMA_VERSION_NEWER_THAN_VERIFIER,
+                AiEvidenceCoverageReportVerifier.Reason.SCHEMA_VERSION_NEWER_THAN_VERIFIER,
                 res.reason(),
                 "future-looking CarveTrace string must be classified as NEWER_THAN_VERIFIER,"
                         + " not as UNKNOWN");
@@ -175,14 +175,14 @@ class SchemaVersionAllowSetTest {
         byte[] fp = fingerprint(kp.getPublic());
         Article12CoverageReport unsigned =
                 buildSampleReport(fp).toBuilder().setSchemaVersion("attacker.forged.v1").build();
-        Attestation att = Article12CoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
+        Attestation att = AiEvidenceCoverageReportSigner.sign(unsigned, kp.getPrivate(), fp);
         Article12CoverageReport signed = unsigned.toBuilder().setAttestation(att).build();
 
-        Article12CoverageReportVerifier.Result res =
-                Article12CoverageReportVerifier.verify(signed, kp.getPublic());
+        AiEvidenceCoverageReportVerifier.Result res =
+                AiEvidenceCoverageReportVerifier.verify(signed, kp.getPublic());
         assertFalse(res.ok());
         assertEquals(
-                Article12CoverageReportVerifier.Reason.SCHEMA_VERSION_UNKNOWN,
+                AiEvidenceCoverageReportVerifier.Reason.SCHEMA_VERSION_UNKNOWN,
                 res.reason(),
                 "non-CarveTrace prefix must classify as UNKNOWN (forgery), not NEWER (version)");
         assertTrue(
@@ -196,16 +196,16 @@ class SchemaVersionAllowSetTest {
         // either every v0.3 report (LEGACY_V03 gone) or every v0.4 report (V04
         // gone). This test pins the set's contract.
         assertTrue(
-                Article12CoverageReportVerifier.SCHEMA_VERSIONS.contains(
-                        Article12CoverageReportVerifier.SCHEMA_VERSION_LEGACY_V03),
+                AiEvidenceCoverageReportVerifier.SCHEMA_VERSIONS.contains(
+                        AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_LEGACY_V03),
                 "v0.3 schema_version MUST remain in the allow-set indefinitely");
         assertTrue(
-                Article12CoverageReportVerifier.SCHEMA_VERSIONS.contains(
-                        Article12CoverageReportVerifier.SCHEMA_VERSION_V04),
+                AiEvidenceCoverageReportVerifier.SCHEMA_VERSIONS.contains(
+                        AiEvidenceCoverageReportVerifier.SCHEMA_VERSION_V04),
                 "v0.4 schema_version MUST be in the allow-set");
         assertEquals(
                 2,
-                Article12CoverageReportVerifier.SCHEMA_VERSIONS.size(),
+                AiEvidenceCoverageReportVerifier.SCHEMA_VERSIONS.size(),
                 "exactly two strings ; adding a third needs a deliberate v0.5 decision");
     }
 
@@ -222,13 +222,13 @@ class SchemaVersionAllowSetTest {
     }
 
     private static Article12CoverageReport buildSampleReport(byte[] fp) {
-        Article12CoverageBuilder b =
-                new Article12CoverageBuilder()
+        AiEvidenceCoverageBuilder b =
+                new AiEvidenceCoverageBuilder()
                         .producerId("acme-payments")
                         .producerKeyFingerprint(fp)
                         .period(1_700_000_000L, 1_710_000_000L)
                         .generatedAtHlc(1_711_000_000L);
-        for (String a : Article12CoverageBuilder.ALL_ARTICLES) {
+        for (String a : AiEvidenceCoverageBuilder.ALL_ARTICLES) {
             b.verdict(
                     ArticleVerdict.newBuilder()
                             .setArticleReference(a)

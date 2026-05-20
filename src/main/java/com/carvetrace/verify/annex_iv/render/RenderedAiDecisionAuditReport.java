@@ -12,9 +12,9 @@ import java.util.Objects;
  * supplement already carries its own {@link com.carvetrace.protocol.report.proto.Attestation}
  * field, so a single proto is the only input the renderers need.
  */
-public record RenderedAnnexIvSupplement(AnnexIvAuditTrailSupplement supplement) {
+public record RenderedAiDecisionAuditReport(AnnexIvAuditTrailSupplement supplement) {
 
-    public RenderedAnnexIvSupplement {
+    public RenderedAiDecisionAuditReport {
         Objects.requireNonNull(supplement, "supplement");
     }
 }

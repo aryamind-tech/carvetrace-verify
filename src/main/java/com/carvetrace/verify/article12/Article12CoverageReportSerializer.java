@@ -5,40 +5,31 @@
 package com.carvetrace.verify.article12;
 
 import com.carvetrace.protocol.report.proto.Article12CoverageReport;
-import com.google.protobuf.CodedOutputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 
 /**
- * Deterministic serializer + SHA-256 canonical hash for {@link Article12CoverageReport}. Mirrors
- * the AnnexIvSupplement / CanonicalReport serializer pattern. The {@code attestation} field is
- * cleared before hashing so the signing payload doesn't include the signature being computed.
+ * v0.3 alias for {@link AiEvidenceCoverageReportSerializer}. Static-method delegate — every public
+ * static API of the renamed class is re-exported here so v0.3 callers {@code
+ * Article12CoverageReportSerializer.serializeForSigning(...)} continue to compile.
+ *
+ * @deprecated since v0.4 ; use {@link AiEvidenceCoverageReportSerializer} instead. Will be removed
+ *     in v0.5 ({@code Sunset: 2027-01-01}).
  */
+@Deprecated(since = "0.4.0", forRemoval = true)
 public final class Article12CoverageReportSerializer {
 
     private Article12CoverageReportSerializer() {}
 
+    /**
+     * @see AiEvidenceCoverageReportSerializer#serializeForSigning(Article12CoverageReport)
+     */
     public static byte[] serializeForSigning(Article12CoverageReport r) {
-        Article12CoverageReport noAttestation = r.toBuilder().clearAttestation().build();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream(noAttestation.getSerializedSize());
-        CodedOutputStream cos = CodedOutputStream.newInstance(baos);
-        cos.useDeterministicSerialization();
-        try {
-            noAttestation.writeTo(cos);
-            cos.flush();
-        } catch (IOException e) {
-            throw new IllegalStateException("deterministic proto serialization failed", e);
-        }
-        return baos.toByteArray();
+        return AiEvidenceCoverageReportSerializer.serializeForSigning(r);
     }
 
+    /**
+     * @see AiEvidenceCoverageReportSerializer#canonicalHash(Article12CoverageReport)
+     */
     public static byte[] canonicalHash(Article12CoverageReport r) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(serializeForSigning(r));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
+        return AiEvidenceCoverageReportSerializer.canonicalHash(r);
     }
 }

@@ -19,8 +19,8 @@ import com.carvetrace.protocol.annex_iv.proto.ModelRegistrationSummary;
 import com.carvetrace.protocol.annex_iv.proto.TamperingObservation;
 import com.carvetrace.protocol.report.proto.Attestation;
 import com.carvetrace.protocol.report.proto.TsaAnchor;
-import com.carvetrace.verify.annex_iv.AnnexIvSupplementBuilder;
-import com.carvetrace.verify.annex_iv.AnnexIvSupplementSigner;
+import com.carvetrace.verify.annex_iv.AiDecisionAuditBuilder;
+import com.carvetrace.verify.annex_iv.AiDecisionAuditSigner;
 import com.google.protobuf.ByteString;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
@@ -34,14 +34,14 @@ import org.junit.jupiter.api.Test;
 /**
  * Pins the contract for the 4 Annex IV supplement renderers : (a) PDF reproducibility, (b) HTML +
  * Markdown carry the documented section headings, (c) each format roundtrips through {@link
- * RenderedAnnexIvSupplementParser} and recovers the original signed supplement, (d) the parser
+ * RenderedAiDecisionAuditReportParser} and recovers the original signed supplement, (d) the parser
  * rejects garbage input.
  */
-class AnnexIvSupplementRenderersTest {
+class AiDecisionAuditRenderersTest {
 
     private static KeyPair kp;
     private static byte[] fingerprint;
-    private static RenderedAnnexIvSupplement sample;
+    private static RenderedAiDecisionAuditReport sample;
 
     @BeforeAll
     static void setup() throws Exception {
@@ -137,7 +137,7 @@ class AnnexIvSupplementRenderersTest {
                         .build();
 
         AnnexIvAuditTrailSupplement unsigned =
-                new AnnexIvSupplementBuilder()
+                new AiDecisionAuditBuilder()
                         .supplementId("supp-2024-q1")
                         .generatedAt(1715817600000L, "2026-05-16T00:00:00Z")
                         .period(
@@ -162,17 +162,17 @@ class AnnexIvSupplementRenderersTest {
                         .tsaAnchors(List.of(anchor))
                         .build();
 
-        Attestation att = AnnexIvSupplementSigner.sign(unsigned, kp.getPrivate(), fingerprint);
+        Attestation att = AiDecisionAuditSigner.sign(unsigned, kp.getPrivate(), fingerprint);
         AnnexIvAuditTrailSupplement signed = unsigned.toBuilder().setAttestation(att).build();
-        sample = new RenderedAnnexIvSupplement(signed);
+        sample = new RenderedAiDecisionAuditReport(signed);
     }
 
     // ---- PDF reproducibility ----
 
     @Test
     void pdf_render_is_byte_reproducible() {
-        byte[] a = AnnexIvSupplementPdfRenderer.render(sample);
-        byte[] b = AnnexIvSupplementPdfRenderer.render(sample);
+        byte[] a = AiDecisionAuditPdfRenderer.render(sample);
+        byte[] b = AiDecisionAuditPdfRenderer.render(sample);
         assertArrayEquals(a, b, "Annex IV PDF MUST be byte-identical for identical inputs");
         assertEquals('%', (char) a[0]);
         assertEquals('P', (char) a[1]);
@@ -182,7 +182,7 @@ class AnnexIvSupplementRenderersTest {
 
     @Test
     void html_render_contains_expected_section_headings() {
-        byte[] html = AnnexIvSupplementHtmlRenderer.render(sample);
+        byte[] html = AiDecisionAuditHtmlRenderer.render(sample);
         String s = new String(html, StandardCharsets.UTF_8);
         assertTrue(s.contains("AI Act Annex IV Audit Trail Supplement"), "title missing");
         assertTrue(s.contains("Section 1"), "Section 1 heading missing");
@@ -193,13 +193,13 @@ class AnnexIvSupplementRenderersTest {
         assertTrue(s.contains("Section 6"), "Section 6 heading missing");
         assertTrue(s.contains("VERIFIED"), "integrity verdict missing");
         assertTrue(
-                s.contains(AnnexIvSupplementHtmlRenderer.MIME_TYPE),
+                s.contains(AiDecisionAuditHtmlRenderer.MIME_TYPE),
                 "embedded attestation MIME type missing");
     }
 
     @Test
     void markdown_render_contains_expected_section_headings() {
-        byte[] md = AnnexIvSupplementMarkdownRenderer.render(sample);
+        byte[] md = AiDecisionAuditMarkdownRenderer.render(sample);
         String s = new String(md, StandardCharsets.UTF_8);
         assertTrue(s.contains("# AI Act Annex IV Audit Trail Supplement"), "title missing");
         assertTrue(s.contains("## Section 1"), "Section 1 missing");
@@ -209,10 +209,10 @@ class AnnexIvSupplementRenderersTest {
         assertTrue(s.contains("## Section 5"), "Section 5 missing");
         assertTrue(s.contains("## Section 6"), "Section 6 missing");
         assertTrue(
-                s.contains(AnnexIvSupplementMarkdownRenderer.ATTESTATION_BEGIN),
+                s.contains(AiDecisionAuditMarkdownRenderer.ATTESTATION_BEGIN),
                 "attestation begin delimiter missing");
         assertTrue(
-                s.contains(AnnexIvSupplementMarkdownRenderer.ATTESTATION_END),
+                s.contains(AiDecisionAuditMarkdownRenderer.ATTESTATION_END),
                 "attestation end delimiter missing");
     }
 
@@ -220,41 +220,41 @@ class AnnexIvSupplementRenderersTest {
 
     @Test
     void json_render_roundtrips_via_parser() {
-        byte[] json = AnnexIvSupplementJsonRenderer.render(sample);
+        byte[] json = AiDecisionAuditJsonRenderer.render(sample);
         assertEquals(
-                RenderedAnnexIvSupplementParser.Format.JSON,
-                RenderedAnnexIvSupplementParser.detectFormat(json));
-        RenderedAnnexIvSupplement recovered = RenderedAnnexIvSupplementParser.parse(json);
+                RenderedAiDecisionAuditReportParser.Format.JSON,
+                RenderedAiDecisionAuditReportParser.detectFormat(json));
+        RenderedAiDecisionAuditReport recovered = RenderedAiDecisionAuditReportParser.parse(json);
         assertEquals(sample.supplement(), recovered.supplement());
     }
 
     @Test
     void html_render_roundtrips_via_parser() {
-        byte[] html = AnnexIvSupplementHtmlRenderer.render(sample);
+        byte[] html = AiDecisionAuditHtmlRenderer.render(sample);
         assertEquals(
-                RenderedAnnexIvSupplementParser.Format.HTML,
-                RenderedAnnexIvSupplementParser.detectFormat(html));
-        RenderedAnnexIvSupplement recovered = RenderedAnnexIvSupplementParser.parse(html);
+                RenderedAiDecisionAuditReportParser.Format.HTML,
+                RenderedAiDecisionAuditReportParser.detectFormat(html));
+        RenderedAiDecisionAuditReport recovered = RenderedAiDecisionAuditReportParser.parse(html);
         assertEquals(sample.supplement(), recovered.supplement());
     }
 
     @Test
     void pdf_render_roundtrips_via_parser() {
-        byte[] pdf = AnnexIvSupplementPdfRenderer.render(sample);
+        byte[] pdf = AiDecisionAuditPdfRenderer.render(sample);
         assertEquals(
-                RenderedAnnexIvSupplementParser.Format.PDF,
-                RenderedAnnexIvSupplementParser.detectFormat(pdf));
-        RenderedAnnexIvSupplement recovered = RenderedAnnexIvSupplementParser.parse(pdf);
+                RenderedAiDecisionAuditReportParser.Format.PDF,
+                RenderedAiDecisionAuditReportParser.detectFormat(pdf));
+        RenderedAiDecisionAuditReport recovered = RenderedAiDecisionAuditReportParser.parse(pdf);
         assertEquals(sample.supplement(), recovered.supplement());
     }
 
     @Test
     void markdown_render_roundtrips_via_parser() {
-        byte[] md = AnnexIvSupplementMarkdownRenderer.render(sample);
+        byte[] md = AiDecisionAuditMarkdownRenderer.render(sample);
         assertEquals(
-                RenderedAnnexIvSupplementParser.Format.MARKDOWN,
-                RenderedAnnexIvSupplementParser.detectFormat(md));
-        RenderedAnnexIvSupplement recovered = RenderedAnnexIvSupplementParser.parse(md);
+                RenderedAiDecisionAuditReportParser.Format.MARKDOWN,
+                RenderedAiDecisionAuditReportParser.detectFormat(md));
+        RenderedAiDecisionAuditReport recovered = RenderedAiDecisionAuditReportParser.parse(md);
         assertEquals(sample.supplement(), recovered.supplement());
     }
 
@@ -262,7 +262,7 @@ class AnnexIvSupplementRenderersTest {
     void parser_rejects_random_bytes() {
         byte[] junk = new byte[] {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08};
         assertThrows(
-                AnnexIvSupplementParseException.class,
-                () -> RenderedAnnexIvSupplementParser.parse(junk));
+                AiDecisionAuditParseException.class,
+                () -> RenderedAiDecisionAuditReportParser.parse(junk));
     }
 }

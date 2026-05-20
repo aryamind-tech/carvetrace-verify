@@ -16,7 +16,7 @@ import com.carvetrace.protocol.ai.proto.OperatorType;
 import com.google.protobuf.ByteString;
 import org.junit.jupiter.api.Test;
 
-class Article122aAuditTest {
+class OperatorSessionAuditTest {
 
     private static OperatorIdentity validHumanOperator() {
         return OperatorIdentity.newBuilder()
@@ -50,29 +50,30 @@ class Article122aAuditTest {
 
     @Test
     void honest_session_with_human_operator_passes() {
-        Article122aAudit.Verdict v =
-                Article122aAudit.audit(
+        OperatorSessionAudit.Verdict v =
+                OperatorSessionAudit.audit(
                         startedWith(validHumanOperator()).build(), endedAt(2000L).build());
         assertTrue(v.ok(), () -> v.summary());
     }
 
     @Test
     void missing_operator_fails_strict_audit() {
-        Article122aAudit.Verdict v =
-                Article122aAudit.audit(startedWith(null).build(), endedAt(2000L).build());
+        OperatorSessionAudit.Verdict v =
+                OperatorSessionAudit.audit(startedWith(null).build(), endedAt(2000L).build());
         assertFalse(v.ok());
         assertTrue(
                 v.findings().stream()
                         .anyMatch(
                                 f ->
-                                        f.item() == Article122aAudit.Item.OPERATOR_PRESENT
+                                        f.item() == OperatorSessionAudit.Item.OPERATOR_PRESENT
                                                 && !f.ok()));
     }
 
     @Test
     void missing_operator_passes_permissive_audit() {
-        Article122aAudit.Verdict v =
-                Article122aAudit.auditPermissive(startedWith(null).build(), endedAt(2000L).build());
+        OperatorSessionAudit.Verdict v =
+                OperatorSessionAudit.auditPermissive(
+                        startedWith(null).build(), endedAt(2000L).build());
         assertTrue(v.ok(), () -> v.summary());
     }
 
@@ -80,14 +81,14 @@ class Article122aAuditTest {
     void clear_text_email_pseudonym_fails_privacy_check() {
         OperatorIdentity leaky =
                 validHumanOperator().toBuilder().setOperatorPseudonym("alice@example.com").build();
-        Article122aAudit.Verdict v =
-                Article122aAudit.audit(startedWith(leaky).build(), endedAt(2000L).build());
+        OperatorSessionAudit.Verdict v =
+                OperatorSessionAudit.audit(startedWith(leaky).build(), endedAt(2000L).build());
         assertFalse(v.ok());
         assertTrue(
                 v.findings().stream()
                         .anyMatch(
                                 f ->
-                                        f.item() == Article122aAudit.Item.OPERATOR_PSEUDONYMIZED
+                                        f.item() == OperatorSessionAudit.Item.OPERATOR_PSEUDONYMIZED
                                                 && !f.ok()));
     }
 
@@ -97,26 +98,29 @@ class Article122aAuditTest {
                 validHumanOperator().toBuilder()
                         .setType(OperatorType.OPERATOR_TYPE_UNSPECIFIED)
                         .build();
-        Article122aAudit.Verdict v =
-                Article122aAudit.audit(startedWith(weak).build(), endedAt(2000L).build());
+        OperatorSessionAudit.Verdict v =
+                OperatorSessionAudit.audit(startedWith(weak).build(), endedAt(2000L).build());
         assertFalse(v.ok());
         assertTrue(
                 v.findings().stream()
                         .anyMatch(
                                 f ->
-                                        f.item() == Article122aAudit.Item.OPERATOR_TYPE_DECLARED
+                                        f.item() == OperatorSessionAudit.Item.OPERATOR_TYPE_DECLARED
                                                 && !f.ok()));
     }
 
     @Test
     void missing_hlc_fails_period_check() {
         AiSessionEnded zeroEnd = endedAt(0L).build();
-        Article122aAudit.Verdict v =
-                Article122aAudit.audit(startedWith(validHumanOperator()).build(), zeroEnd);
+        OperatorSessionAudit.Verdict v =
+                OperatorSessionAudit.audit(startedWith(validHumanOperator()).build(), zeroEnd);
         assertFalse(v.ok());
         assertTrue(
                 v.findings().stream()
-                        .anyMatch(f -> f.item() == Article122aAudit.Item.PERIOD_OF_USE && !f.ok()));
+                        .anyMatch(
+                                f ->
+                                        f.item() == OperatorSessionAudit.Item.PERIOD_OF_USE
+                                                && !f.ok()));
     }
 
     @Test
@@ -139,7 +143,7 @@ class Article122aAuditTest {
                                         .setReason("shift_change")
                                         .build())
                         .build();
-        Article122aAudit.Verdict v = Article122aAudit.audit(startedWith(a).build(), ended);
+        OperatorSessionAudit.Verdict v = OperatorSessionAudit.audit(startedWith(a).build(), ended);
         assertTrue(v.ok(), () -> v.summary());
     }
 
@@ -156,13 +160,13 @@ class Article122aAuditTest {
                                         .setToOperator(a)
                                         .build())
                         .build();
-        Article122aAudit.Verdict v = Article122aAudit.audit(startedWith(a).build(), ended);
+        OperatorSessionAudit.Verdict v = OperatorSessionAudit.audit(startedWith(a).build(), ended);
         assertFalse(v.ok());
         assertTrue(
                 v.findings().stream()
                         .anyMatch(
                                 f ->
-                                        f.item() == Article122aAudit.Item.HANDOVERS_CONSISTENT
+                                        f.item() == OperatorSessionAudit.Item.HANDOVERS_CONSISTENT
                                                 && !f.ok()));
     }
 
@@ -191,13 +195,13 @@ class Article122aAuditTest {
                                         .setToOperator(b)
                                         .build())
                         .build();
-        Article122aAudit.Verdict v = Article122aAudit.audit(startedWith(a).build(), ended);
+        OperatorSessionAudit.Verdict v = OperatorSessionAudit.audit(startedWith(a).build(), ended);
         assertFalse(v.ok());
         assertTrue(
                 v.findings().stream()
                         .anyMatch(
                                 f ->
-                                        f.item() == Article122aAudit.Item.HANDOVERS_CONSISTENT
+                                        f.item() == OperatorSessionAudit.Item.HANDOVERS_CONSISTENT
                                                 && !f.ok()));
     }
 }
