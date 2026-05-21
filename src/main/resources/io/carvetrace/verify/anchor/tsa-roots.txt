@@ -1,8 +1,22 @@
-# TSA root bundle manifest (D50.5, prompt 09.14).
+# TSA root bundle manifest (SERVICE_MODE TSA-hardening B2, 2026-05-21).
 #
 # Each non-comment line names a PEM file in this directory that contains a
-# trusted RFC 3161 timestamping authority root (or signing) certificate.
-# The bundle ships empty in v0.1.0 — operators bring their own TSA roots
-# via TsaTrustStore.addPem(...) for now. Future Carvetrace releases may add
-# well-known TSA roots (DigiCert, Sectigo, GlobalSign, FreeTSA) here once
-# we negotiate a redistribution stance with each issuer.
+# trusted RFC 3161 timestamping authority root certificate. The bundle ships
+# the seven roots below by default ; operators can override the entire set
+# via the carvetrace.verify.tsa.trust-store-path config property (a directory
+# of PEM files at deploy time) when they want a stricter or different posture.
+#
+# Six of the seven are eIDAS-qualified QTSPs from carvetrace-trust-roots (the
+# auditor-grade defaults for production deployments). The seventh, freetsa, is
+# a RECOGNISED-BUT-NOT-QUALIFIED root for demo / fixture / sample-bundle use ;
+# operators wanting qualified-only verification REMOVE this PEM from their
+# deploy-time bundle. The qualification distinction is exposed via the v0.4
+# TsaAnchor.qualification_oid field (O1) so reports never misrepresent a
+# FreeTSA anchor as qualified.
+digicert.pem
+globalsign.pem
+infocert.pem
+sectigo.pem
+swisssign.pem
+universign.pem
+freetsa.pem

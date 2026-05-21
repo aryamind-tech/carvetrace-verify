@@ -6,12 +6,27 @@ package com.carvetrace.verify.tsa;
 
 import com.carvetrace.protocol.report.proto.TsaAnchor;
 import com.carvetrace.verify.anchor.TsaTrustStore;
+import java.security.cert.CertPath;
+import java.security.cert.CertPathBuilder;
+import java.security.cert.CertPathValidator;
+import java.security.cert.CertStore;
+import java.security.cert.CollectionCertStoreParameters;
+import java.security.cert.PKIXBuilderParameters;
+import java.security.cert.PKIXCertPathBuilderResult;
+import java.security.cert.TrustAnchor;
+import java.security.cert.X509CertSelector;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import org.bouncycastle.cert.X509CertificateHolder;
+import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cms.CMSSignedData;
 import org.bouncycastle.cms.SignerInformation;
 import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoVerifierBuilder;
@@ -107,30 +122,51 @@ public final class TsaAnchorVerifier {
                         "TSA token carries no embedded certificate",
                         null);
             }
+            // Convert all embedded BC cert holders to JCA X509Certificate. The first one
+            // (signerHolder) is the leaf used to crypto-verify the CMS signature ; the rest
+            // are intermediates that the PKIX builder may need to chain back to a trust root.
+            JcaX509CertificateConverter conv = new JcaX509CertificateConverter();
             X509CertificateHolder signerHolder = certs.iterator().next();
-            X509Certificate signerCert =
-                    new org.bouncycastle.cert.jcajce.JcaX509CertificateConverter()
-                            .getCertificate(signerHolder);
-            // v0.1.2 — strict trust check : if a trustStore is supplied, the TSA cert MUST
-            // be present in it (or be issued by something in it).
+            X509Certificate signerCert = conv.getCertificate(signerHolder);
+            List<X509Certificate> embeddedCerts = new ArrayList<>();
+            for (X509CertificateHolder h : certs) {
+                embeddedCerts.add(conv.getCertificate(h));
+            }
+            // SERVICE_MODE TSA-hardening B2 — PKIX CertPath validation (replaces the v0.1.2
+            // DN-string-match weakness). The previous check matched the TSA leaf's issuer
+            // DN against a trust-root subject DN ; a fabricated TSA with a forged issuer DN
+            // string + its own keypair would pass that check AND the subsequent CMS verify
+            // (the CMS verify uses the FABRICATED cert's public key, which trivially
+            // verifies its own signature). Real PKIX validation requires the issuing
+            // cert's PUBLIC KEY to have cryptographically signed the leaf — that's the
+            // crypto chain the DN-match was bypassing. Audit-grade fix.
             if (trustStore != null && !trustStore.isEmpty()) {
-                boolean trusted = false;
-                for (X509Certificate trusted_cert : trustStore.certificates()) {
-                    if (trusted_cert.equals(signerCert)) {
-                        trusted = true;
-                        break;
+                try {
+                    Set<TrustAnchor> anchors = new HashSet<>();
+                    for (X509Certificate t : trustStore.certificates()) {
+                        anchors.add(new TrustAnchor(t, null));
                     }
-                    // Issuer-DN match : the TSA leaf cert's issuer DN equals a trusted root
-                    // cert's subject DN. Sufficient for pinned-roots usage ; full chain
-                    // building (CertPathValidator) is a v0.2 enhancement.
-                    if (signerCert
-                            .getIssuerX500Principal()
-                            .equals(trusted_cert.getSubjectX500Principal())) {
-                        trusted = true;
-                        break;
-                    }
-                }
-                if (!trusted) {
+                    X509CertSelector leafSelector = new X509CertSelector();
+                    leafSelector.setCertificate(signerCert);
+                    PKIXBuilderParameters pkixParams =
+                            new PKIXBuilderParameters(anchors, leafSelector);
+                    // Skip CRL/OCSP for now — offline verification is the v0.4 posture ; live
+                    // revocation is a v0.5 follow-up (needs network access + CRL distribution
+                    // point handling). Cert expiry vs token genTime is still enforced via the
+                    // PKIX validator's notBefore/notAfter checks anchored at the token's
+                    // genTime instant.
+                    pkixParams.setRevocationEnabled(false);
+                    pkixParams.setDate(Date.from(info.getGenTime().toInstant()));
+                    pkixParams.addCertStore(
+                            CertStore.getInstance(
+                                    "Collection",
+                                    new CollectionCertStoreParameters(embeddedCerts)));
+                    CertPathBuilder builder = CertPathBuilder.getInstance("PKIX");
+                    PKIXCertPathBuilderResult buildResult =
+                            (PKIXCertPathBuilderResult) builder.build(pkixParams);
+                    CertPath path = buildResult.getCertPath();
+                    CertPathValidator.getInstance("PKIX").validate(path, pkixParams);
+                } catch (Exception pkix) {
                     return new AnchorResult(
                             false,
                             Reason.UNTRUSTED_TSA_CERT,
@@ -138,7 +174,8 @@ public final class TsaAnchorVerifier {
                                     + signerCert.getSubjectX500Principal()
                                     + ", issuer="
                                     + signerCert.getIssuerX500Principal()
-                                    + ") not in the supplied trust store",
+                                    + ") does not chain to any root in the trust store : "
+                                    + pkix.getMessage(),
                             null);
                 }
             }

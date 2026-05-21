@@ -18,6 +18,8 @@ package com.carvetrace.verify.anchor;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
@@ -26,6 +28,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Trust store for RFC 3161 trusted-timestamp authority signing certificates (D50.5, prompt 09.14).
@@ -54,6 +58,8 @@ import java.util.Objects;
  */
 public final class TsaTrustStore {
 
+    private static final Logger LOG = Logger.getLogger(TsaTrustStore.class.getName());
+
     private final List<X509Certificate> certs = new ArrayList<>();
 
     private TsaTrustStore() {}
@@ -61,6 +67,76 @@ public final class TsaTrustStore {
     /** Empty trust store. Caller adds certs explicitly. */
     public static TsaTrustStore empty() {
         return new TsaTrustStore();
+    }
+
+    /**
+     * SERVICE_MODE TSA-hardening B2 — deploy-time trust store loader. If {@code trustStorePath} is
+     * non-null AND points at a readable directory, loads every {@code .pem} / {@code .crt} file
+     * from it (operator-provided roots). Otherwise falls back to {@link #defaultBundledRoots()}
+     * (the seven roots shipped in carvetrace-verify resources : six eIDAS QTSPs from
+     * carvetrace-trust-roots plus FreeTSA as a recognised-but-not-qualified root for demo / fixture
+     * use).
+     *
+     * <p>Lets operators pin a stricter / different trust posture at deploy time WITHOUT rebuilding
+     * the JAR. Configuration property surface lives in spring-boot-starter's {@code
+     * carvetrace.verify.tsa.trust-store-path}.
+     */
+    public static TsaTrustStore loadFromPathOrBundled(Path trustStorePath) {
+        if (trustStorePath != null && Files.isDirectory(trustStorePath)) {
+            TsaTrustStore store = new TsaTrustStore();
+            int loaded = 0;
+            try (var stream = Files.newDirectoryStream(trustStorePath, "*.{pem,crt,cer}")) {
+                for (Path pem : stream) {
+                    try (InputStream in = Files.newInputStream(pem)) {
+                        int before = store.certs.size();
+                        store.addPem(in);
+                        int added = store.certs.size() - before;
+                        loaded += added;
+                        if (added > 0) {
+                            LOG.fine(
+                                    "TsaTrustStore : loaded "
+                                            + added
+                                            + " cert(s) from "
+                                            + pem.getFileName());
+                        }
+                    } catch (IOException | CertificateException e) {
+                        LOG.log(
+                                Level.WARNING,
+                                "TsaTrustStore : skipping malformed PEM at "
+                                        + pem
+                                        + " : "
+                                        + e.getMessage());
+                    }
+                }
+            } catch (IOException e) {
+                LOG.log(
+                        Level.WARNING,
+                        "TsaTrustStore : could not enumerate "
+                                + trustStorePath
+                                + " ; falling back to bundled defaults",
+                        e);
+                return defaultBundledRoots();
+            }
+            LOG.info(
+                    "TsaTrustStore : "
+                            + loaded
+                            + " trust root(s) loaded from "
+                            + trustStorePath
+                            + " (deploy-time configured)");
+            // If the operator-supplied directory was empty / unparseable, fall back to
+            // bundled rather than ship an empty store that fails-closed on every anchor.
+            // FLAG : an operator who INTENDS empty should set
+            // carvetrace.verify.tsa.allow-unverified-anchors=true explicitly.
+            if (loaded == 0) {
+                LOG.warning(
+                        "TsaTrustStore : 0 certs loaded from "
+                                + trustStorePath
+                                + " ; falling back to bundled defaults");
+                return defaultBundledRoots();
+            }
+            return store;
+        }
+        return defaultBundledRoots();
     }
 
     /**
