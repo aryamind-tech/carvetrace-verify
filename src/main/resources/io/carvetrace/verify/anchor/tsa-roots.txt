@@ -1,22 +1,24 @@
-# TSA root bundle manifest (SERVICE_MODE TSA-hardening B2, 2026-05-21).
+# TSA root bundle manifest (SERVICE_MODE TSA-hardening B2 + B3 fail-closed
+# cleanup, 2026-05-21).
 #
 # Each non-comment line names a PEM file in this directory that contains a
-# trusted RFC 3161 timestamping authority root certificate. The bundle ships
-# the seven roots below by default ; operators can override the entire set
-# via the carvetrace.verify.tsa.trust-store-path config property (a directory
-# of PEM files at deploy time) when they want a stricter or different posture.
+# trusted RFC 3161 timestamping authority root certificate. Operators can
+# override the entire set via the carvetrace.verify.tsa.trust-store-path
+# config property (a directory of PEM files at deploy time) when they want a
+# stricter or different posture.
 #
-# Six of the seven are eIDAS-qualified QTSPs from carvetrace-trust-roots (the
-# auditor-grade defaults for production deployments). The seventh, freetsa, is
-# a RECOGNISED-BUT-NOT-QUALIFIED root for demo / fixture / sample-bundle use ;
-# operators wanting qualified-only verification REMOVE this PEM from their
-# deploy-time bundle. The qualification distinction is exposed via the v0.4
-# TsaAnchor.qualification_oid field (O1) so reports never misrepresent a
-# FreeTSA anchor as qualified.
+# FAIL-CLOSED POSTURE : this bundle lists ONLY real root certificates.
+# Operator-fetch-pending QTSP placeholders (InfoCert / SwissSign / Universign)
+# were removed in the B3 cleanup — a fail-closed verifier must not enumerate
+# untrusted authorities as trusted. Real QTSP roots are added one-by-one as
+# customers bring tokens issued under them ; see
+# carvetrace-trust-roots/README.md for the fetch path.
+#
+# Four roots ship by default. None are eIDAS-qualified — DigiCert / GlobalSign
+# / Sectigo / FreeTSA are recognised-but-not-qualified RFC 3161 roots. The
+# qualification distinction is exposed via the v0.4 TsaAnchor.qualification_oid
+# field (O1) so reports never misrepresent an anchor as qualified.
 digicert.pem
 globalsign.pem
-infocert.pem
 sectigo.pem
-swisssign.pem
-universign.pem
 freetsa.pem

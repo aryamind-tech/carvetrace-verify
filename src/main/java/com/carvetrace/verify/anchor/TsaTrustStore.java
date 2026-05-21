@@ -72,10 +72,14 @@ public final class TsaTrustStore {
     /**
      * SERVICE_MODE TSA-hardening B2 — deploy-time trust store loader. If {@code trustStorePath} is
      * non-null AND points at a readable directory, loads every {@code .pem} / {@code .crt} file
-     * from it (operator-provided roots). Otherwise falls back to {@link #defaultBundledRoots()}
-     * (the seven roots shipped in carvetrace-verify resources : six eIDAS QTSPs from
-     * carvetrace-trust-roots plus FreeTSA as a recognised-but-not-qualified root for demo / fixture
-     * use).
+     * from it (operator-provided roots). Otherwise falls back to {@link #defaultBundledRoots()}.
+     *
+     * <p>B3 fail-closed cleanup (2026-05-21) : the bundled default ships ONLY real root
+     * certificates (DigiCert / GlobalSign / Sectigo / FreeTSA). The earlier B2 cut had placeholder
+     * PEMs for InfoCert / SwissSign / Universign — those were operator-fetch markers, not trust
+     * claims, and have been removed. A fail-closed verifier must not enumerate authorities it does
+     * not actually trust. Real QTSP roots are added one-by-one as customers bring tokens issued
+     * under them ; see carvetrace-trust-roots/README.md for the fetch path.
      *
      * <p>Lets operators pin a stricter / different trust posture at deploy time WITHOUT rebuilding
      * the JAR. Configuration property surface lives in spring-boot-starter's {@code
