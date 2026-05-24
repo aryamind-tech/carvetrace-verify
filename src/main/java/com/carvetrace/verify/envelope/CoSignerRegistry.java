@@ -23,7 +23,7 @@ import java.util.Objects;
 
 /**
  * Verifier-side registry of co-signer public keys, keyed by {@code Signature.signer_id} bytes. The
- * producer-side sibling lives in {@code carvetrace-sdk-java-pro}'s {@code MultiPartySignerRegistry}
+ * producer-side sibling lives in {@code carvetrace-sdk-java}'s {@code MultiPartySignerRegistry}
  * (which keys by alias and holds private signers). For the verifier we only need lookups: given the
  * {@code signer_id} carried in a {@code Signature}, return the {@link PublicKey} to verify with.
  * Unknown {@code signer_id} signals an unregistered co-signer, which the verifier surfaces as a
