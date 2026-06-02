@@ -19,6 +19,7 @@ import com.carvetrace.protocol.report.proto.OperationalSummary;
 import com.carvetrace.protocol.report.proto.RepresentativeSample;
 import com.carvetrace.protocol.report.proto.TsaAnchor;
 import com.carvetrace.protocol.report.proto.TsaCoverage;
+import com.carvetrace.verify.article12.classifier.RenderDecorations;
 import com.google.protobuf.ByteString;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -227,13 +228,17 @@ public final class AiDecisionAuditMarkdownRenderer {
         sb.append("### Decision counts\n\n");
         sb.append("Total events : ").append(os.getTotalEvents()).append("\n\n");
         if (os.getCountsByEventTypeCount() > 0) {
-            sb.append("| Event type (schema_hash hex) | Count |\n|---|---|\n");
+            // B1 — classifier-resolve hex schema_hash → label at render time.
+            sb.append("| Event type | Count |\n|---|---|\n");
             for (OperationalSummary.EventTypeCount c : os.getCountsByEventTypeList()) {
-                sb.append("| `")
-                        .append(shortHexString(c.getEventType()))
-                        .append("` | ")
-                        .append(c.getCount())
-                        .append(" |\n");
+                String label = RenderDecorations.eventTypeLabel(c.getEventType());
+                boolean isHex = label.equals(c.getEventType());
+                if (isHex) {
+                    sb.append("| `").append(shortHexString(c.getEventType())).append("` | ");
+                } else {
+                    sb.append("| ").append(label).append(" | ");
+                }
+                sb.append(c.getCount()).append(" |\n");
             }
             sb.append("\n");
         }
@@ -244,18 +249,22 @@ public final class AiDecisionAuditMarkdownRenderer {
                 sb.append("| ")
                         .append(m.getModelId())
                         .append(" | ")
-                        .append(m.getModelVersion())
+                        .append(RenderDecorations.modelVersionOrDash(m.getModelVersion()))
                         .append(" | ")
                         .append(m.getEventCount())
                         .append(" |\n");
             }
             sb.append("\n");
         }
-        if (os.getOutcomeDistributionCount() > 0) {
+        // A2 — filter undecoded_schema_hash=... sentinel rows.
+        java.util.List<OperationalSummary.DecisionOutcomeDistribution> outcomeRows =
+                os.getOutcomeDistributionList().stream()
+                        .filter(d -> !RenderDecorations.isUndecodedSentinel(d.getOutcome()))
+                        .toList();
+        if (!outcomeRows.isEmpty()) {
             sb.append("### Decision outcome distribution (decoded sample)\n\n");
             sb.append("| Outcome | Count |\n|---|---|\n");
-            for (OperationalSummary.DecisionOutcomeDistribution d :
-                    os.getOutcomeDistributionList()) {
+            for (OperationalSummary.DecisionOutcomeDistribution d : outcomeRows) {
                 sb.append("| ")
                         .append(d.getOutcome())
                         .append(" | ")
@@ -493,17 +502,19 @@ public final class AiDecisionAuditMarkdownRenderer {
                     .append("` | ")
                     .append(d.getTimestampIso())
                     .append(" | ")
-                    .append(d.getActor().getId())
-                    .append(" v")
-                    .append(d.getActor().getVersion())
-                    .append(" (")
-                    .append(d.getActor().getType())
-                    .append(") | ")
+                    .append(
+                            RenderDecorations.actorDisplay(
+                                    d.getActor().getId(),
+                                    d.getActor().getVersion(),
+                                    d.getActor().getType()))
+                    .append(" | ")
                     .append(d.getSubject().getType())
                     .append(" / `")
                     .append(shortHexString(d.getSubject().getPseudonymizedId()))
                     .append("` | ")
-                    .append(d.getDecision().getSelectedOption())
+                    .append(
+                            RenderDecorations.decisionOptionOrDash(
+                                    d.getDecision().getSelectedOption()))
                     .append(" (conf ")
                     .append(formatDouble(d.getDecision().getConfidence()))
                     .append(") | ");

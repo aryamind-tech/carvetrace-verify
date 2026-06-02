@@ -19,6 +19,7 @@ import com.carvetrace.protocol.report.proto.OperationalSummary;
 import com.carvetrace.protocol.report.proto.RepresentativeSample;
 import com.carvetrace.protocol.report.proto.TsaAnchor;
 import com.carvetrace.protocol.report.proto.TsaCoverage;
+import com.carvetrace.verify.article12.classifier.RenderDecorations;
 import com.google.protobuf.ByteString;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -380,10 +381,16 @@ public final class AiDecisionAuditHtmlRenderer {
         sb.append("<h3>Decision counts</h3>\n");
         sb.append("<p>Total events : ").append(os.getTotalEvents()).append("</p>\n");
         if (os.getCountsByEventTypeCount() > 0) {
-            sb.append("<table>\n<tr><th>Event type (schema_hash hex)</th><th>Count</th></tr>\n");
+            // B1 — classifier-resolve hex schema_hash → human label at render time. See
+            // {@link RenderDecorations} for the shared chantier-Y' decoration helpers.
+            sb.append("<table>\n<tr><th>Event type</th><th>Count</th></tr>\n");
             for (OperationalSummary.EventTypeCount c : os.getCountsByEventTypeList()) {
-                sb.append("<tr><td class=\"hash\">")
-                        .append(shortHexString(c.getEventType()))
+                String label = RenderDecorations.eventTypeLabel(c.getEventType());
+                boolean isHex = label.equals(c.getEventType());
+                sb.append("<tr><td")
+                        .append(isHex ? " class=\"hash\"" : "")
+                        .append(">")
+                        .append(escape(isHex ? shortHexString(c.getEventType()) : label))
                         .append("</td><td>")
                         .append(c.getCount())
                         .append("</td></tr>\n");
@@ -397,18 +404,22 @@ public final class AiDecisionAuditHtmlRenderer {
                 sb.append("<tr><td>")
                         .append(escape(m.getModelId()))
                         .append("</td><td>")
-                        .append(escape(m.getModelVersion()))
+                        .append(escape(RenderDecorations.modelVersionOrDash(m.getModelVersion())))
                         .append("</td><td>")
                         .append(m.getEventCount())
                         .append("</td></tr>\n");
             }
             sb.append("</table>\n");
         }
-        if (os.getOutcomeDistributionCount() > 0) {
+        // A2 — filter undecoded_schema_hash=... sentinel rows ; section omitted if all sentinels.
+        java.util.List<OperationalSummary.DecisionOutcomeDistribution> outcomeRows =
+                os.getOutcomeDistributionList().stream()
+                        .filter(d -> !RenderDecorations.isUndecodedSentinel(d.getOutcome()))
+                        .toList();
+        if (!outcomeRows.isEmpty()) {
             sb.append("<h3>Decision outcome distribution (decoded sample)</h3>\n");
             sb.append("<table>\n<tr><th>Outcome</th><th>Count</th></tr>\n");
-            for (OperationalSummary.DecisionOutcomeDistribution d :
-                    os.getOutcomeDistributionList()) {
+            for (OperationalSummary.DecisionOutcomeDistribution d : outcomeRows) {
                 sb.append("<tr><td>")
                         .append(escape(d.getOutcome()))
                         .append("</td><td>")
@@ -679,17 +690,21 @@ public final class AiDecisionAuditHtmlRenderer {
                     .append("</td><td>")
                     .append(escape(d.getTimestampIso()))
                     .append("</td><td>")
-                    .append(escape(d.getActor().getId()))
-                    .append(" v")
-                    .append(escape(d.getActor().getVersion()))
-                    .append(" (")
-                    .append(escape(d.getActor().getType()))
-                    .append(")</td><td>")
+                    .append(
+                            escape(
+                                    RenderDecorations.actorDisplay(
+                                            d.getActor().getId(),
+                                            d.getActor().getVersion(),
+                                            d.getActor().getType())))
+                    .append("</td><td>")
                     .append(escape(d.getSubject().getType()))
                     .append(" / <code class=\"hash\">")
                     .append(shortHexString(d.getSubject().getPseudonymizedId()))
                     .append("</code></td><td>")
-                    .append(escape(d.getDecision().getSelectedOption()))
+                    .append(
+                            escape(
+                                    RenderDecorations.decisionOptionOrDash(
+                                            d.getDecision().getSelectedOption())))
                     .append(" (conf ")
                     .append(formatDouble(d.getDecision().getConfidence()))
                     .append(")</td><td>");

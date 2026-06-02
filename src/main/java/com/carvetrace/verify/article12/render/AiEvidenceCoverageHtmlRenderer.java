@@ -11,6 +11,7 @@ import com.carvetrace.protocol.report.proto.OperationalSummary;
 import com.carvetrace.protocol.report.proto.RepresentativeSample;
 import com.carvetrace.protocol.report.proto.TsaAnchor;
 import com.carvetrace.protocol.report.proto.TsaCoverage;
+import com.carvetrace.verify.article12.classifier.RenderDecorations;
 import com.google.protobuf.ByteString;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -89,48 +90,84 @@ public final class AiEvidenceCoverageHtmlRenderer {
         return sb.toString();
     }
 
-    // CSS shared with audit shape — keep the visual identity consistent.
+    // Design tokens ported from carvetrace-site/src/styles/global.css.
+    // Font stack uses Inter with system-ui fallbacks (the renderer doesn't ship Inter TTFs —
+    // openhtmltopdf doesn't read woff2 ; embedding TTF is a separate polish iteration). The
+    // structural typography / spacing / palette upgrade lands today ; PDFs without Inter installed
+    // fall back to system-ui (Liberation Sans on Linux servers) which preserves the hierarchy
+    // intent at the cost of letterform identity.
     private static String css() {
-        return "html, body { margin: 0; padding: 0; background: #ffffff; color: #1a1a1a; }\n"
-                + "body { font-family: 'Georgia', serif; font-size: 11pt; line-height: 1.45; }\n"
-                + "main.carve-report { max-width: 720px; margin: 0 auto; padding: 24pt; }\n"
-                + "h1 { font-size: 18pt; margin: 0 0 4pt 0; font-weight: normal; }\n"
-                + "h2 { font-size: 13pt; margin: 18pt 0 6pt 0; font-weight: bold;"
-                + " border-bottom: 1px solid #1a1a1a; padding-bottom: 2pt; }\n"
-                + "h3 { font-size: 11pt; margin: 12pt 0 4pt 0; font-weight: bold; }\n"
-                + ".verdict { padding: 8pt 12pt; border: 2px solid #1a1a1a; margin: 8pt 0;"
-                + " font-size: 12pt; font-weight: bold; }\n"
-                + ".verdict.covered { border-color: #1e7c34; color: #1e7c34; }\n"
-                + ".verdict.partial { border-color: #b07a00; color: #b07a00; }\n"
-                + ".verdict.gap { border-color: #c5221f; color: #c5221f; }\n"
-                + ".privacy-badge { display: inline-block; padding: 3pt 8pt;"
-                + " border: 1px solid #555; border-radius: 2pt; font-size: 9pt;"
-                + " font-weight: bold; text-transform: uppercase; margin-left: 8pt; }\n"
-                + ".privacy-badge.internal { border-color: #555; background: #f3f3f3; }\n"
-                + ".privacy-badge.auditor { border-color: #1f6abf; color: #1f6abf;"
-                + " background: #eaf3fb; }\n"
-                + ".privacy-badge.regulator { border-color: #7c3aed; color: #7c3aed;"
-                + " background: #f1ebfb; }\n"
-                + ".privacy-badge.public { border-color: #1e7c34; color: #1e7c34;"
-                + " background: #eaf6ed; }\n"
-                + ".risk-callout { padding: 12pt; border: 3px solid #c5221f;"
-                + " background: #fdecec; color: #6e0c0a; margin: 12pt 0; font-size: 11pt; }\n"
-                + ".risk-callout h2 { color: #c5221f; border-bottom: 1px solid #c5221f;"
-                + " margin-top: 0; }\n"
+        return ""
+                // -- reset / page --
+                + "html, body { margin: 0; padding: 0; background: #ffffff; color: #18181b; }\n"
+                + "body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto,"
+                + " sans-serif; font-size: 10.5pt; line-height: 1.55;"
+                + " -webkit-font-smoothing: antialiased; }\n"
+                + "main.carve-report { max-width: 720px; margin: 0 auto; padding: 32pt 28pt; }\n"
+                // -- typography hierarchy --
+                + "h1 { font-size: 22pt; margin: 0 0 6pt 0; font-weight: 600;"
+                + " letter-spacing: -0.025em; line-height: 1.2; color: #18181b; }\n"
+                + "h2 { font-size: 14pt; margin: 22pt 0 8pt 0; font-weight: 600;"
+                + " letter-spacing: -0.01em; color: #18181b;"
+                + " border-bottom: 1px solid #e4e4e7; padding-bottom: 4pt; }\n"
+                + "h3 { font-size: 11pt; margin: 14pt 0 4pt 0; font-weight: 600;"
+                + " color: #18181b; }\n"
+                + "p { color: #52525b; margin: 0 0 6pt 0; }\n"
+                + ".eyebrow { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo,"
+                + " Consolas, monospace; font-size: 9pt; font-weight: 600; letter-spacing: 0.08em;"
+                + " text-transform: uppercase; color: #15803d; margin-bottom: 4pt; }\n"
+                // -- verdict pill (overall coverage) --
+                + ".verdict { display: block; padding: 10pt 14pt; border-radius: 8px;"
+                + " border: 1px solid #e4e4e7; margin: 10pt 0; font-size: 12pt;"
+                + " font-weight: 600; }\n"
+                + ".verdict.covered { background: #f0fdf4; color: #15803d;"
+                + " border-color: #dcfce7; }\n"
+                + ".verdict.partial { background: #fffbeb; color: #b45309;"
+                + " border-color: #fef3c7; }\n"
+                + ".verdict.gap { background: #fef2f2; color: #b91c1c;"
+                + " border-color: #fecaca; }\n"
+                // -- privacy badge (top-right of header) --
+                + ".privacy-badge { display: inline-block; padding: 2pt 8pt;"
+                + " border: 1px solid #e4e4e7; border-radius: 4px; font-size: 8.5pt;"
+                + " font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;"
+                + " margin-left: 8pt; vertical-align: middle; color: #52525b;"
+                + " background: #f4f4f5; }\n"
+                + ".privacy-badge.auditor { color: #1d4ed8; background: #eff6ff;"
+                + " border-color: #dbeafe; }\n"
+                + ".privacy-badge.regulator { color: #6d28d9; background: #f5f3ff;"
+                + " border-color: #ede9fe; }\n"
+                + ".privacy-badge.public { color: #15803d; background: #f0fdf4;"
+                + " border-color: #dcfce7; }\n"
+                // -- risk callout (above operational summary when indicators present) --
+                + ".risk-callout { padding: 14pt 16pt; border: 1px solid #fecaca;"
+                + " border-left: 4px solid #b91c1c; background: #fef2f2; color: #7f1d1d;"
+                + " margin: 14pt 0; border-radius: 6px; }\n"
+                + ".risk-callout h2 { color: #b91c1c; border-bottom: none; margin: 0 0 4pt 0;"
+                + " font-size: 12pt; padding-bottom: 0; }\n"
                 + ".risk-callout .risk-item { margin: 4pt 0; }\n"
+                // -- tables --
                 + "table { border-collapse: collapse; width: 100%; margin: 8pt 0;"
-                + " font-family: 'Menlo', 'Consolas', monospace; font-size: 10pt; }\n"
-                + "td, th { padding: 4pt 8pt; border: 1px solid #c0c0c0; text-align: left;"
-                + " vertical-align: top; }\n"
-                + "th { background: #f3f3f3; font-weight: bold; }\n"
-                + ".hash { font-family: 'Menlo', 'Consolas', monospace; font-size: 9pt;"
+                + " font-size: 9.5pt; }\n"
+                + "td, th { padding: 6pt 10pt; border-bottom: 1px solid #e4e4e7;"
+                + " text-align: left; vertical-align: top; }\n"
+                + "th { background: #fafafa; font-weight: 600; color: #52525b;"
+                + " font-size: 8.5pt; letter-spacing: 0.04em; text-transform: uppercase;"
+                + " border-bottom: 1px solid #d4d4d8; }\n"
+                + "table tr:last-child td { border-bottom: none; }\n"
+                // -- code chips / hash spans --
+                + ".hash, code { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo,"
+                + " Consolas, monospace; font-size: 9pt; color: #52525b;"
                 + " word-break: break-all; }\n"
-                + ".verify-block { padding: 8pt 12pt; border: 1px solid #1a1a1a;"
-                + " background: #f8f8f8; font-family: 'Menlo', 'Consolas', monospace;"
-                + " font-size: 9pt; margin: 6pt 0; white-space: pre-wrap; }\n"
-                + ".verdict-cell.COVERED { color: #1e7c34; font-weight: bold; }\n"
-                + ".verdict-cell.PARTIAL { color: #b07a00; font-weight: bold; }\n"
-                + ".verdict-cell.GAP { color: #c5221f; font-weight: bold; }\n";
+                // -- independent-verification command block --
+                + ".verify-block { padding: 12pt 14pt; border: 1px solid #e4e4e7;"
+                + " background: #fafafa; border-radius: 6px;"
+                + " font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas,"
+                + " monospace; font-size: 9pt; color: #18181b; margin: 8pt 0;"
+                + " white-space: pre-wrap; }\n"
+                // -- verdict cell colors (article verdicts table) --
+                + ".verdict-cell.COVERED { color: #15803d; font-weight: 600; }\n"
+                + ".verdict-cell.PARTIAL { color: #b45309; font-weight: 600; }\n"
+                + ".verdict-cell.GAP { color: #b91c1c; font-weight: 600; }\n";
     }
 
     // ------------------------------------------------------------------
@@ -346,10 +383,20 @@ public final class AiEvidenceCoverageHtmlRenderer {
         sb.append("<h3>Decision counts</h3>\n");
         sb.append("<p>Total events : ").append(os.getTotalEvents()).append("</p>\n");
         if (os.getCountsByEventTypeCount() > 0) {
-            sb.append("<table>\n<tr><th>Event type (schema_hash hex)</th><th>Count</th></tr>\n");
+            // Resolve hex schema_hash → human-readable label via the shared classifier at render
+            // time. The signed proto still stores the hex (it's the authoritative wire form) ;
+            // this is a presentation decoration that keeps the auditor's PDF aligned with how the
+            // dashboard, /chain/stats, and the report path describe the same dimension.
+            sb.append("<table>\n<tr><th>Event type</th><th>Count</th></tr>\n");
             for (OperationalSummary.EventTypeCount c : os.getCountsByEventTypeList()) {
-                sb.append("<tr><td class=\"hash\">")
-                        .append(shortHexString(c.getEventType()))
+                String label = RenderDecorations.eventTypeLabel(c.getEventType());
+                String displayClass = label.equals(c.getEventType()) ? " class=\"hash\"" : "";
+                String display =
+                        label.equals(c.getEventType()) ? shortHexString(c.getEventType()) : label;
+                sb.append("<tr><td")
+                        .append(displayClass)
+                        .append(">")
+                        .append(escape(display))
                         .append("</td><td>")
                         .append(c.getCount())
                         .append("</td></tr>\n");
@@ -360,21 +407,35 @@ public final class AiEvidenceCoverageHtmlRenderer {
             sb.append("<h3>Decision-emitting model distribution (decoded sample)</h3>\n");
             sb.append("<table>\n<tr><th>Model</th><th>Version</th><th>Count</th></tr>\n");
             for (OperationalSummary.ModelDistribution m : os.getModelDistributionList()) {
+                // AiInferenceEventDecoder fills model_version with hex(model_version_hash) when
+                // the producer didn't emit a semver — that's a 64-char hex string that adds noise
+                // to an auditor-facing table. Surface "—" instead ; the canonical hash stays in
+                // the signed proto for verifiability.
+                String version = m.getModelVersion();
+                String displayVersion = RenderDecorations.modelVersionOrDash(version);
                 sb.append("<tr><td>")
                         .append(escape(m.getModelId()))
                         .append("</td><td>")
-                        .append(escape(m.getModelVersion()))
+                        .append(escape(displayVersion))
                         .append("</td><td>")
                         .append(m.getEventCount())
                         .append("</td></tr>\n");
             }
             sb.append("</table>\n");
         }
-        if (os.getOutcomeDistributionCount() > 0) {
+        // Filter the sentinel "undecoded_schema_hash=..." rows emitted by RawPayloadFallbackDecoder
+        // for event types that don't have a registered outcome-extractor (dataset, bias, retention,
+        // session, etc.). These events don't HAVE a decision outcome — surfacing the sentinel in a
+        // "Decision outcomes" table reads as debug noise. Skip them ; if every entry is a sentinel,
+        // the section is omitted entirely.
+        java.util.List<OperationalSummary.DecisionOutcomeDistribution> outcomeRows =
+                os.getOutcomeDistributionList().stream()
+                        .filter(d -> !RenderDecorations.isUndecodedSentinel(d.getOutcome()))
+                        .toList();
+        if (!outcomeRows.isEmpty()) {
             sb.append("<h3>Decision outcome distribution (decoded sample)</h3>\n");
             sb.append("<table>\n<tr><th>Outcome</th><th>Count</th></tr>\n");
-            for (OperationalSummary.DecisionOutcomeDistribution d :
-                    os.getOutcomeDistributionList()) {
+            for (OperationalSummary.DecisionOutcomeDistribution d : outcomeRows) {
                 sb.append("<tr><td>")
                         .append(escape(d.getOutcome()))
                         .append("</td><td>")
@@ -417,17 +478,21 @@ public final class AiEvidenceCoverageHtmlRenderer {
                     .append("</td><td>")
                     .append(escape(d.getTimestampIso()))
                     .append("</td><td>")
-                    .append(escape(d.getActor().getId()))
-                    .append(" v")
-                    .append(escape(d.getActor().getVersion()))
-                    .append(" (")
-                    .append(escape(d.getActor().getType()))
-                    .append(")</td><td>")
+                    .append(
+                            escape(
+                                    RenderDecorations.actorDisplay(
+                                            d.getActor().getId(),
+                                            d.getActor().getVersion(),
+                                            d.getActor().getType())))
+                    .append("</td><td>")
                     .append(escape(d.getSubject().getType()))
                     .append(" / <code class=\"hash\">")
                     .append(shortHexString(d.getSubject().getPseudonymizedId()))
                     .append("</code></td><td>")
-                    .append(escape(d.getDecision().getSelectedOption()))
+                    .append(
+                            escape(
+                                    RenderDecorations.decisionOptionOrDash(
+                                            d.getDecision().getSelectedOption())))
                     .append(" (conf ")
                     .append(formatDouble(d.getDecision().getConfidence()))
                     .append(")</td><td>");

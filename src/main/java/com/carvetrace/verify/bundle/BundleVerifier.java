@@ -36,8 +36,8 @@ import java.util.zip.ZipFile;
  *   <li>{@link MessageDigest} — JDK built-in for SHA-256
  * </ul>
  *
- * <p>No dependency on {@code carvetrace-sdk-java} (preserves the verify-side chain-free
- * invariant) ; no new proto types ; no new crypto primitives. Just composition.
+ * <p>No dependency on {@code carvetrace-sdk-java} (preserves the verify-side chain-free invariant)
+ * ; no new proto types ; no new crypto primitives. Just composition.
  *
  * <p>Verification steps :
  *
