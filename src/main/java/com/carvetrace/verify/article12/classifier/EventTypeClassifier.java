@@ -13,7 +13,6 @@ import com.carvetrace.protocol.ai.proto.DatasetReferenceEvent;
 import com.carvetrace.protocol.ai.proto.HumanOversightEvent;
 import com.carvetrace.protocol.ai.proto.RetentionEvent;
 import com.carvetrace.protocol.evidence_ai.proto.ModelRegistrationEvent;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Map;
@@ -28,9 +27,8 @@ import java.util.Objects;
  *   <li>Proto auto-detection : try to parse the payload bytes as one of the protocol's well-known
  *       AI event types ({@code AiInferenceEvent}, {@code HumanOversightEvent}, {@code
  *       AiSessionStarted}, {@code AiSessionEnded}, {@code RetentionEvent}). The first parse that
- *       surfaces a non-empty discriminating field wins.
- *   <li>Text-prefix heuristic : recognises the {@code OversightEmitter}'s key=value text format
- *       (lines starting with {@code inference_event_hash=}) as {@code "ai.oversight.review"}.
+ *       surfaces a non-empty discriminating field wins. Binary content check, not a text-prefix
+ *       heuristic — preserved as a legacy fallback for zero-schema_hash events.
  *   <li>Empty string (renderer shows {@code "—"}).
  * </ol>
  *
@@ -121,27 +119,33 @@ public final class EventTypeClassifier {
     }
 
     /**
-     * Classify an event. Strategy order is registry → proto auto-detect → text heuristic → empty.
+     * Classify an event. Strategy order is registry → proto auto-detect → empty.
+     *
+     * <p><b>CARVETRACE.SCHEMA_INTEGRITY Piece 0 follow-up (2026-06-03)</b> — the text-prefix
+     * heuristic ({@code head.startsWith("inference_event_hash=")} returning {@code
+     * "ai.oversight.review"}) has been removed. It was the only forgeable type-determination vector
+     * on the read path : any payload whose first 21 bytes were the literal string {@code
+     * "inference_event_hash="} would be classified as oversight, regardless of the signed
+     * schema_hash. After Piece 0 (carvetrace-sdk-java@8392dfe) nothing on the Java write path emits
+     * text-format oversight ; the only legitimate oversight discriminator is the signed {@link
+     * com.carvetrace.protocol.lifecycle.LifecycleSchemaHashes#HUMAN_OVERSIGHT} schema_hash via the
+     * registry path above.
+     *
+     * <p>The proto-auto-detect fallback (step 2) is a binary parse + multi-field invariant check ;
+     * it is not a text-prefix heuristic and is preserved for legacy chains whose events carry no
+     * schema_hash but whose payload bytes parse cleanly as a known typed proto.
      */
     public String classify(byte[] schemaHash, byte[] payload) {
-        // 1. Registry hit.
+        // 1. Registry hit (the signed cryptographic discriminator — authoritative).
         if (schemaHash != null && schemaHash.length > 0) {
             String registered = schemaHashToType.get(HEX.formatHex(schemaHash));
             if (registered != null) {
                 return registered;
             }
         }
-        // 2. Proto auto-detection.
+        // 2. Proto auto-detection (binary fallback for legacy zero-schema_hash events).
         String detected = autoDetectProto(payload);
         if (!detected.isEmpty()) return detected;
-        // 3. Text-prefix heuristic.
-        if (payload != null && payload.length > 0) {
-            String head =
-                    new String(payload, 0, Math.min(payload.length, 64), StandardCharsets.UTF_8);
-            if (head.startsWith("inference_event_hash=")) {
-                return "ai.oversight.review";
-            }
-        }
         return "";
     }
 

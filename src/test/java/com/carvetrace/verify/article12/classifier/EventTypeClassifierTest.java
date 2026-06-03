@@ -53,12 +53,22 @@ class EventTypeClassifierTest {
     }
 
     @Test
-    void text_heuristic_fallback_for_oversight_emitter_format() {
+    void text_format_payload_NO_LONGER_classified_as_oversight() {
+        // CARVETRACE.SCHEMA_INTEGRITY Piece 0 follow-up (2026-06-03) — the text-prefix
+        // heuristic was removed (it was the only forgeable type-determination vector).
+        // The historical OversightEmitter text-format payload no longer classifies as
+        // oversight ; the only legitimate oversight discriminator is the signed
+        // HUMAN_OVERSIGHT schema_hash. See
+        // EventTypeIsDeterminedBySignedSchemaHashOnlyTest for the new invariant.
         String payload = "inference_event_hash=deadbeef\naction=APPROVE\n";
         String result =
                 EventTypeClassifier.DEFAULT.classify(
                         null, payload.getBytes(StandardCharsets.UTF_8));
-        assertEquals("ai.oversight.review", result);
+        assertEquals(
+                "",
+                result,
+                "text-format payload MUST NOT classify as oversight after the Piece 0"
+                        + " follow-up — type by signed schema_hash only");
     }
 
     @Test
