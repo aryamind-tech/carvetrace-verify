@@ -178,6 +178,86 @@ class AiEvidenceCoverageRenderersTest {
         assertTrue(html.contains("ma.aryamind:carvetrace-verify"));
     }
 
+    @Test
+    void independent_verification_promises_article_14_atoms_are_checkable_in_wasm() {
+        // Phase 3 GATE contract : Article 14 coverage is CHECKABLE, not asserted. The
+        // Independent Verification block MUST tell the prospect they can spot-check via
+        // the existing WASM verify_oversight_binding entry point.
+        String html = htmlString(sample);
+        String md = mdString(sample);
+        assertTrue(
+                html.contains("verify_oversight_binding"),
+                "HTML Independent Verification block MUST reference WASM verify_oversight_binding");
+        assertTrue(
+                html.contains("checkable, not asserted"),
+                "HTML MUST surface the Phase 3 GATE honesty contract");
+        assertTrue(md.contains("verify_oversight_binding"));
+        assertTrue(md.contains("checkable, not asserted"));
+    }
+
+    @Test
+    void article_14_mapping_renders_evidence_hash_prefix_traceable_to_binding_atom() {
+        // PHASE 4 ACCEPTANCE : an audit-produced Article14Mapping renders into a section
+        // whose evidence-hash prefix matches the underlying chain hash. The prospect can
+        // copy that prefix, find the full hash in raw/events.proto, and feed the bundle
+        // to WASM verify_oversight_binding to confirm the binding atom — Java-side
+        // aggregation traces to a WASM-verifiable atom.
+        byte[] eventHash = new byte[32];
+        for (int i = 0; i < 32; i++) eventHash[i] = (byte) (0xAB - i);
+        FrameworkMapping fm =
+                FrameworkMapping.newBuilder()
+                        .setArticle14(
+                                FrameworkMapping.Article14Mapping.newBuilder()
+                                        .addSubsectionsCovered("14.4(a)")
+                                        .addEventsPerSubsection(1)
+                                        .addPerSubsectionEvidence(
+                                                FrameworkMapping.Article14Mapping.SubsectionEvidence
+                                                        .newBuilder()
+                                                        .addOversightEventHashes(
+                                                                ByteString.copyFrom(eventHash))
+                                                        .build())
+                                        .setUnboundOversightCount(1)
+                                        .build())
+                        .build();
+        AiEvidenceCoverageReport report;
+        try {
+            report =
+                    bareReport().frameworkMapping(fm).build().toBuilder()
+                            .setAttestation(
+                                    AiEvidenceCoverageReportSigner.sign(
+                                            bareReport().frameworkMapping(fm).build(),
+                                            kp.getPrivate(),
+                                            fingerprint))
+                            .build();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        RenderedAiEvidenceCoverageReport rendered = new RenderedAiEvidenceCoverageReport(report);
+        String html = htmlString(rendered);
+        String md = mdString(rendered);
+
+        // First 8 bytes of the event hash, expected in the rendered output as a hex prefix.
+        String expectedPrefix = "ab" + "aa" + "a9" + "a8" + "a7" + "a6" + "a5" + "a4";
+        assertTrue(
+                html.contains("EU AI Act Article 14"),
+                "HTML MUST surface Article 14 section heading when mapping present");
+        assertTrue(html.contains("14.4(a)"), "HTML MUST list covered subsection 14.4(a)");
+        assertTrue(
+                html.contains(expectedPrefix),
+                "HTML MUST render the evidence-hash prefix the prospect spot-checks against"
+                        + " WASM verify_oversight_binding — got HTML : "
+                        + html);
+        assertTrue(
+                html.contains("UNBOUND"),
+                "HTML MUST surface unbound-oversight gap count distinctly from coverage");
+        assertTrue(
+                md.contains("### EU AI Act Article 14"),
+                "MD MUST surface Article 14 section heading");
+        assertTrue(md.contains("14.4(a)"));
+        assertTrue(md.contains(expectedPrefix));
+        assertTrue(md.contains("UNBOUND"), "MD MUST surface unbound-oversight gap count");
+    }
+
     // ------------------------------------------------------------------
     // Sample data
     // ------------------------------------------------------------------

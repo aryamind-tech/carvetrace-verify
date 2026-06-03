@@ -323,6 +323,58 @@ public final class AiEvidenceCoverageMarkdownRenderer {
             }
             sb.append("\n");
         }
+        // EU AI Act Article 14 (human oversight) — binding-gated coverage (Piece 3).
+        // Each subsection's claim is backed by 32-byte oversight event hashes the
+        // prospect can spot-check via the existing WASM verify_oversight_binding.
+        if (fm.hasArticle14()
+                && (fm.getArticle14().getSubsectionsCoveredCount() > 0
+                        || fm.getArticle14().getUnboundOversightCount() > 0)) {
+            FrameworkMapping.Article14Mapping a14 = fm.getArticle14();
+            sb.append("### EU AI Act Article 14 (human oversight)\n\n");
+            sb.append(
+                    "Each subsection's claim is backed by the listed oversight event"
+                            + " hashes ; run `verify_oversight_binding` on the bundle's"
+                            + " `raw/events.proto` to spot-check any claim — checkable,"
+                            + " not asserted.\n\n");
+            if (a14.getSubsectionsCoveredCount() > 0) {
+                sb.append("| Subsection | Bound events | Oversight event hashes (truncated) |\n");
+                sb.append("|---|---|---|\n");
+                for (int i = 0; i < a14.getSubsectionsCoveredCount(); i++) {
+                    sb.append("| ")
+                            .append(a14.getSubsectionsCovered(i))
+                            .append(" | ")
+                            .append(
+                                    i < a14.getEventsPerSubsectionCount()
+                                            ? a14.getEventsPerSubsection(i)
+                                            : 0)
+                            .append(" | ");
+                    if (i < a14.getPerSubsectionEvidenceCount()) {
+                        FrameworkMapping.Article14Mapping.SubsectionEvidence ev =
+                                a14.getPerSubsectionEvidence(i);
+                        for (int j = 0; j < ev.getOversightEventHashesCount(); j++) {
+                            if (j > 0) sb.append(", ");
+                            sb.append("`")
+                                    .append(
+                                            toHexPrefix(
+                                                    ev.getOversightEventHashes(j).toByteArray(), 8))
+                                    .append("`");
+                        }
+                    }
+                    sb.append(" |\n");
+                }
+                sb.append("\n");
+            }
+            if (a14.getUnboundOversightCount() > 0) {
+                sb.append("**")
+                        .append(a14.getUnboundOversightCount())
+                        .append(
+                                "** oversight event(s) on this chain are UNBOUND (empty /"
+                                        + " dangling / wrong-type referent) and are reported as"
+                                        + " gaps, not coverage. Presence of an oversight event"
+                                        + " alone is necessary but not sufficient for Article 14"
+                                        + " coverage.\n\n");
+            }
+        }
         if (fm.hasNistAiRmf() && fm.getNistAiRmf().getFunctionsCoveredCount() > 0) {
             sb.append("### NIST AI RMF\n\n");
             sb.append(String.join(", ", fm.getNistAiRmf().getFunctionsCoveredList()))
@@ -346,7 +398,11 @@ public final class AiEvidenceCoverageMarkdownRenderer {
                         + " (1) the canonical SHA-256 hash of the report payload matches the value in"
                         + " the embedded Attestation ; (2) the ECDSA P-256 signature verifies under the"
                         + " supplied public key ; (3) every TSA anchor's chain-head value is consistent"
-                        + " with the chain-root recomputation.\n\n");
+                        + " with the chain-root recomputation ; (4) every Article 14 oversight event hash"
+                        + " listed under Framework Mapping is independently re-derivable as bound to an"
+                        + " ai.inference event via the WASM `verify_oversight_binding` entry point on"
+                        + " the bundle's `raw/events.proto` — Article 14 coverage is checkable, not"
+                        + " asserted.\n\n");
         sb.append("```\n$ carvetrace verify <report-file> --public-key <producer.pem>\n```\n\n");
         sb.append(
                 "Maven coordinates : `ma.aryamind:carvetrace-verify` (Apache 2.0, available"
@@ -383,5 +439,13 @@ public final class AiEvidenceCoverageMarkdownRenderer {
 
     private static String shortHexString(String s) {
         return s == null ? "" : (s.length() > 16 ? s.substring(0, 16) + "…" : s);
+    }
+
+    private static String toHexPrefix(byte[] bytes, int prefixBytes) {
+        int n = Math.min(prefixBytes, bytes.length);
+        StringBuilder sb = new StringBuilder(2 * n + 1);
+        for (int i = 0; i < n; i++) sb.append(String.format("%02x", bytes[i] & 0xff));
+        if (bytes.length > n) sb.append("…");
+        return sb.toString();
     }
 }

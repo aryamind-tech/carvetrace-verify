@@ -533,6 +533,67 @@ public final class AiEvidenceCoverageHtmlRenderer {
             }
             sb.append("</table>\n");
         }
+        // EU AI Act Article 14 (human oversight) — first-class binding-gated coverage
+        // (Piece 3, 2026-06-03). Distinct from Article 12 because each subsection's
+        // claim is BACKED by 32-byte chain hashes of HumanOversightEvents that the
+        // OversightBindingVerifier (Piece 1) has confirmed are bound to an
+        // ai.inference event. The renderer surfaces the evidence hashes inline so
+        // the prospect can spot-check any claim via the existing WASM
+        // verify_oversight_binding entry point.
+        if (fm.hasArticle14()
+                && (fm.getArticle14().getSubsectionsCoveredCount() > 0
+                        || fm.getArticle14().getUnboundOversightCount() > 0)) {
+            FrameworkMapping.Article14Mapping a14 = fm.getArticle14();
+            sb.append("<h3>EU AI Act Article 14 (human oversight)</h3>\n");
+            sb.append(
+                    "<p style=\"font-size:9pt;color:#555;\">Each covered subsection is"
+                            + " backed by the listed oversight event hashes. Spot-check any"
+                            + " claim by running <code>verify_oversight_binding</code> on the"
+                            + " bundle's <code>raw/events.proto</code> — the binding is"
+                            + " re-derivable in your browser, not asserted.</p>\n");
+            if (a14.getSubsectionsCoveredCount() > 0) {
+                sb.append("<table>\n");
+                sb.append(
+                        "<tr><th>Subsection</th><th>Bound events</th>"
+                                + "<th>Oversight event hashes (truncated)</th></tr>\n");
+                for (int i = 0; i < a14.getSubsectionsCoveredCount(); i++) {
+                    sb.append("<tr><td>")
+                            .append(escape(a14.getSubsectionsCovered(i)))
+                            .append("</td><td>")
+                            .append(
+                                    i < a14.getEventsPerSubsectionCount()
+                                            ? a14.getEventsPerSubsection(i)
+                                            : 0)
+                            .append("</td><td>");
+                    if (i < a14.getPerSubsectionEvidenceCount()) {
+                        FrameworkMapping.Article14Mapping.SubsectionEvidence ev =
+                                a14.getPerSubsectionEvidence(i);
+                        StringBuilder hashes = new StringBuilder();
+                        for (int j = 0; j < ev.getOversightEventHashesCount(); j++) {
+                            if (j > 0) hashes.append(", ");
+                            byte[] h = ev.getOversightEventHashes(j).toByteArray();
+                            hashes.append(toHexPrefix(h, 8));
+                        }
+                        sb.append("<code style=\"font-size:9pt;\">")
+                                .append(escape(hashes.toString()))
+                                .append("</code>");
+                    }
+                    sb.append("</td></tr>\n");
+                }
+                sb.append("</table>\n");
+            }
+            if (a14.getUnboundOversightCount() > 0) {
+                sb.append("<p style=\"color:#a00;\"><b>")
+                        .append(a14.getUnboundOversightCount())
+                        .append("</b> oversight event(s) on this chain are UNBOUND")
+                        .append(
+                                " (empty / dangling / wrong-type referent) and are"
+                                        + " reported as gaps, not coverage. Presence of an")
+                        .append(
+                                " oversight event alone is necessary but not sufficient"
+                                        + " for Article 14 coverage.</p>\n");
+            }
+        }
         if (fm.hasNistAiRmf() && fm.getNistAiRmf().getFunctionsCoveredCount() > 0) {
             sb.append("<h3>NIST AI RMF</h3>\n<p>");
             sb.append(escape(String.join(", ", fm.getNistAiRmf().getFunctionsCoveredList())));
@@ -562,7 +623,11 @@ public final class AiEvidenceCoverageHtmlRenderer {
                         + " : (1) the canonical SHA-256 hash of the report payload matches the value in"
                         + " the embedded Attestation ; (2) the ECDSA P-256 signature verifies under the"
                         + " supplied public key ; (3) every TSA anchor's chain-head value is consistent"
-                        + " with the chain-root recomputation.</p>\n");
+                        + " with the chain-root recomputation ; (4) every Article 14 oversight event hash"
+                        + " listed under Framework Mapping is independently re-derivable as bound to an"
+                        + " ai.inference event via the WASM <code>verify_oversight_binding</code>"
+                        + " entry point on the bundle's <code>raw/events.proto</code> — Article 14"
+                        + " coverage is checkable, not asserted.</p>\n");
         sb.append("<div class=\"verify-block\">$ carvetrace verify &lt;report-file&gt;")
                 .append(" --public-key &lt;producer.pem&gt;</div>\n");
         sb.append("<p style=\"font-size:9pt;\">Maven coordinates :")
@@ -609,5 +674,18 @@ public final class AiEvidenceCoverageHtmlRenderer {
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;");
+    }
+
+    /**
+     * Hex-encode the first {@code prefixBytes} bytes followed by an ellipsis. Lets the Article 14
+     * evidence table show short, scannable hashes the prospect can spot-check against the WASM
+     * verifier output without flooding the table.
+     */
+    private static String toHexPrefix(byte[] bytes, int prefixBytes) {
+        int n = Math.min(prefixBytes, bytes.length);
+        StringBuilder sb = new StringBuilder(2 * n + 1);
+        for (int i = 0; i < n; i++) sb.append(String.format("%02x", bytes[i] & 0xff));
+        if (bytes.length > n) sb.append("…");
+        return sb.toString();
     }
 }
