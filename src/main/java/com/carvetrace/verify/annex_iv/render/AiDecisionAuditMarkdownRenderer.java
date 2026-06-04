@@ -576,13 +576,26 @@ public final class AiDecisionAuditMarkdownRenderer {
 
     private static void renderIndependentVerification(StringBuilder sb, AiDecisionAuditReport s) {
         sb.append("## Independent Verification\n\n");
+        // CARVETRACE.FORGEABILITY Phase U5 (2026-06-04) — close the under-claim flagged by
+        // the FINAL_UI_AUDIT. Pre-U5 this block listed only canonical-hash + ECDSA + TSA
+        // chain-head, and underselled the verifier. Post-U5 it names the two checks the
+        // bundled WASM kit now runs : per-event chain-signature validation (Phase A.5)
+        // and Article 14 oversight-binding verification (Piece 1).
         sb.append(
                 "The contents of this report can be verified offline. The verifier checks :"
                         + " (1) the canonical SHA-256 hash of the report payload matches the value in"
-                        + " the embedded Attestation ; (2) the ECDSA P-256 signature verifies under the"
-                        + " supplied public key ; (3) every TSA anchor's chain-head value is consistent"
-                        + " with the chain-root recomputation.\n\n");
+                        + " the embedded Attestation ; (2) the ECDSA P-256 signature verifies under"
+                        + " the supplied public key ; (3) every TSA anchor's chain-head value is"
+                        + " consistent with the chain-root recomputation ; (4) every chain event's"
+                        + " producer_signature authenticates against the producer public key (Phase"
+                        + " A.5) ; (5) every HumanOversightEvent provably binds to an ai.inference"
+                        + " event on the same chain (Article 14 oversight-binding verification).\n\n");
         sb.append("```\n$ carvetrace verify <report-file> --public-key <producer.pem>\n```\n\n");
+        sb.append(
+                "The bundled WASM verifier in every CarveTrace evidence bundle runs the SAME five"
+                        + " checks in any modern browser (no upload, no server) — see"
+                        + " `verification-kit/verify.html` inside the bundle, or"
+                        + " https://verify.carvetrace.com for the live drag-and-drop UI.\n\n");
         sb.append(
                 "Maven coordinates : `ma.aryamind:carvetrace-verify` (Apache 2.0, available"
                         + " from Maven Central).\n\n");
