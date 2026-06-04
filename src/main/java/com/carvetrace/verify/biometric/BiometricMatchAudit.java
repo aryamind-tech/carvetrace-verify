@@ -6,7 +6,13 @@ package com.carvetrace.verify.biometric;
 
 import com.carvetrace.protocol.ai.proto.BiometricMatchEvent;
 import com.carvetrace.protocol.ai.proto.MatchOutcome;
+import com.carvetrace.protocol.event.CarveEvent;
+import com.carvetrace.protocol.event.EventHash;
+import com.carvetrace.verify.article12.classifier.EventTypeClassifier;
+import com.carvetrace.verify.chain.ChainReferenceResolver;
+import com.google.protobuf.ByteString;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -48,8 +54,35 @@ public final class BiometricMatchAudit {
 
     public record Verdict(boolean ok, List<Finding> findings, String summary) {}
 
-    /** Audit a single {@link BiometricMatchEvent}. */
+    /**
+     * Audit a single {@link BiometricMatchEvent}. WIDTH-ONLY gate for Article 12.4(b) (reference
+     * database). For full binding-gated coverage, use the chain-aware overload {@link
+     * #auditWithChain(BiometricMatchEvent, Iterable, EventTypeClassifier)} which resolves {@code
+     * reference_database_event_hash} against the chain via {@link ChainReferenceResolver} — same
+     * shape Piece 1's OversightBindingVerifier uses.
+     */
     public static Verdict audit(BiometricMatchEvent e) {
+        return doAudit(e, null, null);
+    }
+
+    /**
+     * CARVETRACE.FORGEABILITY Phase B (2026-06-04) — chain-aware audit. Article 12.4(b) coverage
+     * (REFERENCE_DATABASE) is now gated on cryptographic resolution of {@code
+     * reference_database_event_hash} against the chain : the referent MUST exist AND classify as
+     * {@code "ai.dataset.reference"} via the supplied classifier (same single source of truth the
+     * dashboard / coverage report use).
+     *
+     * <p>Presence-of-32-bytes is no longer sufficient ; a width-only-valid but chain-unresolved
+     * reference is enumerated as a GAP, not coverage. Mirrors the shape Piece 1 uses for
+     * oversight→inference binding.
+     */
+    public static Verdict auditWithChain(
+            BiometricMatchEvent e, Iterable<CarveEvent> chain, EventTypeClassifier classifier) {
+        return doAudit(e, chain, classifier);
+    }
+
+    private static Verdict doAudit(
+            BiometricMatchEvent e, Iterable<CarveEvent> chain, EventTypeClassifier classifier) {
         List<Finding> findings = new ArrayList<>();
 
         // (a) Period of use captured.
@@ -62,18 +95,90 @@ public final class BiometricMatchAudit {
                                 ? "match_session_id + match_hlc populated"
                                 : "match_session_id or match_hlc missing (Article 12.4(a))"));
 
-        // (b) Reference database captured.
-        boolean refDbOk =
+        // (b) Reference database captured. CARVETRACE.FORGEABILITY Phase B (2026-06-04) :
+        // when a chain is supplied, ALSO resolve reference_database_event_hash against it
+        // — presence-of-32-bytes is necessary but NOT sufficient. The referent MUST be an
+        // ai.dataset.reference event on the same chain. When no chain is supplied, fall
+        // back to the legacy width-only gate (the single-event constructor path).
+        boolean refDbWidthOk =
                 e.getReferenceDatabaseEventHash().size() == 32
                         && !e.getReferenceDatabaseId().isEmpty();
-        findings.add(
-                new Finding(
-                        Item.REFERENCE_DATABASE,
-                        refDbOk,
-                        refDbOk
-                                ? "reference_database_event_hash + reference_database_id populated"
-                                : "reference_database_event_hash (32 bytes) or"
-                                        + " reference_database_id missing (Article 12.4(b))"));
+        if (!refDbWidthOk) {
+            findings.add(
+                    new Finding(
+                            Item.REFERENCE_DATABASE,
+                            false,
+                            "reference_database_event_hash (32 bytes) or"
+                                    + " reference_database_id missing (Article 12.4(b))"));
+        } else if (chain == null) {
+            findings.add(
+                    new Finding(
+                            Item.REFERENCE_DATABASE,
+                            true,
+                            "reference_database_event_hash + reference_database_id populated"
+                                    + " (width-only — supply a chain for binding-gated resolution)"));
+        } else {
+            ByteString refHash = e.getReferenceDatabaseEventHash();
+            EventHash refKey = new EventHash(refHash.toByteArray());
+            // CARVETRACE.FORGEABILITY Phase B.1 (2026-06-04) — Article 12.4(b) claims the
+            // dataset is captured AT MATCH TIME (the operator references a database that
+            // exists when the match runs). Enforce temporal precedence : the
+            // DatasetReferenceEvent must be registered BEFORE the match's match_hlc. The
+            // match_hlc field is in the BiometricMatchEvent payload, which is inside the
+            // canonical preimage, signed at write, verified post-Phase-A.
+            ChainReferenceResolver.Outcome outcome =
+                    ChainReferenceResolver.findReferentBefore(
+                            chain,
+                            classifier,
+                            "ai.dataset.reference",
+                            ev -> Arrays.equals(ev.hash().toByteArray(), refHash.toByteArray()),
+                            e.getMatchHlc());
+            if (outcome instanceof ChainReferenceResolver.Outcome.Bound) {
+                findings.add(
+                        new Finding(
+                                Item.REFERENCE_DATABASE,
+                                true,
+                                "reference_database_event_hash "
+                                        + refKey
+                                        + " resolves to ai.dataset.reference on this chain"
+                                        + " (registered before match_hlc)"));
+            } else if (outcome instanceof ChainReferenceResolver.Outcome.Dangling) {
+                findings.add(
+                        new Finding(
+                                Item.REFERENCE_DATABASE,
+                                false,
+                                "reference_database_event_hash "
+                                        + refKey
+                                        + " is not present on this chain (dangling binding)"
+                                        + " — Article 12.4(b) coverage GAP, not satisfied"));
+            } else if (outcome instanceof ChainReferenceResolver.Outcome.WrongType wt) {
+                findings.add(
+                        new Finding(
+                                Item.REFERENCE_DATABASE,
+                                false,
+                                "reference_database_event_hash "
+                                        + refKey
+                                        + " resolves to event of type '"
+                                        + (wt.actualLabel().isEmpty()
+                                                ? "(unknown)"
+                                                : wt.actualLabel())
+                                        + "', not ai.dataset.reference — Article 12.4(b)"
+                                        + " coverage GAP"));
+            } else if (outcome instanceof ChainReferenceResolver.Outcome.OutOfOrder oo) {
+                findings.add(
+                        new Finding(
+                                Item.REFERENCE_DATABASE,
+                                false,
+                                "reference_database_event_hash "
+                                        + refKey
+                                        + " resolves to ai.dataset.reference with hlc="
+                                        + oo.referentHlc()
+                                        + " — NOT BEFORE match_hlc="
+                                        + oo.maxHlcExclusive()
+                                        + " (dataset must be registered before the match it is"
+                                        + " referenced by) — Article 12.4(b) coverage GAP"));
+            }
+        }
 
         // (c) Input data captured.
         boolean inputOk = e.getInputTemplateHash().size() == 32 && !e.getInputModality().isEmpty();
