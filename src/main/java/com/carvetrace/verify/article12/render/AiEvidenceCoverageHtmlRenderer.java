@@ -355,13 +355,13 @@ public final class AiEvidenceCoverageHtmlRenderer {
 
     private static void renderArticleVerdicts(StringBuilder sb, AiEvidenceCoverageReport r) {
         if (r.getArticleVerdictsCount() == 0) return;
-        sb.append("<h3>Article 12 subsection verdicts</h3>\n<table>\n");
+        sb.append("<h3>Capability verdicts</h3>\n<table>\n");
         sb.append(
-                "<tr><th>Article</th><th>Verdict</th><th>Mechanism</th><th>Events</th>"
+                "<tr><th>Capability</th><th>Verdict</th><th>Mechanism</th><th>Events</th>"
                         + "<th>Recommendation</th></tr>\n");
         for (ArticleVerdict v : r.getArticleVerdictsList()) {
             sb.append("<tr><td>")
-                    .append(escape(v.getArticleReference()))
+                    .append(escape(CapabilityLabels.capabilityLabelFor(v.getArticleReference())))
                     .append("</td><td class=\"verdict-cell ")
                     .append(escape(v.getVerdict()))
                     .append("\">")
@@ -519,11 +519,14 @@ public final class AiEvidenceCoverageHtmlRenderer {
         sb.append("<h2>Framework Mapping</h2>\n");
         if (fm.hasEuAiAct() && fm.getEuAiAct().getSubsectionsCoveredCount() > 0) {
             FrameworkMapping.Article12Mapping a12 = fm.getEuAiAct();
-            sb.append("<h3>EU AI Act Article 12</h3>\n<table>\n");
-            sb.append("<tr><th>Subsection</th><th>Events</th></tr>\n");
+            sb.append("<h3>Capability coverage</h3>\n<table>\n");
+            sb.append("<tr><th>Capability</th><th>Events</th></tr>\n");
             for (int i = 0; i < a12.getSubsectionsCoveredCount(); i++) {
                 sb.append("<tr><td>")
-                        .append(escape(a12.getSubsectionsCovered(i)))
+                        .append(
+                                escape(
+                                        CapabilityLabels.capabilityLabelFor(
+                                                a12.getSubsectionsCovered(i))))
                         .append("</td><td>")
                         .append(
                                 i < a12.getEventsPerSubsectionCount()
@@ -544,7 +547,7 @@ public final class AiEvidenceCoverageHtmlRenderer {
                 && (fm.getArticle14().getSubsectionsCoveredCount() > 0
                         || fm.getArticle14().getUnboundOversightCount() > 0)) {
             FrameworkMapping.Article14Mapping a14 = fm.getArticle14();
-            sb.append("<h3>EU AI Act Article 14 (human oversight)</h3>\n");
+            sb.append("<h3>Human-oversight verified (in-depth)</h3>\n");
             sb.append(
                     "<p style=\"font-size:9pt;color:#555;\">Each covered subsection is"
                             + " backed by the listed oversight event hashes. Spot-check any"
@@ -591,7 +594,7 @@ public final class AiEvidenceCoverageHtmlRenderer {
                                         + " reported as gaps, not coverage. Presence of an")
                         .append(
                                 " oversight event alone is necessary but not sufficient"
-                                        + " for Article 14 coverage.</p>\n");
+                                        + " for human-oversight verification.</p>\n");
             }
         }
         if (fm.hasNistAiRmf() && fm.getNistAiRmf().getFunctionsCoveredCount() > 0) {
@@ -623,11 +626,11 @@ public final class AiEvidenceCoverageHtmlRenderer {
                         + " : (1) the canonical SHA-256 hash of the report payload matches the value in"
                         + " the embedded Attestation ; (2) the ECDSA P-256 signature verifies under the"
                         + " supplied public key ; (3) every TSA anchor's chain-head value is consistent"
-                        + " with the chain-root recomputation ; (4) every Article 14 oversight event hash"
+                        + " with the chain-root recomputation ; (4) every human-oversight event hash"
                         + " listed under Framework Mapping is independently re-derivable as bound to an"
                         + " ai.inference event via the WASM <code>verify_oversight_binding</code>"
-                        + " entry point on the bundle's <code>raw/events.proto</code> — Article 14"
-                        + " coverage is checkable, not asserted.</p>\n");
+                        + " entry point on the bundle's <code>raw/events.proto</code> — human-oversight"
+                        + " verification is checkable, not asserted.</p>\n");
         sb.append("<div class=\"verify-block\">$ carvetrace verify &lt;report-file&gt;")
                 .append(" --public-key &lt;producer.pem&gt;</div>\n");
         sb.append("<p style=\"font-size:9pt;\">Maven coordinates :")

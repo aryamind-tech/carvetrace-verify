@@ -65,15 +65,23 @@ public final class MarkdownReportRenderer {
         sb.append("| Anomalies | ").append(r.getAnomaliesCount()).append(" |\n\n");
 
         Article12Coverage cov = r.getArticle12Mapping();
-        sb.append("## EU AI Act Article 12 coverage\n\n");
-        sb.append("| Sub-article | Status |\n|---|---|\n");
-        sb.append("| 12.1 | ").append(cov.getArticle121().name()).append(" |\n");
-        sb.append("| 12.2(a) | ").append(cov.getArticle122A().name()).append(" |\n");
-        sb.append("| 12.2(b) | ").append(cov.getArticle122B().name()).append(" |\n");
-        sb.append("| 12.2(c) | ").append(cov.getArticle122C().name()).append(" |\n");
-        sb.append("| 12.2(d) | ").append(cov.getArticle122D().name()).append(" |\n");
-        sb.append("| 12.3 | ").append(cov.getArticle123().name()).append(" |\n");
-        sb.append("| 12.4 | ").append(cov.getArticle124().name()).append(" |\n\n");
+        sb.append("## Capability coverage\n\n");
+        sb.append("| Capability | Status |\n|---|---|\n");
+        sb.append("| Chain emission | ").append(cov.getArticle121().name()).append(" |\n");
+        sb.append("| Operator-session integrity | ")
+                .append(cov.getArticle122A().name())
+                .append(" |\n");
+        sb.append("| Reference-data provenance | ")
+                .append(cov.getArticle122B().name())
+                .append(" |\n");
+        sb.append("| AI decision recorded | ").append(cov.getArticle122C().name()).append(" |\n");
+        sb.append("| Human-oversight recorded | ")
+                .append(cov.getArticle122D().name())
+                .append(" |\n");
+        sb.append("| Retention attestation | ").append(cov.getArticle123().name()).append(" |\n");
+        sb.append("| Biometric-match provenance | ")
+                .append(cov.getArticle124().name())
+                .append(" |\n\n");
 
         if (hasProducerInfo(r)) {
             sb.append("## Producer\n\n");

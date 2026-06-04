@@ -169,12 +169,12 @@ public final class AiEvidenceCoverageMarkdownRenderer {
 
     private static void renderArticleVerdicts(StringBuilder sb, AiEvidenceCoverageReport r) {
         if (r.getArticleVerdictsCount() == 0) return;
-        sb.append("### Article 12 subsection verdicts\n\n");
-        sb.append("| Article | Verdict | Mechanism | Events | Recommendation |\n");
+        sb.append("### Capability verdicts\n\n");
+        sb.append("| Capability | Verdict | Mechanism | Events | Recommendation |\n");
         sb.append("|---|---|---|---|---|\n");
         for (ArticleVerdict v : r.getArticleVerdictsList()) {
             sb.append("| ")
-                    .append(v.getArticleReference())
+                    .append(CapabilityLabels.capabilityLabelFor(v.getArticleReference()))
                     .append(" | `")
                     .append(v.getVerdict())
                     .append("` | ")
@@ -309,11 +309,11 @@ public final class AiEvidenceCoverageMarkdownRenderer {
         sb.append("## Framework Mapping\n\n");
         if (fm.hasEuAiAct() && fm.getEuAiAct().getSubsectionsCoveredCount() > 0) {
             FrameworkMapping.Article12Mapping a12 = fm.getEuAiAct();
-            sb.append("### EU AI Act Article 12\n\n");
-            sb.append("| Subsection | Events |\n|---|---|\n");
+            sb.append("### Capability coverage\n\n");
+            sb.append("| Capability | Events |\n|---|---|\n");
             for (int i = 0; i < a12.getSubsectionsCoveredCount(); i++) {
                 sb.append("| ")
-                        .append(a12.getSubsectionsCovered(i))
+                        .append(CapabilityLabels.capabilityLabelFor(a12.getSubsectionsCovered(i)))
                         .append(" | ")
                         .append(
                                 i < a12.getEventsPerSubsectionCount()
@@ -330,7 +330,7 @@ public final class AiEvidenceCoverageMarkdownRenderer {
                 && (fm.getArticle14().getSubsectionsCoveredCount() > 0
                         || fm.getArticle14().getUnboundOversightCount() > 0)) {
             FrameworkMapping.Article14Mapping a14 = fm.getArticle14();
-            sb.append("### EU AI Act Article 14 (human oversight)\n\n");
+            sb.append("### Human-oversight verified (in-depth)\n\n");
             sb.append(
                     "Each subsection's claim is backed by the listed oversight event"
                             + " hashes ; run `verify_oversight_binding` on the bundle's"

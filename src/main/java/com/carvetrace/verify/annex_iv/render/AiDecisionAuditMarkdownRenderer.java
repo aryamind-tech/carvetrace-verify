@@ -446,7 +446,7 @@ public final class AiDecisionAuditMarkdownRenderer {
         if (!s.hasBiometricStats()) return;
         BiometricMatchStatistics b = s.getBiometricStats();
         if (b.getTotalMatches() == 0) return;
-        sb.append("### Biometric matching activity (Article 12.4)\n\n");
+        sb.append("### Biometric-match activity\n\n");
         sb.append("| Field | Value |\n|---|---|\n");
         sb.append("| Total matches | ").append(b.getTotalMatches()).append(" |\n");
         sb.append("| Matches with oversight | ").append(b.getMatchesWithOversight()).append(" |\n");
@@ -459,7 +459,7 @@ public final class AiDecisionAuditMarkdownRenderer {
         if (!s.hasOperatorStats()) return;
         OperatorActivityStatistics o = s.getOperatorStats();
         if (o.getTotalSessions() == 0) return;
-        sb.append("### Operator activity (Article 12.2(a))\n\n");
+        sb.append("### Operator-session activity\n\n");
         sb.append("| Field | Value |\n|---|---|\n");
         sb.append("| Total sessions | ").append(o.getTotalSessions()).append(" |\n");
         sb.append("| Sessions with identified operator | ")
@@ -541,7 +541,7 @@ public final class AiDecisionAuditMarkdownRenderer {
         sb.append("## Framework Mapping\n\n");
         if (fm.hasEuAiAct() && fm.getEuAiAct().getSubsectionsCoveredCount() > 0) {
             FrameworkMapping.Article12Mapping a12 = fm.getEuAiAct();
-            sb.append("### EU AI Act Article 12\n\n");
+            sb.append("### Capability coverage\n\n");
             sb.append("| Subsection | Events |\n|---|---|\n");
             for (int i = 0; i < a12.getSubsectionsCoveredCount(); i++) {
                 sb.append("| ")
@@ -587,9 +587,10 @@ public final class AiDecisionAuditMarkdownRenderer {
                         + " the embedded Attestation ; (2) the ECDSA P-256 signature verifies under"
                         + " the supplied public key ; (3) every TSA anchor's chain-head value is"
                         + " consistent with the chain-root recomputation ; (4) every chain event's"
-                        + " producer_signature authenticates against the producer public key (Phase"
-                        + " A.5) ; (5) every HumanOversightEvent provably binds to an ai.inference"
-                        + " event on the same chain (Article 14 oversight-binding verification).\n\n");
+                        + " producer_signature authenticates against the producer public key (producer"
+                        + " authentication) ; (5) every human-oversight event provably binds to an"
+                        + " ai.inference event on the same chain (human-oversight binding"
+                        + " verification).\n\n");
         sb.append("```\n$ carvetrace verify <report-file> --public-key <producer.pem>\n```\n\n");
         sb.append(
                 "The bundled WASM verifier in every CarveTrace evidence bundle runs the SAME five"

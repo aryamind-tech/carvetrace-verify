@@ -614,7 +614,7 @@ public final class AiDecisionAuditHtmlRenderer {
         if (!s.hasBiometricStats()) return;
         BiometricMatchStatistics b = s.getBiometricStats();
         if (b.getTotalMatches() == 0) return;
-        sb.append("<h3>Biometric matching activity (Article 12.4)</h3>\n<table>\n");
+        sb.append("<h3>Biometric-match activity</h3>\n<table>\n");
         sb.append("<tr><th>Total matches</th><td>")
                 .append(b.getTotalMatches())
                 .append("</td></tr>\n");
@@ -643,7 +643,7 @@ public final class AiDecisionAuditHtmlRenderer {
         if (!s.hasOperatorStats()) return;
         OperatorActivityStatistics o = s.getOperatorStats();
         if (o.getTotalSessions() == 0) return;
-        sb.append("<h3>Operator activity (Article 12.2(a))</h3>\n<table>\n");
+        sb.append("<h3>Operator-session activity</h3>\n<table>\n");
         sb.append("<tr><th>Total sessions</th><td>")
                 .append(o.getTotalSessions())
                 .append("</td></tr>\n");
@@ -732,7 +732,7 @@ public final class AiDecisionAuditHtmlRenderer {
         if (fm.hasEuAiAct()) {
             FrameworkMapping.Article12Mapping a12 = fm.getEuAiAct();
             if (a12.getSubsectionsCoveredCount() > 0) {
-                sb.append("<h3>EU AI Act Article 12</h3>\n<table>\n");
+                sb.append("<h3>Capability coverage</h3>\n<table>\n");
                 sb.append("<tr><th>Subsection</th><th>Events</th></tr>\n");
                 for (int i = 0; i < a12.getSubsectionsCoveredCount(); i++) {
                     sb.append("<tr><td>")

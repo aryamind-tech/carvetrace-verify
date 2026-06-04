@@ -76,7 +76,8 @@ public final class AiDecisionAuditPdfRenderer {
             }
         } catch (IOException e) {
             throw new IllegalStateException(
-                    "Annex IV supplement PDF rendering failed: " + e.getMessage(), e);
+                    "AI decision audit-trail supplement PDF rendering failed: " + e.getMessage(),
+                    e);
         }
     }
 
@@ -87,18 +88,18 @@ public final class AiDecisionAuditPdfRenderer {
         long hlcMillis = s.getGeneratedAtHlc();
         Calendar calendar = new GregorianCalendar(TimeZone.getTimeZone("UTC"));
         calendar.setTimeInMillis(hlcMillis);
-        info.setTitle("AI Act Annex IV Audit Trail Supplement");
+        info.setTitle("AI decision audit-trail supplement");
         info.setAuthor("");
         info.setProducer(FIXED_PRODUCER);
         info.setCreator(FIXED_CREATOR);
         info.setSubject(
-                "CarveTrace EU AI Act Annex IV audit trail supplement — integrity verdict "
+                "CarveTrace AI decision audit-trail supplement — integrity verdict "
                         + (s.getAuditTrail().getIntegrityVerdict().isEmpty()
                                 ? "UNKNOWN"
                                 : s.getAuditTrail().getIntegrityVerdict()));
         info.setCreationDate(calendar);
         info.setModificationDate(calendar);
-        info.setKeywords("carvetrace,annex-iv,ai-act,audit-trail,attestation");
+        info.setKeywords("carvetrace,audit-trail,attestation");
         doc.setDocumentInformation(info);
 
         if (doc.getDocumentCatalog().getMetadata() != null) {

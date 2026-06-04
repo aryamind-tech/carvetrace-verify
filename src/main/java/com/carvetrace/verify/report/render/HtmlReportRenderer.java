@@ -142,27 +142,27 @@ public final class HtmlReportRenderer {
 
     private static void renderArticle12(StringBuilder sb, CanonicalReport r) {
         Article12Coverage cov = r.getArticle12Mapping();
-        sb.append("<h2>EU AI Act Article 12 coverage</h2>\n<table>\n");
-        sb.append("<tr><th>Sub-article</th><th>Status</th></tr>\n");
-        sb.append("<tr><td>12.1</td><td>")
+        sb.append("<h2>Capability coverage</h2>\n<table>\n");
+        sb.append("<tr><th>Capability</th><th>Status</th></tr>\n");
+        sb.append("<tr><td>Chain emission</td><td>")
                 .append(cov.getArticle121().name())
                 .append("</td></tr>\n");
-        sb.append("<tr><td>12.2(a)</td><td>")
+        sb.append("<tr><td>Operator-session integrity</td><td>")
                 .append(cov.getArticle122A().name())
                 .append("</td></tr>\n");
-        sb.append("<tr><td>12.2(b)</td><td>")
+        sb.append("<tr><td>Reference-data provenance</td><td>")
                 .append(cov.getArticle122B().name())
                 .append("</td></tr>\n");
-        sb.append("<tr><td>12.2(c)</td><td>")
+        sb.append("<tr><td>AI decision recorded</td><td>")
                 .append(cov.getArticle122C().name())
                 .append("</td></tr>\n");
-        sb.append("<tr><td>12.2(d)</td><td>")
+        sb.append("<tr><td>Human-oversight recorded</td><td>")
                 .append(cov.getArticle122D().name())
                 .append("</td></tr>\n");
-        sb.append("<tr><td>12.3</td><td>")
+        sb.append("<tr><td>Retention attestation</td><td>")
                 .append(cov.getArticle123().name())
                 .append("</td></tr>\n");
-        sb.append("<tr><td>12.4</td><td>")
+        sb.append("<tr><td>Biometric-match provenance</td><td>")
                 .append(cov.getArticle124().name())
                 .append("</td></tr>\n");
         sb.append("</table>\n");

@@ -16,8 +16,8 @@ import org.apache.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecifica
 import org.apache.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile;
 
 /**
- * Auto-detects the format of a rendered CarveTrace Annex IV supplement (HTML / PDF / Markdown /
- * JSON) and extracts the embedded {@link RenderedAiDecisionAuditReport}. Mirrors {@code
+ * Auto-detects the format of a rendered CarveTrace AI decision audit-trail supplement (HTML / PDF /
+ * Markdown / JSON) and extracts the embedded {@link RenderedAiDecisionAuditReport}. Mirrors {@code
  * RenderedTamperReportParser} on the tamper side.
  */
 public final class RenderedAiDecisionAuditReportParser {
@@ -58,7 +58,7 @@ public final class RenderedAiDecisionAuditReportParser {
                 case JSON -> parseJson(bytes);
                 case UNKNOWN ->
                         throw new AiDecisionAuditParseException(
-                                "could not detect Annex IV supplement format ; expected HTML / PDF"
+                                "could not detect AI decision audit-trail supplement format ; expected HTML / PDF"
                                         + " / Markdown / JSON with embedded CarveTrace Annex IV"
                                         + " attestation");
             };
@@ -66,7 +66,11 @@ public final class RenderedAiDecisionAuditReportParser {
             throw e;
         } catch (Exception e) {
             throw new AiDecisionAuditParseException(
-                    "failed to parse Annex IV supplement (format=" + f + "): " + e.getMessage(), e);
+                    "failed to parse AI decision audit-trail supplement (format="
+                            + f
+                            + "): "
+                            + e.getMessage(),
+                    e);
         }
     }
 
@@ -76,12 +80,12 @@ public final class RenderedAiDecisionAuditReportParser {
         int idx = s.indexOf(marker);
         if (idx < 0) {
             throw new AiDecisionAuditParseException(
-                    "HTML does not carry an embedded CarveTrace Annex IV attestation script tag");
+                    "HTML does not carry an embedded CarveTrace audit-trail attestation script tag");
         }
         int openEnd = s.indexOf('>', idx);
         int close = s.indexOf("</script>", openEnd);
         if (openEnd < 0 || close < 0) {
-            throw new AiDecisionAuditParseException("malformed Annex IV attestation script tag");
+            throw new AiDecisionAuditParseException("malformed audit-trail attestation script tag");
         }
         String b64 = s.substring(openEnd + 1, close).trim();
         return decodeSupplement(b64);
@@ -155,12 +159,12 @@ public final class RenderedAiDecisionAuditReportParser {
         int q = s.indexOf('"', idx + key.length());
         if (q < 0) {
             throw new AiDecisionAuditParseException(
-                    "malformed Annex IV supplement JSON near attestation");
+                    "malformed AI decision audit-trail supplement JSON near attestation");
         }
         int close = s.indexOf('"', q + 1);
         if (close < 0) {
             throw new AiDecisionAuditParseException(
-                    "unterminated Annex IV supplement attestation b64");
+                    "unterminated AI decision audit-trail supplement attestation b64");
         }
         String b64 = s.substring(q + 1, close);
         return decodeSupplement(b64);
@@ -172,10 +176,10 @@ public final class RenderedAiDecisionAuditReportParser {
             return new RenderedAiDecisionAuditReport(AiDecisionAuditReport.parseFrom(proto));
         } catch (IllegalArgumentException e) {
             throw new AiDecisionAuditParseException(
-                    "embedded Annex IV attestation is not valid base64: " + e.getMessage(), e);
+                    "embedded audit-trail attestation is not valid base64: " + e.getMessage(), e);
         } catch (com.google.protobuf.InvalidProtocolBufferException e) {
             throw new AiDecisionAuditParseException(
-                    "embedded Annex IV attestation bytes are not a valid"
+                    "embedded audit-trail attestation bytes are not a valid"
                             + " AiDecisionAuditReport: "
                             + e.getMessage(),
                     e);

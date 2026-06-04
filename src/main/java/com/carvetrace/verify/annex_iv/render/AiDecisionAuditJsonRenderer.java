@@ -40,7 +40,8 @@ public final class AiDecisionAuditJsonRenderer {
             return sb.toString().getBytes(StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new IllegalStateException(
-                    "Annex IV supplement JSON rendering failed: " + e.getMessage(), e);
+                    "AI decision audit-trail supplement JSON rendering failed: " + e.getMessage(),
+                    e);
         }
     }
 }
