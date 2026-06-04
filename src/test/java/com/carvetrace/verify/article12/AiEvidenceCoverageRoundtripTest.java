@@ -51,11 +51,15 @@ class AiEvidenceCoverageRoundtripTest {
 
     @Test
     void all_covered_yields_overall_covered_and_correct_counts() throws Exception {
+        // CARVETRACE.FORGEABILITY Phase F3 (2026-06-04) — bump the pinned cardinality
+        // from 7 to 8. AiEvidenceCoverageBuilder.ALL_ARTICLES gained "14" (binding-
+        // gated human oversight, Article14Audit) in Phase U2 ; this test iterates the
+        // canonical list to build verdicts, so the total = ALL_ARTICLES.size().
         KeyPair kp = p256();
         AiEvidenceCoverageReport r = buildAllCovered(fingerprint(kp.getPublic()));
         assertEquals("COVERED", r.getOverallStatus());
-        assertEquals(7, r.getArticlesCoveredCount());
-        assertEquals(7, r.getArticlesTotalCount());
+        assertEquals(AiEvidenceCoverageBuilder.ALL_ARTICLES.size(), r.getArticlesCoveredCount());
+        assertEquals(AiEvidenceCoverageBuilder.ALL_ARTICLES.size(), r.getArticlesTotalCount());
     }
 
     @Test
@@ -152,9 +156,12 @@ class AiEvidenceCoverageRoundtripTest {
 
     @Test
     void roundtrip_proto_serialise() throws Exception {
+        // Phase F3 — see all_covered_yields_overall_covered_and_correct_counts for the
+        // 7 → 8 rationale. Use the canonical list size so future additions don't drift.
         AiEvidenceCoverageReport r = buildAllCovered(new byte[32]);
         AiEvidenceCoverageReport decoded = AiEvidenceCoverageReport.parseFrom(r.toByteArray());
         assertEquals(r, decoded);
-        assertEquals(7, decoded.getArticleVerdictsCount());
+        assertEquals(
+                AiEvidenceCoverageBuilder.ALL_ARTICLES.size(), decoded.getArticleVerdictsCount());
     }
 }
