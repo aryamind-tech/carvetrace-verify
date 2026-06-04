@@ -16,11 +16,7 @@
 package com.carvetrace.verify.chain;
 
 import com.carvetrace.protocol.event.CarveEvent;
-import com.carvetrace.protocol.event.EventHash;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -63,85 +59,9 @@ public final class OversightBindingHarnessMain {
 
     public static void main(String[] args) throws IOException {
         byte[] all = System.in.readAllBytes();
-        List<CarveEvent> events = decodeStream(all);
+        List<CarveEvent> events = EnvelopeStreamCodec.decodeAll(all);
         OversightBindingResult result = OversightBindingVerifier.verify(events.iterator());
         System.out.print(toJson(result));
-    }
-
-    /**
-     * Decode the length-prefixed envelope stream produced by {@code
-     * RawEventsExporter.java:130-142}. Each record is the envelope wire layout documented at {@code
-     * CarveEventEnvelopeCodec.java:32-47}.
-     */
-    private static List<CarveEvent> decodeStream(byte[] all) {
-        List<CarveEvent> out = new ArrayList<>();
-        int pos = 0;
-        while (pos < all.length) {
-            if (pos + 4 > all.length) {
-                throw new IllegalArgumentException(
-                        "truncated length prefix at offset "
-                                + pos
-                                + " (need 4 bytes, have "
-                                + (all.length - pos)
-                                + ")");
-            }
-            int recLen = ByteBuffer.wrap(all, pos, 4).getInt();
-            pos += 4;
-            if (pos + recLen > all.length) {
-                throw new IllegalArgumentException(
-                        "envelope record declares "
-                                + recLen
-                                + " bytes but only "
-                                + (all.length - pos)
-                                + " remain (record start offset "
-                                + (pos - 4)
-                                + ")");
-            }
-            byte[] rec = Arrays.copyOfRange(all, pos, pos + recLen);
-            pos += recLen;
-            out.add(decodeRecord(rec));
-        }
-        return out;
-    }
-
-    private static CarveEvent decodeRecord(byte[] rec) {
-        ByteBuffer buf = ByteBuffer.wrap(rec);
-        byte version = buf.get();
-        if (version != 1) {
-            throw new IllegalArgumentException(
-                    "envelope codec version " + version + " not supported (this harness reads v1)");
-        }
-        long hlc = buf.getLong();
-        byte[] hash = read32(buf);
-        byte[] parent = read32(buf);
-        byte[] schemaHash = read32(buf);
-        byte[] producerKeyFp = read32(buf);
-        int payloadLen = buf.getInt();
-        byte[] payload = new byte[payloadLen];
-        buf.get(payload);
-        int sigLen = buf.getInt();
-        byte[] sig = new byte[sigLen];
-        buf.get(sig);
-        int intendedCount = buf.getInt();
-        List<EventHash> intended = new ArrayList<>(intendedCount);
-        for (int i = 0; i < intendedCount; i++) {
-            intended.add(new EventHash(read32(buf)));
-        }
-        return new CarveEvent(
-                new EventHash(hash),
-                new EventHash(parent),
-                hlc,
-                schemaHash,
-                producerKeyFp,
-                payload,
-                sig,
-                intended);
-    }
-
-    private static byte[] read32(ByteBuffer buf) {
-        byte[] out = new byte[32];
-        buf.get(out);
-        return out;
     }
 
     /**
