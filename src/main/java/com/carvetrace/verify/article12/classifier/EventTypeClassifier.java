@@ -4,43 +4,49 @@
  */
 package com.carvetrace.verify.article12.classifier;
 
-import com.carvetrace.protocol.ai.proto.AiInferenceEvent;
-import com.carvetrace.protocol.ai.proto.AiSessionEnded;
-import com.carvetrace.protocol.ai.proto.AiSessionStarted;
-import com.carvetrace.protocol.ai.proto.BiasMonitoringEvent;
-import com.carvetrace.protocol.ai.proto.BiometricMatchEvent;
-import com.carvetrace.protocol.ai.proto.DatasetReferenceEvent;
-import com.carvetrace.protocol.ai.proto.HumanOversightEvent;
-import com.carvetrace.protocol.ai.proto.RetentionEvent;
-import com.carvetrace.protocol.evidence_ai.proto.ModelRegistrationEvent;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * Multi-strategy event-type classifier for {@code EventManifestEntry.event_type}. Resolves in
- * priority order :
+ * Single-strategy event-type classifier for {@code EventManifestEntry.event_type}.
+ *
+ * <p><b>CARVETRACE.FORGEABILITY Phase N4 (2026-06-04) — autoDetect removed.</b> The classifier now
+ * resolves in exactly one step :
  *
  * <ol>
- *   <li>Operator-provided registry (hex schema_hash → event_type string), supplied at construction.
- *   <li>Proto auto-detection : try to parse the payload bytes as one of the protocol's well-known
- *       AI event types ({@code AiInferenceEvent}, {@code HumanOversightEvent}, {@code
- *       AiSessionStarted}, {@code AiSessionEnded}, {@code RetentionEvent}). The first parse that
- *       surfaces a non-empty discriminating field wins. Binary content check, not a text-prefix
- *       heuristic — preserved as a legacy fallback for zero-schema_hash events.
- *   <li>Empty string (renderer shows {@code "—"}).
+ *   <li>Registry hit (hex of the signed {@code schema_hash} → event_type string). Seeded from
+ *       {@link com.carvetrace.protocol.lifecycle.LifecycleSchemaHashes} ; operators may supply
+ *       their own at construction.
+ *   <li>Otherwise, empty string (renderer shows {@code "—"}). The event is UNRECOGNIZED.
  * </ol>
+ *
+ * <p>Pre-N4 the classifier had a binary-fallback {@code autoDetectProto} step that parsed payload
+ * bytes against known proto types and picked one based on multi-field invariants. The fallback was
+ * preserved for "legacy zero-schema_hash events" — but the FINAL_AUDIT (2026-06-04) + gate-0 RECON
+ * found NO relied-upon chain emits zero-schema_hash events :
+ *
+ * <ul>
+ *   <li>SCHEMA_INTEGRITY Phase 1 (typed payload(Message)) DERIVES the schema_hash from the proto
+ *       descriptor — every typed write stamps a non-zero hash.
+ *   <li>Phase N3 (this chantier) refuses {@code payload(byte[])} without an explicit PII posture,
+ *       and the documented byte[] callers (CarveSession, CarveBridge, AggregationProducerProcessor)
+ *       either migrated to typed payload or explicitly set {@code .schemaHash(...)}.
+ *   <li>No production caller of {@code EventTypeClassifier.classify} (OversightBindingVerifier,
+ *       DashboardMetricsService, EventQueryService, ReportEventManifestBuilder) passes a null
+ *       schema_hash ; they all read from chain envelopes.
+ * </ul>
+ *
+ * <p>Removing autoDetect tightens the invariant : <b>event type is determined by the signed
+ * schema_hash, never by content — plaintext OR binary</b>. Pre-N4 a forgeable wire-pattern could
+ * still trip the binary fallback when schema_hash was zero ; post-N4 that whole code path is gone,
+ * mirroring the Piece 0 follow-up that removed the text-prefix heuristic.
  *
  * <p>Lives in {@code carvetrace-verify} so the renderers (HTML/PDF/MD/JSON/XML) can resolve label
  * strings from the proto's hash-keyed {@code OperationalSummary.counts_by_event_type} at render
- * time, without requiring callers to pre-resolve them at signing time. The signed proto field
- * sémantique stays unchanged (a string ; could be hex or label) — display fidelity is achieved by
- * the renderer routing through this classifier.
- *
- * <p>File-loading of operator-supplied registries lives in cli's {@code
- * EventTypeClassifierFileLoader} (depends on Jackson, which is intentionally absent from
- * carvetrace-verify per its "dependency-minimal precursor to the WASM verifier" charter).
+ * time, without requiring callers to pre-resolve them at signing time. File-loading of
+ * operator-supplied registries lives in cli's {@code EventTypeClassifierFileLoader}.
  */
 public final class EventTypeClassifier {
 
@@ -119,33 +125,17 @@ public final class EventTypeClassifier {
     }
 
     /**
-     * Classify an event. Strategy order is registry → proto auto-detect → empty.
-     *
-     * <p><b>CARVETRACE.SCHEMA_INTEGRITY Piece 0 follow-up (2026-06-03)</b> — the text-prefix
-     * heuristic ({@code head.startsWith("inference_event_hash=")} returning {@code
-     * "ai.oversight.review"}) has been removed. It was the only forgeable type-determination vector
-     * on the read path : any payload whose first 21 bytes were the literal string {@code
-     * "inference_event_hash="} would be classified as oversight, regardless of the signed
-     * schema_hash. After Piece 0 (carvetrace-sdk-java@8392dfe) nothing on the Java write path emits
-     * text-format oversight ; the only legitimate oversight discriminator is the signed {@link
-     * com.carvetrace.protocol.lifecycle.LifecycleSchemaHashes#HUMAN_OVERSIGHT} schema_hash via the
-     * registry path above.
-     *
-     * <p>The proto-auto-detect fallback (step 2) is a binary parse + multi-field invariant check ;
-     * it is not a text-prefix heuristic and is preserved for legacy chains whose events carry no
-     * schema_hash but whose payload bytes parse cleanly as a known typed proto.
+     * Classify an event by its signed {@code schema_hash}. Registry hit → typed label ; miss →
+     * empty string ("UNRECOGNIZED"). Payload bytes are NOT inspected — see the class javadoc for
+     * the N4 rationale.
      */
     public String classify(byte[] schemaHash, byte[] payload) {
-        // 1. Registry hit (the signed cryptographic discriminator — authoritative).
         if (schemaHash != null && schemaHash.length > 0) {
             String registered = schemaHashToType.get(HEX.formatHex(schemaHash));
             if (registered != null) {
                 return registered;
             }
         }
-        // 2. Proto auto-detection (binary fallback for legacy zero-schema_hash events).
-        String detected = autoDetectProto(payload);
-        if (!detected.isEmpty()) return detected;
         return "";
     }
 
@@ -159,114 +149,5 @@ public final class EventTypeClassifier {
         if (schemaHashHex == null || schemaHashHex.length() != 64) return schemaHashHex;
         String label = schemaHashToType.get(schemaHashHex.toLowerCase());
         return label == null ? schemaHashHex : label;
-    }
-
-    private static String autoDetectProto(byte[] payload) {
-        if (payload == null || payload.length == 0) return "";
-        // Protobuf wire format is permissive : payload of one type often parses cleanly as
-        // another type whose fields share wire types at the same numbers. Discrimination
-        // therefore relies on per-type DISTINGUISHING-FIELD invariants (typically a 32-byte
-        // hash that the canonical writer always sets) plus order : the AI Act protos are
-        // tried first because they have multi-field invariants ; AiInference comes next ;
-        // session events last because their string-only field-1 makes them easy to false-
-        // positive.
-
-        // CARVETRACE.AI_ACT.PRIMITIVES — AI Act lifecycle types FIRST so a payload that
-        // would otherwise parse as a session event surfaces correctly.
-        //
-        // CARVETRACE.ARTICLE_12_2C_12_4.BIOMETRIC_MATCH — biometric checked first because
-        // BiometricMatchEvent has the strongest multi-field invariant (match_session_id +
-        // match_hlc > 0 + reference_database_id + input_template_hash 32 bytes).
-        try {
-            BiometricMatchEvent e = BiometricMatchEvent.parseFrom(payload);
-            if (!e.getMatchSessionId().isEmpty()
-                    && e.getMatchHlc() > 0
-                    && !e.getReferenceDatabaseId().isEmpty()
-                    && e.getInputTemplateHash().size() == 32) {
-                return "ai.biometric.match";
-            }
-        } catch (Exception ignored) {
-            // fall through
-        }
-        try {
-            DatasetReferenceEvent e = DatasetReferenceEvent.parseFrom(payload);
-            if (!e.getDatasetId().isEmpty()
-                    && e.getDatasetHash().size() == 32
-                    && !e.getDatasetRole().isEmpty()) {
-                return "ai.dataset.reference";
-            }
-        } catch (Exception ignored) {
-            // fall through
-        }
-        try {
-            BiasMonitoringEvent e = BiasMonitoringEvent.parseFrom(payload);
-            if (!e.getModelId().isEmpty()
-                    && e.getModelVersionHash().size() == 32
-                    && e.getMetricsCount() > 0) {
-                return "ai.bias.monitoring";
-            }
-        } catch (Exception ignored) {
-            // fall through
-        }
-        try {
-            ModelRegistrationEvent e = ModelRegistrationEvent.parseFrom(payload);
-            // Require non-empty version field (4) to distinguish from a minimal AiInference
-            // payload (which also has string at 1 + 32-byte bytes at 2 but never sets
-            // version since AiInference's field 4 is "decision").
-            if (!e.getModelId().isEmpty()
-                    && e.getModelHash().size() == 32
-                    && !e.getVersion().isEmpty()) {
-                return "ai.model.registration";
-            }
-        } catch (Exception ignored) {
-            // fall through
-        }
-        // HumanOversightEvent : 2 mandatory 32-byte hash fields — strong discriminator.
-        try {
-            HumanOversightEvent e = HumanOversightEvent.parseFrom(payload);
-            if (e.getInferenceEventHash().size() == 32
-                    && e.getReviewerKeyFingerprint().size() == 32) {
-                return "ai.oversight.review";
-            }
-        } catch (Exception ignored) {
-            // fall through
-        }
-        // AiInferenceEvent : model_version_hash 32 bytes is mandatory.
-        try {
-            AiInferenceEvent e = AiInferenceEvent.parseFrom(payload);
-            if (e.getModelVersionHash().size() == 32 && !e.getModelId().isEmpty()) {
-                return "ai.inference";
-            }
-        } catch (Exception ignored) {
-            // fall through
-        }
-        try {
-            RetentionEvent e = RetentionEvent.parseFrom(payload);
-            if (e.getPreRetentionChainRoot().size() == 32
-                    && e.getPostRetentionChainRoot().size() == 32) {
-                return "ai.retention";
-            }
-        } catch (Exception ignored) {
-            // fall through
-        }
-        // Session events last — tightened with a 32-byte hash discriminator to prevent
-        // false-positives on dataset / inference payloads.
-        try {
-            AiSessionStarted e = AiSessionStarted.parseFrom(payload);
-            if (!e.getSessionId().isEmpty() && e.getModelVersionHash().size() == 32) {
-                return "ai.session.started";
-            }
-        } catch (Exception ignored) {
-            // fall through
-        }
-        try {
-            AiSessionEnded e = AiSessionEnded.parseFrom(payload);
-            if (!e.getSessionId().isEmpty() && e.getSessionStartHash().size() == 32) {
-                return "ai.session.ended";
-            }
-        } catch (Exception ignored) {
-            // fall through
-        }
-        return "";
     }
 }

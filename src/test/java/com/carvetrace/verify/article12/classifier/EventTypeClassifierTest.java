@@ -31,25 +31,29 @@ class EventTypeClassifierTest {
     }
 
     @Test
-    void proto_auto_detect_ai_inference() {
+    void null_schema_hash_returns_empty_post_N4_no_content_guess() {
+        // CARVETRACE.FORGEABILITY Phase N4 (2026-06-04) — autoDetectProto removed.
+        // Pre-N4 this returned "ai.inference" via content-guessing ; post-N4 the
+        // signed schema_hash is the only type discriminator, so a null/zero hash
+        // returns "" regardless of what the payload bytes look like.
         AiInferenceEvent ev =
                 AiInferenceEvent.newBuilder()
                         .setModelId("credit-scoring-v3.4.1")
                         .setModelVersionHash(ByteString.copyFrom(new byte[32]))
                         .build();
         String result = EventTypeClassifier.DEFAULT.classify(null, ev.toByteArray());
-        assertEquals("ai.inference", result);
+        assertEquals("", result, "no content-guessing post-N4 ; type by signed schema_hash only");
     }
 
     @Test
-    void proto_auto_detect_human_oversight() {
+    void null_schema_hash_for_oversight_payload_also_returns_empty_post_N4() {
         HumanOversightEvent ev =
                 HumanOversightEvent.newBuilder()
                         .setInferenceEventHash(ByteString.copyFrom(new byte[32]))
                         .setReviewerKeyFingerprint(ByteString.copyFrom(new byte[32]))
                         .build();
         String result = EventTypeClassifier.DEFAULT.classify(null, ev.toByteArray());
-        assertEquals("ai.oversight.review", result);
+        assertEquals("", result, "no content-guessing post-N4 ; same as for inference bytes");
     }
 
     @Test
@@ -135,7 +139,12 @@ class EventTypeClassifierTest {
     }
 
     @Test
-    void proto_auto_detect_biometric_match() {
+    void unregistered_schema_hash_returns_empty_post_N4_even_for_known_proto_bytes() {
+        // Post-N4 : an unregistered schema_hash (hash[0]=7) returns "" even when the
+        // payload bytes are a valid BiometricMatchEvent. Pre-N4 the autoDetect fallback
+        // would have returned "ai.biometric.match". The N4 invariant : type is determined
+        // by the SIGNED schema_hash, never by content. An operator who wants this hash
+        // recognised must register it on a custom EventTypeClassifier.
         com.carvetrace.protocol.ai.proto.BiometricMatchEvent ev =
                 com.carvetrace.protocol.ai.proto.BiometricMatchEvent.newBuilder()
                         .setMatchSessionId("airport-gate-A12")
@@ -152,9 +161,19 @@ class EventTypeClassifierTest {
                         .setInputCaptureDeviceId("cam-12")
                         .build();
         EventTypeClassifier c = EventTypeClassifier.DEFAULT;
-        byte[] hash = new byte[32];
-        hash[0] = 7;
-        assertEquals("ai.biometric.match", c.classify(hash, ev.toByteArray()));
+        byte[] unregisteredHash = new byte[32];
+        unregisteredHash[0] = 7;
+        assertEquals(
+                "",
+                c.classify(unregisteredHash, ev.toByteArray()),
+                "unregistered hash + biometric payload : no content-guessing post-N4");
+        // Sanity : the REGISTERED hash for biometric still classifies correctly via
+        // the registry path (unchanged by N4).
+        assertEquals(
+                "ai.biometric.match",
+                c.classify(
+                        com.carvetrace.protocol.lifecycle.LifecycleSchemaHashes.BIOMETRIC_MATCH,
+                        ev.toByteArray()));
     }
 
     @Test
