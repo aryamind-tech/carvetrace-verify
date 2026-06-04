@@ -37,9 +37,13 @@ import java.util.List;
  */
 public class AiEvidenceCoverageBuilder {
 
-    /** All 7 article references in the order an auditor reads them. */
+    /**
+     * All article references in the order an auditor reads them. Post-U2 (2026-06-04) includes
+     * {@code "14"} (binding-gated human oversight) so the HTTP audit's default article filter + the
+     * dashboard UI's toggle list stay in sync with {@code Article12VerdictComputer}.
+     */
     public static final List<String> ALL_ARTICLES =
-            List.of("12.1", "12.2a", "12.2b", "12.2c", "12.2d", "12.3", "12.4");
+            List.of("12.1", "12.2a", "12.2b", "12.2c", "12.2d", "12.3", "12.4", "14");
 
     private final List<ArticleVerdict> verdicts = new ArrayList<>();
     private long generatedAtHlc = System.currentTimeMillis();
