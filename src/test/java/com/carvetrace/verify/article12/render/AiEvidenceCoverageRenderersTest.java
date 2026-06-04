@@ -68,7 +68,8 @@ class AiEvidenceCoverageRenderersTest {
         assertTrue(html.contains("AI Evidence Coverage Report"), "v0.4 title");
         assertTrue(html.contains("Cryptographic Integrity Verification"), "section 2");
         assertTrue(html.contains("Operational Summary"), "section 4");
-        assertTrue(html.contains("Article 12 subsection verdicts"), "verdicts table");
+        // CARVETRACE.UI.LAW_INDEPENDENCE Phase 0 — heading renamed to capability vocabulary.
+        assertTrue(html.contains("Capability verdicts"), "verdicts table");
         assertTrue(html.contains("Independent Verification"), "section 7");
         assertTrue(html.contains(AiEvidenceCoverageHtmlRenderer.MIME_TYPE), "embedded MIME");
     }
@@ -239,8 +240,9 @@ class AiEvidenceCoverageRenderersTest {
         // First 8 bytes of the event hash, expected in the rendered output as a hex prefix.
         String expectedPrefix = "ab" + "aa" + "a9" + "a8" + "a7" + "a6" + "a5" + "a4";
         assertTrue(
-                html.contains("EU AI Act Article 14"),
-                "HTML MUST surface Article 14 section heading when mapping present");
+                html.contains("Human-oversight verified"),
+                "HTML MUST surface the human-oversight-verified section heading when mapping"
+                        + " present (Phase 0 rename)");
         assertTrue(html.contains("14.4(a)"), "HTML MUST list covered subsection 14.4(a)");
         assertTrue(
                 html.contains(expectedPrefix),
@@ -251,8 +253,8 @@ class AiEvidenceCoverageRenderersTest {
                 html.contains("UNBOUND"),
                 "HTML MUST surface unbound-oversight gap count distinctly from coverage");
         assertTrue(
-                md.contains("### EU AI Act Article 14"),
-                "MD MUST surface Article 14 section heading");
+                md.contains("### Human-oversight verified"),
+                "MD MUST surface the human-oversight-verified section heading (Phase 0 rename)");
         assertTrue(md.contains("14.4(a)"));
         assertTrue(md.contains(expectedPrefix));
         assertTrue(md.contains("UNBOUND"), "MD MUST surface unbound-oversight gap count");
