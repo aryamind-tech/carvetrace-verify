@@ -79,6 +79,67 @@ public final class RenderDecorations {
         return sb.toString();
     }
 
+    /**
+     * Compact representation of a Subject for the Representative Decisions table. The proto pairs a
+     * string type ("applicant" / "patient" / …) with an HMAC pseudonymized id. Pre-Phase-D the
+     * renderer naively joined them as {@code "<type> / `<pseudo>`"} which produced reader-hostile
+     * fragments like {@code "unknown / ``"} when the decoder couldn't classify the subject AND the
+     * pseudonym was empty. The capability of a Representative Decisions row is "let the regulator
+     * spot-check a decision" — when neither piece carries information, "—" is more honest than
+     * "unknown / ``".
+     */
+    public static String subjectDisplay(String type, String pseudonymizedId) {
+        String t = type == null ? "" : type.trim();
+        String p = pseudonymizedId == null ? "" : pseudonymizedId.trim();
+        boolean tEmpty = t.isEmpty() || "unknown".equalsIgnoreCase(t);
+        boolean pEmpty = p.isEmpty();
+        if (tEmpty && pEmpty) return "—";
+        String shortP = pEmpty ? "" : (p.length() > 16 ? p.substring(0, 16) + "…" : p);
+        if (tEmpty) return "`" + shortP + "`";
+        if (pEmpty) return t;
+        return t + " / `" + shortP + "`";
+    }
+
+    /**
+     * Compact representation of a Decision cell. Pre-Phase-D the renderer emitted "{option} (conf
+     * NaN)" verbatim when the decoder couldn't extract a confidence — a regulator reading "NaN"
+     * loses trust in the whole report. Post-Phase-D, NaN drops to "(conf —)" ; non-finite values
+     * (Infinity) likewise ; valid 0.0–1.0 values format unchanged.
+     */
+    public static String decisionDisplay(String selectedOption, double confidence) {
+        String opt = decisionOptionOrDash(selectedOption);
+        if (Double.isNaN(confidence) || Double.isInfinite(confidence)) {
+            return opt + " (conf —)";
+        }
+        return opt + " (conf " + String.format(java.util.Locale.ROOT, "%.4f", confidence) + ")";
+    }
+
+    /**
+     * Compact representation of a HumanOversight cell. Pre-Phase-D the renderer surfaced only
+     * "{action} by {reviewer}" with no timestamp — the regulator couldn't correlate the cell to an
+     * oversight event on the chain without a separate lookup. Post-Phase-D, the cell carries action
+     * + reviewer + ISO timestamp (when present), giving a verifiable handle into the
+     * "Human-oversight verified" section's event-hash list.
+     */
+    public static String oversightDisplay(
+            String action, String reviewerPseudonym, String timestampIso) {
+        String a = action == null ? "" : action.trim();
+        String r = reviewerPseudonym == null ? "" : reviewerPseudonym.trim();
+        String ts = timestampIso == null ? "" : timestampIso.trim();
+        if (a.isEmpty() && r.isEmpty() && ts.isEmpty()) return "—";
+        StringBuilder sb = new StringBuilder();
+        if (!a.isEmpty()) sb.append(a);
+        if (!r.isEmpty()) {
+            if (sb.length() > 0) sb.append(" by ");
+            String shortR = r.length() > 16 ? r.substring(0, 16) + "…" : r;
+            sb.append("`").append(shortR).append("`");
+        }
+        if (!ts.isEmpty()) {
+            sb.append(" @ ").append(ts);
+        }
+        return sb.toString();
+    }
+
     /** Detect 64-char hex hash (used by Actor.version + ModelDistribution.modelVersion). */
     public static boolean isHexHash(String s) {
         if (s == null || s.length() != 64) return false;

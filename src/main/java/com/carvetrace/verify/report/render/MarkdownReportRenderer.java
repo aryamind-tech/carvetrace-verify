@@ -42,23 +42,31 @@ public final class MarkdownReportRenderer {
         CanonicalReport r = rendered.report();
         StringBuilder sb = new StringBuilder(4096);
         sb.append("# CarveTrace Reconciliation Report\n\n");
-        sb.append("**Verdict:** `").append(r.getVerdict().name()).append("`\n\n");
-        sb.append("## Summary\n\n");
+        // CARVETRACE.LAW_INDEPENDENCE Phase D — verdict line carries a plain-language explanation
+        // so the regulator reads what was proved rather than a bare ALLCAPS enum.
+        sb.append("> ")
+                .append(verdictGlyph(r.getVerdict()))
+                .append(" **")
+                .append(r.getVerdict().name())
+                .append("** — ")
+                .append(verdictNarrative(r.getVerdict()))
+                .append("\n\n");
+
+        // Layer 1 — executive view : value summary the prospect can read in 5 seconds.
+        sb.append("**LAYER 1 · EXECUTIVE**\n\n");
+        sb.append("## At a glance\n\n");
         sb.append("| Field | Value |\n|---|---|\n");
-        sb.append("| Carve data source | `").append(r.getCarveDataSource()).append("` |\n");
-        sb.append("| External source | `").append(r.getExternalSource()).append("` |\n");
-        sb.append("| Source type | ").append(r.getSourceType()).append(" |\n");
-        sb.append("| Period from HLC | ").append(r.getPeriodFromHlc()).append(" |\n");
-        sb.append("| Period to HLC | ").append(r.getPeriodToHlc()).append(" |\n");
-        if (!r.getPeriodFromUtc().isEmpty()) {
-            sb.append("| Period from UTC | ").append(r.getPeriodFromUtc()).append(" |\n");
-        }
-        if (!r.getPeriodToUtc().isEmpty()) {
-            sb.append("| Period to UTC | ").append(r.getPeriodToUtc()).append(" |\n");
-        }
-        if (!r.getGeneratedAtUtc().isEmpty()) {
-            sb.append("| Generated at UTC | ").append(r.getGeneratedAtUtc()).append(" |\n");
-        }
+        sb.append("| Period (UTC) | ")
+                .append(
+                        r.getPeriodFromUtc().isEmpty()
+                                ? hlcToUtcOrDash(r.getPeriodFromHlc())
+                                : r.getPeriodFromUtc())
+                .append(" → ")
+                .append(
+                        r.getPeriodToUtc().isEmpty()
+                                ? hlcToUtcOrDash(r.getPeriodToHlc())
+                                : r.getPeriodToUtc())
+                .append(" |\n");
         sb.append("| Events in chain | ").append(r.getEventsCount()).append(" |\n");
         // CARVETRACE.LAW_INDEPENDENCE Phase T (2026-06-04) — when no external source is
         // configured (the /reports HTTP flow today), the Source rows / Matched / Anomalies
@@ -77,6 +85,8 @@ public final class MarkdownReportRenderer {
             sb.append("| Anomalies | ").append(anomalies).append(" |\n\n");
         }
 
+        // Layer 2 — compliance / capability view : what was verified, capability-by-capability.
+        sb.append("**LAYER 2 · WHAT WAS VERIFIED**\n\n");
         Article12Coverage cov = r.getArticle12Mapping();
         sb.append("## Capability coverage\n\n");
         sb.append("| Capability | Status |\n|---|---|\n");
@@ -183,6 +193,9 @@ public final class MarkdownReportRenderer {
             sb.append("\n");
         }
 
+        // Layer 3 — cryptographic evidence : full hashes, HLC + UTC dual columns, attestation
+        // envelope. The bytes a regulator's verifier cross-checks against.
+        sb.append("**LAYER 3 · CRYPTOGRAPHIC EVIDENCE**\n\n");
         sb.append("## Cryptographic anchors\n\n");
         sb.append("| Anchor | Value |\n|---|---|\n");
         sb.append("| Chain root | `").append(hex(r.getChainRoot())).append("` |\n");
@@ -190,7 +203,30 @@ public final class MarkdownReportRenderer {
                 .append(hex(r.getProducerKeyFingerprint()))
                 .append("` |\n");
         sb.append("| Schema version | `").append(r.getSchemaVersion()).append("` |\n");
-        sb.append("| Generated at HLC | ").append(r.getGeneratedAtHlc()).append(" |\n\n");
+        sb.append("| Period from (HLC / UTC) | `")
+                .append(r.getPeriodFromHlc())
+                .append("` / ")
+                .append(
+                        r.getPeriodFromUtc().isEmpty()
+                                ? hlcToUtcOrDash(r.getPeriodFromHlc())
+                                : r.getPeriodFromUtc())
+                .append(" |\n");
+        sb.append("| Period to (HLC / UTC) | `")
+                .append(r.getPeriodToHlc())
+                .append("` / ")
+                .append(
+                        r.getPeriodToUtc().isEmpty()
+                                ? hlcToUtcOrDash(r.getPeriodToHlc())
+                                : r.getPeriodToUtc())
+                .append(" |\n");
+        sb.append("| Generated at (HLC / UTC) | `")
+                .append(r.getGeneratedAtHlc())
+                .append("` / ")
+                .append(
+                        r.getGeneratedAtUtc().isEmpty()
+                                ? hlcToUtcOrDash(r.getGeneratedAtHlc())
+                                : r.getGeneratedAtUtc())
+                .append(" |\n\n");
 
         sb.append("## Cryptographic Attestation\n\n");
         sb.append("```\n").append(ATTESTATION_BEGIN).append("\n");
@@ -207,6 +243,38 @@ public final class MarkdownReportRenderer {
     private static String shortHex(ByteString b) {
         String full = hex(b);
         return full.length() > 16 ? full.substring(0, 16) + "…" : full;
+    }
+
+    private static String verdictGlyph(CanonicalReport.Verdict v) {
+        return switch (v) {
+            case VERIFIED -> "✓";
+            case PASSED_WITH_GAPS -> "△";
+            case TAMPERING_DETECTED -> "✗";
+            default -> "⌀";
+        };
+    }
+
+    private static String verdictNarrative(CanonicalReport.Verdict v) {
+        return switch (v) {
+            case VERIFIED ->
+                    "every declared capability earned chain-resolved evidence on the period.";
+            case PASSED_WITH_GAPS ->
+                    "some capabilities flagged gaps that need operator attention. See the"
+                            + " Capability coverage table below.";
+            case TAMPERING_DETECTED ->
+                    "tampering detected — investigate before relying on this evidence.";
+            default -> "no verdict assigned ; check the producer's report build pipeline.";
+        };
+    }
+
+    /**
+     * Convert HLC (millis-since-epoch in CarveTrace's encoding) to an ISO-8601 UTC string for Layer
+     * 1 + Layer 3 display. Returns "—" for non-positive HLCs (unset / sentinel).
+     */
+    private static String hlcToUtcOrDash(long hlc) {
+        if (hlc <= 0L) return "—";
+        return java.time.format.DateTimeFormatter.ISO_INSTANT.format(
+                java.time.Instant.ofEpochMilli(hlc));
     }
 
     private static String shortHexString(String hex) {

@@ -49,13 +49,18 @@ public final class HtmlReportRenderer {
         sb.append("</script>\n");
         sb.append("</head>\n");
         sb.append("<body>\n<main class=\"carve-report\">\n");
+        // Layer 1 — executive view (verdict + plain-language meaning + value summary)
         renderHeader(sb, r);
         renderSummary(sb, r);
+        // Layer 2 — compliance / capability view
+        sb.append("<div class=\"eyebrow\">Layer 2 · What was verified</div>\n");
         renderArticle12(sb, r);
         if (hasProducerInfo(r)) renderProducer(sb, r);
         if (r.getEventManifestCount() > 0) renderEventManifest(sb, r);
         if (r.getOversightReferencesCount() > 0) renderOversightReferences(sb, r);
         if (r.getAnomaliesCount() > 0) renderAnomalies(sb, r);
+        // Layer 3 — technical view (TSA anchors + full hashes + verification recipe)
+        sb.append("<div class=\"eyebrow\">Layer 3 · Cryptographic evidence</div>\n");
         if (r.getTsaAnchorsCount() > 0) renderTsaAnchors(sb, r);
         renderCryptoFooter(sb, r);
         sb.append("</main>\n</body>\n</html>\n");
@@ -80,7 +85,10 @@ public final class HtmlReportRenderer {
                 + " vertical-align: top; }\n"
                 + "th { background: #f3f3f3; font-weight: bold; }\n"
                 + ".hash { font-family: 'Menlo', 'Consolas', monospace; font-size: 9pt;"
-                + " word-break: break-all; }\n";
+                + " word-break: break-all; }\n"
+                + ".eyebrow { font-family: 'Menlo', 'Consolas', monospace; font-size: 9pt;"
+                + " font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase;"
+                + " color: #555; margin: 18pt 0 4pt 0; }\n";
     }
 
     private static void renderHeader(StringBuilder sb, CanonicalReport r) {
@@ -92,46 +100,41 @@ public final class HtmlReportRenderer {
                     case TAMPERING_DETECTED -> "tampering";
                     default -> "";
                 };
+        // CARVETRACE.LAW_INDEPENDENCE Phase D — verdict pill leads with the verdict + a plain-
+        // language explanation so the regulator reads what was proved, not a bare ALLCAPS enum.
         sb.append("<div class=\"verdict ")
                 .append(css)
-                .append("\">Verdict : ")
+                .append("\"><strong>")
                 .append(r.getVerdict().name())
+                .append("</strong> — ")
+                .append(escape(verdictNarrative(r.getVerdict())))
                 .append("</div>\n");
     }
 
     private static void renderSummary(StringBuilder sb, CanonicalReport r) {
-        sb.append("<h2>Summary</h2>\n<table>\n");
-        sb.append("<tr><th>Carve data source</th><td>")
-                .append(escape(r.getCarveDataSource()))
-                .append("</td></tr>\n");
-        sb.append("<tr><th>External source</th><td>")
-                .append(escape(r.getExternalSource()))
-                .append("</td></tr>\n");
-        sb.append("<tr><th>Source type</th><td>")
-                .append(escape(r.getSourceType()))
-                .append("</td></tr>\n");
-        sb.append("<tr><th>Period (HLC)</th><td>")
-                .append(r.getPeriodFromHlc())
+        sb.append("<div class=\"eyebrow\">Layer 1 · Executive</div>\n");
+        sb.append("<h2>At a glance</h2>\n<table>\n");
+        // Layer 1 keeps things human-readable : UTC datetimes, counts, no hex, no HLC.
+        sb.append("<tr><th>Period (UTC)</th><td>")
+                .append(
+                        escape(
+                                r.getPeriodFromUtc().isEmpty()
+                                        ? hlcToUtcOrDash(r.getPeriodFromHlc())
+                                        : r.getPeriodFromUtc()))
                 .append(" → ")
-                .append(r.getPeriodToHlc())
+                .append(
+                        escape(
+                                r.getPeriodToUtc().isEmpty()
+                                        ? hlcToUtcOrDash(r.getPeriodToHlc())
+                                        : r.getPeriodToUtc()))
                 .append("</td></tr>\n");
-        if (!r.getPeriodFromUtc().isEmpty() || !r.getPeriodToUtc().isEmpty()) {
-            sb.append("<tr><th>Period (UTC)</th><td>")
-                    .append(escape(r.getPeriodFromUtc()))
-                    .append(" → ")
-                    .append(escape(r.getPeriodToUtc()))
-                    .append("</td></tr>\n");
-        }
-        if (!r.getGeneratedAtUtc().isEmpty()) {
-            sb.append("<tr><th>Generated at (UTC)</th><td>")
-                    .append(escape(r.getGeneratedAtUtc()))
-                    .append("</td></tr>\n");
-        }
         sb.append("<tr><th>Events in chain</th><td>")
                 .append(r.getEventsCount())
                 .append("</td></tr>\n");
-        // CARVETRACE.LAW_INDEPENDENCE Phase T — honest no-external-source label (see
-        // MarkdownReportRenderer for the rationale ; both renderers stay consistent).
+        sb.append("<tr><th>Carve data source</th><td>")
+                .append(escape(r.getCarveDataSource()))
+                .append("</td></tr>\n");
+        // CARVETRACE.LAW_INDEPENDENCE Phase T — honest no-external-source label.
         long matched = r.getMatchedCount();
         long anomalies = r.getAnomaliesCount();
         long sourceRows = r.getSourceRowsCount();
@@ -140,6 +143,9 @@ public final class HtmlReportRenderer {
                     "<tr><th>External reconciliation</th><td>no external source provided —"
                             + " chain-internal verification only</td></tr>\n");
         } else {
+            sb.append("<tr><th>External source</th><td>")
+                    .append(escape(r.getExternalSource()))
+                    .append("</td></tr>\n");
             sb.append("<tr><th>Source rows</th><td>").append(sourceRows).append("</td></tr>\n");
             sb.append("<tr><th>Matched</th><td>").append(matched).append("</td></tr>\n");
             sb.append("<tr><th>Anomalies</th><td>").append(anomalies).append("</td></tr>\n");
@@ -293,14 +299,61 @@ public final class HtmlReportRenderer {
         sb.append("<tr><th>Schema version</th><td>")
                 .append(escape(r.getSchemaVersion()))
                 .append("</td></tr>\n");
-        sb.append("<tr><th>Generated at HLC</th><td>")
+        sb.append("<tr><th>Period from (HLC / UTC)</th><td><code>")
+                .append(r.getPeriodFromHlc())
+                .append("</code> / ")
+                .append(
+                        escape(
+                                r.getPeriodFromUtc().isEmpty()
+                                        ? hlcToUtcOrDash(r.getPeriodFromHlc())
+                                        : r.getPeriodFromUtc()))
+                .append("</td></tr>\n");
+        sb.append("<tr><th>Period to (HLC / UTC)</th><td><code>")
+                .append(r.getPeriodToHlc())
+                .append("</code> / ")
+                .append(
+                        escape(
+                                r.getPeriodToUtc().isEmpty()
+                                        ? hlcToUtcOrDash(r.getPeriodToHlc())
+                                        : r.getPeriodToUtc()))
+                .append("</td></tr>\n");
+        sb.append("<tr><th>Generated at (HLC / UTC)</th><td><code>")
                 .append(r.getGeneratedAtHlc())
+                .append("</code> / ")
+                .append(
+                        escape(
+                                r.getGeneratedAtUtc().isEmpty()
+                                        ? hlcToUtcOrDash(r.getGeneratedAtHlc())
+                                        : r.getGeneratedAtUtc()))
                 .append("</td></tr>\n");
         sb.append("</table>\n");
         sb.append(
                 "<p style=\"font-size:9pt;color:#555;margin-top:24pt;\">"
                         + "Cryptographic attestation embedded in the document head as JSON. Verify offline with"
                         + " <code>carvetrace verify &lt;file&gt;</code>.</p>\n");
+    }
+
+    private static String verdictNarrative(CanonicalReport.Verdict v) {
+        return switch (v) {
+            case VERIFIED ->
+                    "every declared capability earned chain-resolved evidence on the period.";
+            case PASSED_WITH_GAPS ->
+                    "some capabilities flagged gaps that need operator attention. See the"
+                            + " Capability coverage table below.";
+            case TAMPERING_DETECTED ->
+                    "tampering detected — investigate before relying on this evidence.";
+            default -> "no verdict assigned ; check the producer's report build pipeline.";
+        };
+    }
+
+    /**
+     * Convert HLC (millis-since-epoch in CarveTrace's encoding) to an ISO-8601 UTC string. Returns
+     * "—" for non-positive HLCs (unset / sentinel).
+     */
+    private static String hlcToUtcOrDash(long hlc) {
+        if (hlc <= 0L) return "—";
+        return java.time.format.DateTimeFormatter.ISO_INSTANT.format(
+                java.time.Instant.ofEpochMilli(hlc));
     }
 
     private static String hex(ByteString b) {
