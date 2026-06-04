@@ -60,9 +60,22 @@ public final class MarkdownReportRenderer {
             sb.append("| Generated at UTC | ").append(r.getGeneratedAtUtc()).append(" |\n");
         }
         sb.append("| Events in chain | ").append(r.getEventsCount()).append(" |\n");
-        sb.append("| Source rows | ").append(r.getSourceRowsCount()).append(" |\n");
-        sb.append("| Matched | ").append(r.getMatchedCount()).append(" |\n");
-        sb.append("| Anomalies | ").append(r.getAnomaliesCount()).append(" |\n\n");
+        // CARVETRACE.LAW_INDEPENDENCE Phase T (2026-06-04) — when no external source is
+        // configured (the /reports HTTP flow today), the Source rows / Matched / Anomalies
+        // tally is structurally zero. The label clarifies that "0/0/0" is the no-external-
+        // comparison shape, not a "nothing happened" implication.
+        long matched = r.getMatchedCount();
+        long anomalies = r.getAnomaliesCount();
+        long sourceRows = r.getSourceRowsCount();
+        if (matched == 0L && anomalies == 0L && sourceRows == 0L) {
+            sb.append(
+                    "| External reconciliation | no external source provided —"
+                            + " chain-internal verification only |\n\n");
+        } else {
+            sb.append("| Source rows | ").append(sourceRows).append(" |\n");
+            sb.append("| Matched | ").append(matched).append(" |\n");
+            sb.append("| Anomalies | ").append(anomalies).append(" |\n\n");
+        }
 
         Article12Coverage cov = r.getArticle12Mapping();
         sb.append("## Capability coverage\n\n");

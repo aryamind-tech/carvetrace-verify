@@ -130,13 +130,24 @@ public final class HtmlReportRenderer {
         sb.append("<tr><th>Events in chain</th><td>")
                 .append(r.getEventsCount())
                 .append("</td></tr>\n");
-        sb.append("<tr><th>Source rows</th><td>")
-                .append(r.getSourceRowsCount())
-                .append("</td></tr>\n");
-        sb.append("<tr><th>Matched</th><td>").append(r.getMatchedCount()).append("</td></tr>\n");
-        sb.append("<tr><th>Anomalies</th><td>")
-                .append(r.getAnomaliesCount())
-                .append("</td></tr>\n");
+        // CARVETRACE.LAW_INDEPENDENCE Phase T — honest no-external-source label (see
+        // MarkdownReportRenderer for the rationale ; both renderers stay consistent).
+        long matched = r.getMatchedCount();
+        long anomalies = r.getAnomaliesCount();
+        long sourceRows = r.getSourceRowsCount();
+        if (matched == 0L && anomalies == 0L && sourceRows == 0L) {
+            sb.append(
+                    "<tr><th>External reconciliation</th><td>no external source provided —"
+                            + " chain-internal verification only</td></tr>\n");
+        } else {
+            sb.append("<tr><th>Source rows</th><td>")
+                    .append(sourceRows)
+                    .append("</td></tr>\n");
+            sb.append("<tr><th>Matched</th><td>").append(matched).append("</td></tr>\n");
+            sb.append("<tr><th>Anomalies</th><td>")
+                    .append(anomalies)
+                    .append("</td></tr>\n");
+        }
         sb.append("</table>\n");
     }
 
