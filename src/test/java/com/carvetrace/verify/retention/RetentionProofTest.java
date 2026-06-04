@@ -147,7 +147,7 @@ class RetentionProofTest {
                         () ->
                                 RetentionPolicyValidator.validate(
                                         Duration.ofDays(90), Map.of(), "ARCHIVE"));
-        assertTrue(e.getMessage().contains("AI Act Article 12.3 minimum"));
+        assertTrue(e.getMessage().contains("retention floor"));
     }
 
     @Test

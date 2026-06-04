@@ -35,7 +35,7 @@ public final class RetentionPolicyValidator {
                     label
                             + " = "
                             + duration
-                            + " is shorter than the AI Act Article 12.3 minimum ("
+                            + " is shorter than the retention floor ("
                             + AI_ACT_MIN_RETENTION
                             + ", 6 months). Refusing.");
         }

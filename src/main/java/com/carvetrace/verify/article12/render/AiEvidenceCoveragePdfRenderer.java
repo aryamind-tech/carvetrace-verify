@@ -82,7 +82,7 @@ public final class AiEvidenceCoveragePdfRenderer {
                         + (r.getOverallStatus().isEmpty() ? "UNKNOWN" : r.getOverallStatus()));
         info.setCreationDate(calendar);
         info.setModificationDate(calendar);
-        info.setKeywords("carvetrace,ai-evidence-coverage,article-12,attestation");
+        info.setKeywords("carvetrace,ai-evidence-coverage,capability-coverage,attestation");
         doc.setDocumentInformation(info);
 
         if (doc.getDocumentCatalog().getMetadata() != null) {

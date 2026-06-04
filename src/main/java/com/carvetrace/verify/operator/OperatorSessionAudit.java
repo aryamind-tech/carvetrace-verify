@@ -85,15 +85,15 @@ public final class OperatorSessionAudit {
     }
 
     /**
-     * CARVETRACE.FORGEABILITY Phase D2 (2026-06-04) — resolve the session start/end pair
-     * <em>from the chain</em> rather than trusting a caller-paired set of files.
+     * CARVETRACE.FORGEABILITY Phase D2 (2026-06-04) — resolve the session start/end pair <em>from
+     * the chain</em> rather than trusting a caller-paired set of files.
      *
      * <p><b>The gap this closes</b> — {@link #audit(AiSessionStarted, AiSessionEnded)} takes two
      * caller-provided proto blobs with no cross-check that they actually belong to the same
-     * chain-signed session. An attacker can pair an honest {@code AiSessionStarted} from producer
-     * X with an unrelated/forged {@code AiSessionEnded} (either from a different producer, or
-     * crafted with the same {@code session_id} but not signed in the chain). All proto-level
-     * checks pass and the forgery is undetectable from the pure-proto audit alone.
+     * chain-signed session. An attacker can pair an honest {@code AiSessionStarted} from producer X
+     * with an unrelated/forged {@code AiSessionEnded} (either from a different producer, or crafted
+     * with the same {@code session_id} but not signed in the chain). All proto-level checks pass
+     * and the forgery is undetectable from the pure-proto audit alone.
      *
      * <p><b>The fix</b> — walk the chain, identify {@code AiSessionEvent} events via {@link
      * LifecycleSchemaHashes#AI_SESSION_EVENT}, match by {@code session_id}, and assert three
@@ -236,9 +236,9 @@ public final class OperatorSessionAudit {
         boolean allOk = findings.stream().allMatch(Finding::ok);
         String summary =
                 allOk
-                        ? "Article 12.2(a) operator identification satisfied (chain-resolved)"
+                        ? "operator-session-integrity satisfied (chain-resolved)"
                         : findings.stream().filter(f -> !f.ok()).count()
-                                + " Article 12.2(a) checks failed";
+                                + " operator-session-integrity checks failed";
         return new Verdict(allOk, findings, summary);
     }
 
@@ -262,7 +262,7 @@ public final class OperatorSessionAudit {
                         periodOk,
                         periodOk
                                 ? "started_hlc + ended_hlc populated"
-                                : "started_hlc or ended_hlc missing (Article 12.2(a))"));
+                                : "started_hlc or ended_hlc missing (operator-session-integrity)"));
 
         boolean operatorPresent = started.hasOperator();
         findings.add(
@@ -272,8 +272,8 @@ public final class OperatorSessionAudit {
                         operatorPresent
                                 ? "AiSessionStarted carries OperatorIdentity"
                                 : strict
-                                        ? "AiSessionStarted has no OperatorIdentity (Article"
-                                                + " 12.2(a) implicit)"
+                                        ? "AiSessionStarted has no OperatorIdentity"
+                                                + " (operator-session-integrity implicit)"
                                         : "AiSessionStarted has no OperatorIdentity (warning ;"
                                                 + " permissive mode)"));
 
@@ -356,9 +356,9 @@ public final class OperatorSessionAudit {
         boolean allOk = findings.stream().allMatch(Finding::ok);
         String summary =
                 allOk
-                        ? "Article 12.2(a) operator identification satisfied"
+                        ? "operator-session-integrity satisfied"
                         : findings.stream().filter(f -> !f.ok()).count()
-                                + " Article 12.2(a) checks failed";
+                                + " operator-session-integrity checks failed";
         return new Verdict(allOk, findings, summary);
     }
 }

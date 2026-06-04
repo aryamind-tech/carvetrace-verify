@@ -90,18 +90,18 @@ class Article14AuditTest {
                 Article14Audit.audit(
                         List.of(inferenceEvent, boundOversight, unboundOversight).iterator());
 
-        // Coverage : only the bound one counts. 14.4(a) covered with exactly 1 event.
+        // Coverage : only the bound one counts. oversight-bound covered with exactly 1 event.
         FrameworkMapping.Article14Mapping mapping = v.mapping();
         assertEquals(
                 1,
                 mapping.getEventsPerSubsection(0),
-                "14.4(a) coverage MUST count only the bound oversight, not the unbound one");
-        assertEquals("14.4(a)", mapping.getSubsectionsCovered(0));
+                "oversight-bound MUST count only the bound oversight, not the unbound one");
+        assertEquals("oversight-bound", mapping.getSubsectionsCovered(0));
         assertEquals(
                 1,
                 mapping.getUnboundOversightCount(),
                 "the unbound oversight MUST be tallied as a GAP, not coverage");
-        // Evidence hash for 14.4(a) MUST be exactly the bound oversight's chain hash.
+        // Evidence hash for oversight-bound MUST be exactly the bound oversight's chain hash.
         assertEquals(
                 ByteString.copyFrom(boundOversight.hash().toByteArray()),
                 mapping.getPerSubsectionEvidence(0).getOversightEventHashes(0),
@@ -151,9 +151,10 @@ class Article14AuditTest {
         assertTrue(v.ok(), () -> "expected verified, got " + v.summary());
         FrameworkMapping.Article14Mapping mapping = v.mapping();
         assertEquals(
-                List.of("14.4(a)", "14.4(c)", "14.4(d)"),
+                List.of("oversight-bound", "oversight-with-rationale", "override-observed"),
                 mapping.getSubsectionsCoveredList(),
-                "OVERRIDE action with rationale MUST cover 14.4(a) + 14.4(c) + 14.4(d)");
+                "OVERRIDE action with rationale MUST cover oversight-bound +"
+                        + " oversight-with-rationale + override-observed");
         // Same chain hash appears in all three evidence lists — the single oversight
         // is the atom backing all three claims.
         ByteString h = ByteString.copyFrom(oversightEvent.hash().toByteArray());

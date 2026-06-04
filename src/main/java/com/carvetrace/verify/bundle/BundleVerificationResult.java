@@ -40,8 +40,7 @@ public record BundleVerificationResult(
             sb.append(
                     "  - per-event chain signatures in raw/events.proto (every CarveEvent carries\n");
             sb.append("    its own ECDSA signature ; the v0.4 verifier doesn't iterate them).\n");
-            sb.append(
-                    "  - per-TSA-anchor RFC 3161 token validation against the QTSP certificate\n");
+            sb.append("  - per-TSA-anchor RFC 3161 token validation against the TSA certificate\n");
             sb.append("    chain.\n");
             sb.append(
                     "  - Bitcoin OTS anchor cross-check against a public Bitcoin block explorer.\n");

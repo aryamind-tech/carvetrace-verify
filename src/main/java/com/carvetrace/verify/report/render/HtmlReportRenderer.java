@@ -140,13 +140,9 @@ public final class HtmlReportRenderer {
                     "<tr><th>External reconciliation</th><td>no external source provided —"
                             + " chain-internal verification only</td></tr>\n");
         } else {
-            sb.append("<tr><th>Source rows</th><td>")
-                    .append(sourceRows)
-                    .append("</td></tr>\n");
+            sb.append("<tr><th>Source rows</th><td>").append(sourceRows).append("</td></tr>\n");
             sb.append("<tr><th>Matched</th><td>").append(matched).append("</td></tr>\n");
-            sb.append("<tr><th>Anomalies</th><td>")
-                    .append(anomalies)
-                    .append("</td></tr>\n");
+            sb.append("<tr><th>Anomalies</th><td>").append(anomalies).append("</td></tr>\n");
         }
         sb.append("</table>\n");
     }

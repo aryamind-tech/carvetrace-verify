@@ -102,7 +102,7 @@ public final class PdfReportRenderer {
                         + rendered.report().getVerdict().name());
         info.setCreationDate(calendar);
         info.setModificationDate(calendar);
-        info.setKeywords("carvetrace,reconciliation,attestation,article-12");
+        info.setKeywords("carvetrace,reconciliation,attestation,capability-coverage");
         doc.setDocumentInformation(info);
 
         // Strip XMP metadata — PDFBox writes it conditionally, and when present it carries

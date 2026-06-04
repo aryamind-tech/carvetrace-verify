@@ -16,11 +16,11 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
- * CARVETRACE.FORGEABILITY FINAL_AUDIT pin #22 — the TSA bundled-roots manifest is
- * honest about what ships : exactly four real, non-eIDAS-qualified roots (DigiCert,
- * GlobalSign, Sectigo, FreeTSA). The B3 fail-closed cleanup (2026-05-21) removed
- * placeholder QTSP markers ; a regression that re-introduces them would silently
- * over-state the trust-store contents in reports. This test catches that drift.
+ * CARVETRACE.FORGEABILITY FINAL_AUDIT pin #22 — the TSA bundled-roots manifest is honest about what
+ * ships : exactly four real, non-eIDAS-qualified roots (DigiCert, GlobalSign, Sectigo, FreeTSA).
+ * The B3 fail-closed cleanup (2026-05-21) removed placeholder QTSP markers ; a regression that
+ * re-introduces them would silently over-state the trust-store contents in reports. This test
+ * catches that drift.
  */
 class TsaTrustStoreBundledRootsTest {
 
@@ -30,8 +30,10 @@ class TsaTrustStoreBundledRootsTest {
         TsaTrustStore store = TsaTrustStore.defaultBundledRoots();
         List<X509Certificate> certs = store.certificates();
         assertNotNull(certs);
-        assertFalse(certs.isEmpty(), "bundled roots must load (a fail-closed verifier with zero"
-                + " trusted roots would reject every anchor — not what we ship out of the box)");
+        assertFalse(
+                certs.isEmpty(),
+                "bundled roots must load (a fail-closed verifier with zero"
+                        + " trusted roots would reject every anchor — not what we ship out of the box)");
         assertEquals(
                 4,
                 certs.size(),

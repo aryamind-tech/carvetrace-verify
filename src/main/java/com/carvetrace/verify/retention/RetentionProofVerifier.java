@@ -106,7 +106,7 @@ public final class RetentionProofVerifier {
                         Reason.RETENTION_BELOW_MINIMUM,
                         "retention_duration "
                                 + proof.getRetentionDuration()
-                                + " < AI Act Article 12.3 minimum (180 days)");
+                                + " < retention floor (180 days)");
             }
         } catch (Exception e) {
             return new Result(

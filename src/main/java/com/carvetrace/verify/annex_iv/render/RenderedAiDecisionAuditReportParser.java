@@ -59,8 +59,8 @@ public final class RenderedAiDecisionAuditReportParser {
                 case UNKNOWN ->
                         throw new AiDecisionAuditParseException(
                                 "could not detect AI decision audit-trail supplement format ; expected HTML / PDF"
-                                        + " / Markdown / JSON with embedded CarveTrace Annex IV"
-                                        + " attestation");
+                                        + " / Markdown / JSON with embedded CarveTrace"
+                                        + " decision-audit attestation");
             };
         } catch (AiDecisionAuditParseException e) {
             throw e;

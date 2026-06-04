@@ -93,7 +93,7 @@ public final class BiometricMatchAudit {
                         periodOk,
                         periodOk
                                 ? "match_session_id + match_hlc populated"
-                                : "match_session_id or match_hlc missing (Article 12.4(a))"));
+                                : "match_session_id or match_hlc missing (period-of-use)"));
 
         // (b) Reference database captured. CARVETRACE.FORGEABILITY Phase B (2026-06-04) :
         // when a chain is supplied, ALSO resolve reference_database_event_hash against it
@@ -109,7 +109,7 @@ public final class BiometricMatchAudit {
                             Item.REFERENCE_DATABASE,
                             false,
                             "reference_database_event_hash (32 bytes) or"
-                                    + " reference_database_id missing (Article 12.4(b))"));
+                                    + " reference_database_id missing (reference-database)"));
         } else if (chain == null) {
             findings.add(
                     new Finding(
@@ -150,7 +150,7 @@ public final class BiometricMatchAudit {
                                 "reference_database_event_hash "
                                         + refKey
                                         + " is not present on this chain (dangling binding)"
-                                        + " — Article 12.4(b) coverage GAP, not satisfied"));
+                                        + " — reference-database coverage GAP, not satisfied"));
             } else if (outcome instanceof ChainReferenceResolver.Outcome.WrongType wt) {
                 findings.add(
                         new Finding(
@@ -162,7 +162,7 @@ public final class BiometricMatchAudit {
                                         + (wt.actualLabel().isEmpty()
                                                 ? "(unknown)"
                                                 : wt.actualLabel())
-                                        + "', not ai.dataset.reference — Article 12.4(b)"
+                                        + "', not ai.dataset.reference — reference-database"
                                         + " coverage GAP"));
             } else if (outcome instanceof ChainReferenceResolver.Outcome.OutOfOrder oo) {
                 findings.add(
@@ -176,7 +176,7 @@ public final class BiometricMatchAudit {
                                         + " — NOT BEFORE match_hlc="
                                         + oo.maxHlcExclusive()
                                         + " (dataset must be registered before the match it is"
-                                        + " referenced by) — Article 12.4(b) coverage GAP"));
+                                        + " referenced by) — reference-database coverage GAP"));
             }
         }
 
@@ -189,7 +189,7 @@ public final class BiometricMatchAudit {
                         inputOk
                                 ? "input_template_hash (32 bytes) + input_modality populated"
                                 : "input_template_hash must be 32-byte SHA-256 ; modality required"
-                                        + " (Article 12.4(c))"));
+                                        + " (input-data-recorded)"));
 
         // (d) Human oversight when needed.
         boolean oversightExpected =
@@ -206,7 +206,8 @@ public final class BiometricMatchAudit {
                                                 + " event hash present"
                                         : "n/a (outcome did not require oversight)"
                                 : "outcome requires oversight but decision_referenced_oversight"
-                                        + " is missing or wrong length (Article 12.4(d))"));
+                                        + " is missing or wrong length"
+                                        + " (oversight-bound-when-required)"));
 
         // Privacy : template hash shape.
         boolean privacyOk =
@@ -221,8 +222,8 @@ public final class BiometricMatchAudit {
                                         + e.getInputTemplateHash().size()
                                         + " — looks like a raw template, refusing on privacy grounds"));
 
-        // Article 5 prohibition flag — informational ; the audit flags but does not fail since
-        // operator may have a documented Article 26 derogation that lives outside the proto.
+        // Real-time-in-public flag — informational ; the audit flags but does not fail since the
+        // operator may have a documented written derogation that lives outside the proto.
         boolean rtpOk = !e.getRealTimeInPublic(); // informational : default false is fine
         findings.add(
                 new Finding(
@@ -230,16 +231,16 @@ public final class BiometricMatchAudit {
                         rtpOk,
                         rtpOk
                                 ? "real_time_in_public = false (default)"
-                                : "real_time_in_public = true — Article 5 prohibition flag set."
-                                        + " Operator MUST document an Article 26 derogation"
+                                : "real_time_in_public = true — sensitive-capability flag set."
+                                        + " Operator MUST document a written derogation"
                                         + " (out-of-proto)"));
 
         boolean allOk = findings.stream().allMatch(Finding::ok);
         String summary =
                 allOk
-                        ? "Article 12.4 obligations satisfied"
+                        ? "biometric-match-provenance obligations satisfied"
                         : findings.stream().filter(f -> !f.ok()).count()
-                                + " Article 12.4 obligations failed";
+                                + " biometric-match-provenance obligations failed";
         return new Verdict(allOk, findings, summary);
     }
 }

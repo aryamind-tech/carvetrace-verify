@@ -185,17 +185,17 @@ public final class Article14Audit {
                 FrameworkMapping.Article14Mapping.newBuilder()
                         .setUnboundOversightCount(unboundOversightCount);
         if (!boundOversightHashes.isEmpty()) {
-            mb.addSubsectionsCovered("14.4(a)")
+            mb.addSubsectionsCovered("oversight-bound")
                     .addEventsPerSubsection(boundOversightHashes.size())
                     .addPerSubsectionEvidence(evidenceOf(boundOversightHashes));
         }
         if (!boundWithRationaleHashes.isEmpty()) {
-            mb.addSubsectionsCovered("14.4(c)")
+            mb.addSubsectionsCovered("oversight-with-rationale")
                     .addEventsPerSubsection(boundWithRationaleHashes.size())
                     .addPerSubsectionEvidence(evidenceOf(boundWithRationaleHashes));
         }
         if (!boundOverrideHashes.isEmpty()) {
-            mb.addSubsectionsCovered("14.4(d)")
+            mb.addSubsectionsCovered("override-observed")
                     .addEventsPerSubsection(boundOverrideHashes.size())
                     .addPerSubsectionEvidence(evidenceOf(boundOverrideHashes));
         }
@@ -212,7 +212,8 @@ public final class Article14Audit {
                         oversightPresent
                                 ? oversightPresentCount
                                         + " HumanOversightEvent(s) observed in period"
-                                : "no HumanOversightEvent observed — Article 14 coverage absent"));
+                                : "no HumanOversightEvent observed — human-oversight capability"
+                                        + " absent"));
 
         boolean allBound = bindingResult.isVerified();
         findings.add(
@@ -233,9 +234,10 @@ public final class Article14Audit {
                         rationaleOk,
                         rationaleOk
                                 ? boundWithRationaleHashes.size()
-                                        + " bound oversight(s) carry a non-empty rationale (14.4(c))"
+                                        + " bound oversight(s) carry a non-empty rationale"
+                                        + " (oversight-with-rationale)"
                                 : "no bound oversight carries a non-empty rationale —"
-                                        + " 14.4(c) not demonstrable"));
+                                        + " oversight-with-rationale not demonstrable"));
 
         boolean overrideOk = !boundOverrideHashes.isEmpty();
         findings.add(
@@ -244,18 +246,18 @@ public final class Article14Audit {
                         overrideOk,
                         overrideOk
                                 ? boundOverrideHashes.size()
-                                        + " bound OVERRIDE action(s) observed (14.4(d))"
-                                : "no bound OVERRIDE action observed — 14.4(d) not demonstrable in"
-                                        + " this period"));
+                                        + " bound OVERRIDE action(s) observed (override-observed)"
+                                : "no bound OVERRIDE action observed — override-observed not"
+                                        + " demonstrable in this period"));
 
         boolean allOk = findings.stream().allMatch(Finding::ok);
         String summary =
                 allOk
-                        ? "Article 14 binding-gated coverage : "
+                        ? "Human-oversight binding-gated coverage : "
                                 + mapping.getSubsectionsCoveredCount()
                                 + " subsection(s) covered, 0 unbound oversight(s)"
                         : findings.stream().filter(f -> !f.ok()).count()
-                                + " Article 14 finding(s) failed ("
+                                + " human-oversight finding(s) failed ("
                                 + unboundOversightCount
                                 + " unbound oversight(s) → enumerated GAPs)";
         return new Verdict(allOk, findings, mapping, summary);

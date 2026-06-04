@@ -371,8 +371,8 @@ public final class AiEvidenceCoverageMarkdownRenderer {
                                 "** oversight event(s) on this chain are UNBOUND (empty /"
                                         + " dangling / wrong-type referent) and are reported as"
                                         + " gaps, not coverage. Presence of an oversight event"
-                                        + " alone is necessary but not sufficient for Article 14"
-                                        + " coverage.\n\n");
+                                        + " alone is necessary but not sufficient for"
+                                        + " human-oversight coverage.\n\n");
             }
         }
         if (fm.hasNistAiRmf() && fm.getNistAiRmf().getFunctionsCoveredCount() > 0) {
@@ -398,11 +398,11 @@ public final class AiEvidenceCoverageMarkdownRenderer {
                         + " (1) the canonical SHA-256 hash of the report payload matches the value in"
                         + " the embedded Attestation ; (2) the ECDSA P-256 signature verifies under the"
                         + " supplied public key ; (3) every TSA anchor's chain-head value is consistent"
-                        + " with the chain-root recomputation ; (4) every Article 14 oversight event hash"
+                        + " with the chain-root recomputation ; (4) every human-oversight event hash"
                         + " listed under Framework Mapping is independently re-derivable as bound to an"
                         + " ai.inference event via the WASM `verify_oversight_binding` entry point on"
-                        + " the bundle's `raw/events.proto` — Article 14 coverage is checkable, not"
-                        + " asserted.\n\n");
+                        + " the bundle's `raw/events.proto` — human-oversight coverage is checkable,"
+                        + " not asserted.\n\n");
         sb.append("```\n$ carvetrace verify <report-file> --public-key <producer.pem>\n```\n\n");
         sb.append(
                 "Maven coordinates : `ma.aryamind:carvetrace-verify` (Apache 2.0, available"

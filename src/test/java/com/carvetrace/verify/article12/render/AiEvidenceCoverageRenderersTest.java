@@ -209,7 +209,7 @@ class AiEvidenceCoverageRenderersTest {
                 FrameworkMapping.newBuilder()
                         .setArticle14(
                                 FrameworkMapping.Article14Mapping.newBuilder()
-                                        .addSubsectionsCovered("14.4(a)")
+                                        .addSubsectionsCovered("oversight-bound")
                                         .addEventsPerSubsection(1)
                                         .addPerSubsectionEvidence(
                                                 FrameworkMapping.Article14Mapping.SubsectionEvidence
@@ -243,7 +243,9 @@ class AiEvidenceCoverageRenderersTest {
                 html.contains("Human-oversight verified"),
                 "HTML MUST surface the human-oversight-verified section heading when mapping"
                         + " present (Phase 0 rename)");
-        assertTrue(html.contains("14.4(a)"), "HTML MUST list covered subsection 14.4(a)");
+        assertTrue(
+                html.contains("oversight-bound"),
+                "HTML MUST list covered subsection oversight-bound");
         assertTrue(
                 html.contains(expectedPrefix),
                 "HTML MUST render the evidence-hash prefix the prospect spot-checks against"
@@ -255,7 +257,7 @@ class AiEvidenceCoverageRenderersTest {
         assertTrue(
                 md.contains("### Human-oversight verified"),
                 "MD MUST surface the human-oversight-verified section heading (Phase 0 rename)");
-        assertTrue(md.contains("14.4(a)"));
+        assertTrue(md.contains("oversight-bound"));
         assertTrue(md.contains(expectedPrefix));
         assertTrue(md.contains("UNBOUND"), "MD MUST surface unbound-oversight gap count");
     }

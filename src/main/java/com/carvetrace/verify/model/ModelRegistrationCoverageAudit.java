@@ -165,7 +165,7 @@ public final class ModelRegistrationCoverageAudit {
                                 + oo.referentHlc()
                                 + " — NOT BEFORE inference hlc="
                                 + oo.maxHlcExclusive()
-                                + " (Annex IV 'registered before use' violated)");
+                                + " (model 'registered before use' contract violated)");
             }
         }
 
