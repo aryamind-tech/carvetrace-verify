@@ -63,23 +63,28 @@ class AiEvidenceCoverageRenderersTest {
     }
 
     @Test
-    void html_render_contains_expected_8_section_headings() {
+    void html_render_contains_expected_section_headings() {
+        // CARVETRACE.LAW_INDEPENDENCE Phase D3 — Layer 2 reorder. The per-decision dossier
+        // ("Decisions reviewed") now LEADS ; the capability grid demotes to "Capability
+        // summary". Operational aggregates section is now an h2 in its own right.
         String html = htmlString(sample);
         assertTrue(html.contains("AI Evidence Coverage Report"), "v0.4 title");
         assertTrue(html.contains("Cryptographic Integrity Verification"), "section 2");
-        assertTrue(html.contains("Operational Summary"), "section 4");
-        // CARVETRACE.UI.LAW_INDEPENDENCE Phase 0 — heading renamed to capability vocabulary.
-        assertTrue(html.contains("Capability verdicts"), "verdicts table");
-        assertTrue(html.contains("Independent Verification"), "section 7");
+        assertTrue(
+                html.contains("Operational summary") || html.contains("Operational Summary"),
+                "operational summary (h2)");
+        assertTrue(html.contains("Capability summary"), "compact capability table");
+        assertTrue(html.contains("Independent Verification"), "verifier-recipe section");
         assertTrue(html.contains(AiEvidenceCoverageHtmlRenderer.MIME_TYPE), "embedded MIME");
     }
 
     @Test
-    void markdown_render_contains_expected_8_section_headings() {
+    void markdown_render_contains_expected_section_headings() {
         String md = mdString(sample);
         assertTrue(md.contains("# AI Evidence Coverage Report"), "title");
         assertTrue(md.contains("## Cryptographic Integrity Verification"));
-        assertTrue(md.contains("## Operational Summary"));
+        assertTrue(md.contains("## Operational summary") || md.contains("## Operational Summary"));
+        assertTrue(md.contains("## Capability summary"), "compact capability table");
         assertTrue(md.contains("## Independent Verification"));
         assertTrue(md.contains(AiEvidenceCoverageMarkdownRenderer.ATTESTATION_BEGIN));
         assertTrue(md.contains(AiEvidenceCoverageMarkdownRenderer.ATTESTATION_END));
@@ -147,15 +152,18 @@ class AiEvidenceCoverageRenderersTest {
     }
 
     @Test
-    void risk_callout_appears_above_operational_summary() {
+    void risk_callout_appears_above_layer_2_dossier() {
+        // Phase D3 reorder — the risk callout MUST stay above the per-decision dossier
+        // (the new Layer 2 lead). The anti-pattern this guards : risk indicators buried below
+        // the body so a regulator reading top-down misses them.
         String html = htmlString(sample);
         int callout = html.indexOf("<div class=\"risk-callout");
-        int summary = html.indexOf("Operational Summary");
+        int dossier = html.indexOf("Decisions reviewed");
         assertTrue(callout > 0, "callout div");
-        assertTrue(summary > 0, "operational summary heading");
+        assertTrue(dossier > 0, "decisions-reviewed (dossier) heading");
         assertTrue(
-                callout < summary,
-                "risk callout MUST appear ABOVE Operational Summary (anti-pattern guard)");
+                callout < dossier,
+                "risk callout MUST appear ABOVE the per-decision dossier (anti-pattern guard)");
     }
 
     @Test

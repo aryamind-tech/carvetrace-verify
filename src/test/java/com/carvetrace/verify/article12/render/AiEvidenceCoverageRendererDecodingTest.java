@@ -241,6 +241,10 @@ class AiEvidenceCoverageRendererDecodingTest {
                 .setChainSeq(1L)
                 .setEventHash(com.google.protobuf.ByteString.copyFrom(new byte[32]))
                 .setTimestampIso("2026-05-26T00:00:00Z")
+                // Phase D2 — event_type must be set for the dossier classifier to admit the row.
+                // The "human" actor.type still classifies as OVERSIGHT_STANDALONE per the
+                // fallback ; the others are inference rows.
+                .setEventType("human".equals(type) ? "ai.oversight" : "ai.inference")
                 .setActor(
                         com.carvetrace.protocol.report.proto.Actor.newBuilder()
                                 .setType(type)

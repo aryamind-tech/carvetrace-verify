@@ -73,12 +73,16 @@ class ThreeLayerStructureTest {
 
     @Test
     void verdict_carries_plain_language_narrative_not_just_enum() {
+        // Phase D3 — narrative now cites counts ("all 7 declared capabilities …"). The enum
+        // label "VERIFIED" still leads ; the prose body cites the count behind the verdict.
         String md = new String(MarkdownReportRenderer.render(sample), StandardCharsets.UTF_8);
         assertTrue(
-                md.contains("VERIFIED"), "verdict enum still visible (regulator can grep for it)");
+                md.contains("VERIFIED"), "verdict label still visible (regulator can grep for it)");
         assertTrue(
-                md.contains("every declared capability earned chain-resolved evidence"),
-                "verdict line MUST carry a plain-language explanation for the regulator");
+                md.contains("declared capabilities earned chain-resolved evidence"),
+                "verdict line MUST carry a plain-language explanation for the regulator ;"
+                        + " got :\n"
+                        + md);
     }
 
     @Test

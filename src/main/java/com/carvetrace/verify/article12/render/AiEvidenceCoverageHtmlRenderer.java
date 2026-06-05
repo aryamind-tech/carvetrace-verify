@@ -82,10 +82,15 @@ public final class AiEvidenceCoverageHtmlRenderer {
         renderHeader(sb, r);
         renderAtAGlance(sb, r);
         renderRiskCallout(sb, r);
-        // Layer 2 — compliance / capability view
+        // Layer 2 — compliance / capability view. CARVETRACE.LAW_INDEPENDENCE Phase D3 — the
+        // per-decision dossier LEADS Layer 2 (the differentiator : cryptographic proof that a
+        // human reviewed a specific AI decision, re-verifiable by anyone). The capability
+        // summary demotes to a compact supporting block AFTER the dossier ; operational
+        // aggregates + framework mapping follow.
         sb.append("<div class=\"eyebrow\">Layer 2 · What was verified</div>\n");
-        renderOperationalSummary(sb, r);
         renderRepresentativeDecisions(sb, r);
+        renderCapabilitySummary(sb, r);
+        renderOperationalAggregates(sb, r);
         renderFrameworkMapping(sb, r);
         // Layer 3 — technical view (cryptographic anchors + full hashes + verification)
         sb.append("<div class=\"eyebrow\">Layer 3 · Cryptographic evidence</div>\n");
@@ -173,7 +178,79 @@ public final class AiEvidenceCoverageHtmlRenderer {
                 // -- verdict cell colors (article verdicts table) --
                 + ".verdict-cell.COVERED { color: #15803d; font-weight: 600; }\n"
                 + ".verdict-cell.PARTIAL { color: #b45309; font-weight: 600; }\n"
-                + ".verdict-cell.GAP { color: #b91c1c; font-weight: 600; }\n";
+                + ".verdict-cell.GAP { color: #b91c1c; font-weight: 600; }\n"
+                // ---- Phase D2 : per-decision dossier (the courtroom-evidence layout) ----
+                + ".decisions-sampling { font-size: 9.5pt; color: #52525b; margin: 6pt 0 14pt 0;"
+                + " font-style: italic; }\n"
+                + ".decisions-empty { font-size: 10pt; color: #52525b; padding: 12pt;"
+                + " background: #fafafa; border-left: 3px solid #d4d4d8; }\n"
+                + ".dossier-card { border: 1px solid #e4e4e7; border-radius: 8px;"
+                + " margin: 12pt 0; padding: 12pt 16pt; background: #ffffff; }\n"
+                + ".dossier-card.dossier-exception { border-left: 4px solid #b45309;"
+                + " background: #fffbeb; }\n"
+                + ".dossier-card.dossier-gap { border-left: 4px solid #b91c1c;"
+                + " background: #fef2f2; }\n"
+                + ".dossier-card.dossier-verified { border-left: 4px solid #15803d; }\n"
+                + ".dossier-card.dossier-oversight-standalone { border-left: 4px solid #6d28d9;"
+                + " background: #f5f3ff; }\n"
+                // -- header strip (chain_seq + ts + hash) --
+                + ".dossier-header { display: block; font-size: 8.5pt; color: #52525b;"
+                + " margin-bottom: 8pt; padding-bottom: 6pt;"
+                + " border-bottom: 1px dashed #e4e4e7;"
+                + " font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo,"
+                + " Consolas, monospace; }\n"
+                + ".dossier-seq { font-weight: 700; color: #18181b; margin-right: 10pt;"
+                + " letter-spacing: 0.04em; }\n"
+                + ".dossier-time { margin-right: 10pt; }\n"
+                + ".dossier-hash { color: #71717a; }\n"
+                // -- 3-column pair body via table-row hack (openhtmltopdf doesn't do flexbox) --
+                + ".dossier-pair { display: table; width: 100%; table-layout: fixed; }\n"
+                + ".dossier-ai, .dossier-binding, .dossier-human {"
+                + " display: table-cell; vertical-align: top; padding: 4pt 6pt; }\n"
+                + ".dossier-ai { width: 38%; }\n"
+                + ".dossier-binding { width: 24%; text-align: center;"
+                + " padding: 8pt 4pt; }\n"
+                + ".dossier-human { width: 38%; border-left: 1px solid #f4f4f5; }\n"
+                + ".dossier-side-label { font-family: 'JetBrains Mono', ui-monospace,"
+                + " 'SF Mono', Menlo, Consolas, monospace; font-size: 8pt; font-weight: 600;"
+                + " letter-spacing: 0.08em; text-transform: uppercase; color: #71717a;"
+                + " margin-bottom: 4pt; }\n"
+                + ".dossier-actor { font-size: 10.5pt; font-weight: 600; color: #18181b;"
+                + " word-break: break-word; }\n"
+                + ".dossier-subject { font-size: 9pt; color: #52525b; margin-top: 2pt; }\n"
+                + ".dossier-decision { font-size: 10pt; margin-top: 4pt; color: #18181b; }\n"
+                + ".dossier-binding-label { font-family: 'JetBrains Mono', ui-monospace,"
+                + " 'SF Mono', Menlo, Consolas, monospace; font-size: 9pt; font-weight: 700;"
+                + " letter-spacing: 0.08em; text-transform: uppercase;"
+                + " padding: 4pt 10pt; border-radius: 4px; display: inline-block; }\n"
+                + ".dossier-exception .dossier-binding-label { background: #fde68a;"
+                + " color: #92400e; }\n"
+                + ".dossier-gap .dossier-binding-label { background: #fecaca;"
+                + " color: #991b1b; }\n"
+                + ".dossier-verified .dossier-binding-label { background: #bbf7d0;"
+                + " color: #14532d; }\n"
+                + ".dossier-oversight-standalone .dossier-binding-label { background: #ddd6fe;"
+                + " color: #5b21b6; }\n"
+                + ".dossier-binding-text { font-size: 8.5pt; color: #52525b; margin-top: 4pt;"
+                + " font-style: italic; line-height: 1.35; }\n"
+                + ".dossier-verdict { font-size: 11pt; font-weight: 700; color: #18181b;"
+                + " text-transform: uppercase; letter-spacing: 0.04em; }\n"
+                + ".dossier-reviewer { font-size: 9pt; color: #52525b; margin-top: 2pt;"
+                + " font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo,"
+                + " Consolas, monospace; }\n"
+                + ".dossier-when { font-size: 8.5pt; color: #71717a; margin-top: 2pt; }\n"
+                + ".dossier-rationale { font-size: 9pt; color: #3f3f46; margin-top: 6pt;"
+                + " border-left: 2px solid #e4e4e7; padding-left: 8pt; font-style: italic; }\n"
+                + ".dossier-gap-text { font-size: 9pt; color: #52525b; line-height: 1.45; }\n"
+                + ".value-sentence { font-size: 11.5pt; color: #18181b; line-height: 1.5;"
+                + " margin: 12pt 0 18pt 0; padding: 12pt 16pt; border-left: 3px solid #15803d;"
+                + " background: #f0fdf4; font-family: 'Iowan Old Style', 'Charter', 'Georgia',"
+                + " serif; font-style: italic; }\n"
+                + ".dossier-parity { font-size: 8.5pt; color: #52525b; margin-top: 3pt; }\n"
+                + ".dossier-parity-label { display: inline-block; min-width: 36pt;"
+                + " font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas,"
+                + " monospace; font-size: 7.5pt; font-weight: 700; text-transform: uppercase;"
+                + " letter-spacing: 0.06em; color: #71717a; }\n";
     }
 
     // ------------------------------------------------------------------
@@ -215,6 +292,12 @@ public final class AiEvidenceCoverageHtmlRenderer {
 
     private static void renderAtAGlance(StringBuilder sb, AiEvidenceCoverageReport r) {
         sb.append("<div class=\"eyebrow\">Layer 1 · Executive</div>\n");
+        // CARVETRACE.LAW_INDEPENDENCE Phase D2 — the value sentence. This is the differentiator
+        // a regulator reads before any table : every decision row below carries cryptographic
+        // proof of WHO reviewed it ; the proof is re-derivable without trusting CarveTrace.
+        sb.append("<p class=\"value-sentence\">Every AI decision below carries cryptographic")
+                .append(" proof of which human reviewed it — re-verifiable by anyone holding the")
+                .append(" producer's public key, without trusting CarveTrace.</p>\n");
         sb.append("<h2>At a glance</h2>\n");
         sb.append("<table>\n");
         sb.append("<tr><th>Period (UTC)</th><td>")
@@ -245,25 +328,38 @@ public final class AiEvidenceCoverageHtmlRenderer {
     private static String verdictNarrative(String overall, AiEvidenceCoverageReport r) {
         int covered = r.getArticlesCoveredCount();
         int total = r.getArticlesTotalCount();
+        String gapList = gapCapabilityList(r);
         return switch (overall.toUpperCase(java.util.Locale.ROOT)) {
             case "COVERED", "VERIFIED" ->
-                    "every declared capability earned chain-resolved evidence ("
-                            + covered
-                            + " / "
-                            + total
-                            + " subsections covered).";
+                    "all " + total + " declared capabilities earned chain-resolved evidence.";
             case "PARTIAL" ->
                     covered
-                            + " / "
+                            + " of "
                             + total
-                            + " subsections covered ; remaining capabilities flagged gaps that"
-                            + " need operator attention. See the Capability verdicts table below.";
+                            + " capabilities proven ; "
+                            + (total - covered)
+                            + " gap"
+                            + ((total - covered) == 1 ? "" : "s")
+                            + (gapList.isEmpty() ? "." : ": " + gapList + ".");
             case "GAP", "FAILED" ->
-                    "no declared capability earned chain-resolved evidence in this period."
-                            + " Review the Capability verdicts table before relying on this"
-                            + " report.";
+                    "no declared capability earned chain-resolved evidence on this chain"
+                            + (total == 0
+                                    ? "."
+                                    : (gapList.isEmpty()
+                                            ? "."
+                                            : " ; all " + total + " gaps: " + gapList + "."));
             default -> "no verdict assigned by the producer ; check the report build pipeline.";
         };
+    }
+
+    /** Walk verdicts in display order, collect comma-joined capability labels for GAP/PARTIAL. */
+    private static String gapCapabilityList(AiEvidenceCoverageReport r) {
+        java.util.List<String> gaps = new java.util.ArrayList<>();
+        for (ArticleVerdict v : r.getArticleVerdictsList()) {
+            if ("COVERED".equals(v.getVerdict())) continue;
+            gaps.add(CapabilityLabels.capabilityLabelFor(v.getArticleReference()));
+        }
+        return String.join(", ", gaps);
     }
 
     private static String privacyBadgeClass(String mode) {
@@ -414,18 +510,20 @@ public final class AiEvidenceCoverageHtmlRenderer {
     // Operational Summary — article verdicts table is the primary content
     // ------------------------------------------------------------------
 
-    private static void renderOperationalSummary(StringBuilder sb, AiEvidenceCoverageReport r) {
-        sb.append("<h2>Operational Summary</h2>\n");
-        renderArticleVerdicts(sb, r);
-        renderOperationalAggregates(sb, r);
-    }
-
-    private static void renderArticleVerdicts(StringBuilder sb, AiEvidenceCoverageReport r) {
+    /**
+     * CARVETRACE.LAW_INDEPENDENCE Phase D3 — compact capability summary, demoted to support the
+     * per-decision dossier above. Pre-D3 the 5-column "Capability / Verdict / Mechanism / Events /
+     * Recommendation" grid led Layer 2 — a governance-platform commodity that buried our
+     * differentiator (the cryptographically-bound per-decision proof). Post-D3 the dossier leads ;
+     * this 3-column table follows as the supporting roll-up. The full Mechanism + Recommendation
+     * columns move into a final "Per-capability detail" subsection BELOW so a regulator who needs
+     * the mechanism string can find it without it competing with the decision-evidence headline.
+     */
+    private static void renderCapabilitySummary(StringBuilder sb, AiEvidenceCoverageReport r) {
         if (r.getArticleVerdictsCount() == 0) return;
-        sb.append("<h3>Capability verdicts</h3>\n<table>\n");
-        sb.append(
-                "<tr><th>Capability</th><th>Verdict</th><th>Mechanism</th><th>Events</th>"
-                        + "<th>Recommendation</th></tr>\n");
+        sb.append("<h2>Capability summary</h2>\n");
+        sb.append("<table class=\"capability-summary\">\n");
+        sb.append("<tr><th>Capability</th><th>Verdict</th><th>Events</th></tr>\n");
         for (ArticleVerdict v : r.getArticleVerdictsList()) {
             sb.append("<tr><td>")
                     .append(escape(CapabilityLabels.capabilityLabelFor(v.getArticleReference())))
@@ -434,19 +532,43 @@ public final class AiEvidenceCoverageHtmlRenderer {
                     .append("\">")
                     .append(escape(v.getVerdict()))
                     .append("</td><td>")
-                    .append(escape(v.getMechanism()))
-                    .append("</td><td>")
                     .append(v.getEventsCount())
-                    .append("</td><td>")
-                    .append(escape(v.getRecommendation()))
                     .append("</td></tr>\n");
         }
         sb.append("</table>\n");
+        // Per-capability detail (mechanism + recommendation) — present for the regulator who
+        // needs the mechanism string, but kept BELOW the compact summary so it doesn't compete
+        // with the decision dossiers above.
+        boolean anyDetail =
+                r.getArticleVerdictsList().stream()
+                        .anyMatch(
+                                v ->
+                                        (v.getMechanism() != null && !v.getMechanism().isEmpty())
+                                                || (v.getRecommendation() != null
+                                                        && !v.getRecommendation().isEmpty()));
+        if (anyDetail) {
+            sb.append("<h3>Per-capability detail</h3>\n<table>\n");
+            sb.append("<tr><th>Capability</th><th>Mechanism</th><th>Recommendation</th></tr>\n");
+            for (ArticleVerdict v : r.getArticleVerdictsList()) {
+                sb.append("<tr><td>")
+                        .append(
+                                escape(
+                                        CapabilityLabels.capabilityLabelFor(
+                                                v.getArticleReference())))
+                        .append("</td><td>")
+                        .append(escape(v.getMechanism()))
+                        .append("</td><td>")
+                        .append(escape(v.getRecommendation()))
+                        .append("</td></tr>\n");
+            }
+            sb.append("</table>\n");
+        }
     }
 
     private static void renderOperationalAggregates(StringBuilder sb, AiEvidenceCoverageReport r) {
         if (!r.hasOperationalSummary()) return;
         OperationalSummary os = r.getOperationalSummary();
+        sb.append("<h2>Operational summary</h2>\n");
         sb.append("<h3>Decision counts</h3>\n");
         sb.append("<p>Total events : ").append(os.getTotalEvents()).append("</p>\n");
         if (os.getCountsByEventTypeCount() > 0) {
@@ -525,56 +647,276 @@ public final class AiEvidenceCoverageHtmlRenderer {
         if (!r.hasRepresentativeSample()) return;
         RepresentativeSample rs = r.getRepresentativeSample();
         if (rs.getSamplesCount() == 0) return;
-        sb.append("<h2>Representative Decisions</h2>\n");
-        sb.append("<p>Sampling strategy : <strong>")
-                .append(escape(rs.getSamplingStrategy()))
-                .append("</strong>, requested sample size ")
-                .append(rs.getSampleSize())
-                .append(", selected ")
-                .append(rs.getSamplesCount())
-                .append(".</p>\n");
-        sb.append("<table>\n");
-        sb.append(
-                "<tr><th>chain_seq</th><th>Event hash</th><th>Timestamp (UTC)</th>"
-                        + "<th>Actor</th><th>Subject</th><th>Decision</th><th>Oversight</th></tr>\n");
+
+        // CARVETRACE.LAW_INDEPENDENCE Phase D2 — per-decision dossier layout. The UNIT is the
+        // AI decision paired with its bound human-oversight. The binding ribbon between them is
+        // the visual hero : cryptographic proof that a specific human reviewed THIS specific
+        // decision, re-verifiable by anyone holding the producer's public key without
+        // trusting CarveTrace.
+
+        // Sampling honesty : count by shape for the disclosure line. NOT_A_DECISION rows are
+        // skipped (infrastructure events don't belong in a per-decision section).
+        int exceptions = 0;
+        int gaps = 0;
+        int routine = 0;
+        int oversightStandalone = 0;
+        int skipped = 0;
         for (RepresentativeSample.SampleDecision d : rs.getSamplesList()) {
-            sb.append("<tr><td>")
-                    .append(d.getChainSeq())
-                    .append("</td><td class=\"hash\">")
-                    .append(shortHex(d.getEventHash()))
-                    .append("</td><td>")
-                    .append(escape(d.getTimestampIso()))
-                    .append("</td><td>")
-                    .append(
-                            escape(
-                                    RenderDecorations.actorDisplay(
-                                            d.getActor().getId(),
-                                            d.getActor().getVersion(),
-                                            d.getActor().getType())))
-                    .append("</td><td>")
-                    .append(
-                            escape(
-                                    RenderDecorations.subjectDisplay(
-                                            d.getSubject().getType(),
-                                            d.getSubject().getPseudonymizedId())))
-                    .append("</td><td>")
-                    .append(
-                            escape(
-                                    RenderDecorations.decisionDisplay(
-                                            d.getDecision().getSelectedOption(),
-                                            d.getDecision().getConfidence())))
-                    .append("</td><td>")
-                    .append(
-                            escape(
-                                    d.hasOversight()
-                                            ? RenderDecorations.oversightDisplay(
-                                                    d.getOversight().getAction(),
-                                                    d.getOversight().getReviewerPseudonym(),
-                                                    d.getOversight().getTimestampIso())
-                                            : "—"))
-                    .append("</td></tr>\n");
+            DossierShape shape = classifyDossier(d);
+            switch (shape) {
+                case EXCEPTION_OVERRIDE_OR_ESCALATE -> exceptions++;
+                case GAP_NO_OVERSIGHT -> gaps++;
+                case ROUTINE_APPROVAL -> routine++;
+                case OVERSIGHT_STANDALONE -> oversightStandalone++;
+                case NOT_A_DECISION -> skipped++;
+            }
         }
-        sb.append("</table>\n");
+
+        sb.append("<h2>Decisions reviewed</h2>\n");
+        sb.append("<p class=\"decisions-sampling\">Sampling strategy : <strong>")
+                .append(escape(rs.getSamplingStrategy()))
+                .append("</strong> — showing ");
+        if (exceptions > 0 || gaps > 0) {
+            sb.append("<strong>all ")
+                    .append(exceptions)
+                    .append(" override/escalate and ")
+                    .append(gaps)
+                    .append(" gap")
+                    .append(gaps == 1 ? "" : "s")
+                    .append("</strong> + ");
+        }
+        sb.append(routine).append(" of ").append(rs.getSampleSize()).append(" routine approvals");
+        if (oversightStandalone > 0) {
+            sb.append(" + ")
+                    .append(oversightStandalone)
+                    .append(" standalone review")
+                    .append(oversightStandalone == 1 ? "" : "s");
+        }
+        sb.append(" (failures are NEVER sampled out");
+        if (skipped > 0) {
+            sb.append(" ; ")
+                    .append(skipped)
+                    .append(" infrastructure event")
+                    .append(skipped == 1 ? "" : "s")
+                    .append(" present in the chain are reported in the operational summary above");
+        }
+        sb.append(").</p>\n");
+
+        if (exceptions + gaps + routine + oversightStandalone == 0) {
+            sb.append(
+                    "<p class=\"decisions-empty\">No AI decisions sampled in this period — the"
+                            + " chain contains only infrastructure events. See the operational"
+                            + " summary above for the activity that DID occur.</p>\n");
+        }
+
+        for (RepresentativeSample.SampleDecision d : rs.getSamplesList()) {
+            DossierShape shape = classifyDossier(d);
+            if (shape == DossierShape.NOT_A_DECISION) continue;
+            renderDossierCard(sb, d, shape);
+        }
+    }
+
+    /**
+     * The four shapes a Representative Decisions row can take. Distinguished here once so the
+     * sampling-honesty header and the per-card rendering stay in lockstep.
+     */
+    private enum DossierShape {
+        EXCEPTION_OVERRIDE_OR_ESCALATE,
+        GAP_NO_OVERSIGHT,
+        ROUTINE_APPROVAL,
+        OVERSIGHT_STANDALONE,
+        /**
+         * Infrastructure event (model registration / dataset reference / retention declaration /
+         * bias monitoring / session lifecycle / undecoded). Not an AI decision — the dossier
+         * section skips these rows entirely.
+         */
+        NOT_A_DECISION
+    }
+
+    private static DossierShape classifyDossier(RepresentativeSample.SampleDecision d) {
+        String et =
+                d.getEventType() == null ? "" : d.getEventType().toLowerCase(java.util.Locale.ROOT);
+        boolean isInference = "ai.inference".equals(et);
+        boolean isOversightEvent =
+                "ai.oversight".equals(et)
+                        || "human".equalsIgnoreCase(d.getActor().getType())
+                        || "ai.oversight".equalsIgnoreCase(d.getDecision().getLabel());
+        if (isOversightEvent && !isInference) return DossierShape.OVERSIGHT_STANDALONE;
+        if (!isInference) return DossierShape.NOT_A_DECISION;
+        if (!d.hasOversight()) return DossierShape.GAP_NO_OVERSIGHT;
+        String action =
+                d.getOversight().getAction() == null
+                        ? ""
+                        : d.getOversight().getAction().toLowerCase(java.util.Locale.ROOT);
+        if (action.equals("override") || action.equals("escalate")) {
+            return DossierShape.EXCEPTION_OVERRIDE_OR_ESCALATE;
+        }
+        return DossierShape.ROUTINE_APPROVAL;
+    }
+
+    private static void renderDossierCard(
+            StringBuilder sb, RepresentativeSample.SampleDecision d, DossierShape shape) {
+        String shapeClass =
+                switch (shape) {
+                    case EXCEPTION_OVERRIDE_OR_ESCALATE -> "dossier-exception";
+                    case GAP_NO_OVERSIGHT -> "dossier-gap";
+                    case ROUTINE_APPROVAL -> "dossier-verified";
+                    case OVERSIGHT_STANDALONE -> "dossier-oversight-standalone";
+                    case NOT_A_DECISION ->
+                            throw new IllegalStateException(
+                                    "NOT_A_DECISION rows MUST be filtered before reaching the"
+                                            + " card renderer");
+                };
+        sb.append("<div class=\"dossier-card ").append(shapeClass).append("\">\n");
+
+        // Header strip : chain_seq + timestamp + event-hash chip
+        sb.append("<div class=\"dossier-header\">\n");
+        sb.append("<span class=\"dossier-seq\">#").append(d.getChainSeq()).append("</span>\n");
+        sb.append("<span class=\"dossier-time\">")
+                .append(escape(d.getTimestampIso()))
+                .append("</span>\n");
+        sb.append("<span class=\"dossier-hash\">event ")
+                .append(shortHex(d.getEventHash()))
+                .append("</span>\n");
+        sb.append("</div>\n");
+
+        // Pair body : AI on left, binding-ribbon middle, human on right
+        sb.append("<div class=\"dossier-pair\">\n");
+        renderAiSide(sb, d);
+        renderBindingRibbon(sb, d, shape);
+        renderHumanSide(sb, d, shape);
+        sb.append("</div>\n");
+
+        sb.append("</div>\n");
+    }
+
+    private static void renderAiSide(StringBuilder sb, RepresentativeSample.SampleDecision d) {
+        sb.append("<div class=\"dossier-ai\">\n");
+        sb.append("<div class=\"dossier-side-label\">AI decision</div>\n");
+        sb.append("<div class=\"dossier-actor\">")
+                .append(
+                        escape(
+                                RenderDecorations.actorDisplay(
+                                        d.getActor().getId(),
+                                        d.getActor().getVersion(),
+                                        d.getActor().getType())))
+                .append("</div>\n");
+        // Subject row — clean "—" when unknown / empty. The subjectDisplay already includes
+        // the type-vs-pseudonym shape ; no need for an extra "subject " prefix that would echo
+        // a literal "subject" type ("subject pseudo-cv1" not "subject subject / pseudo-cv1").
+        String subjectDisplay =
+                RenderDecorations.subjectDisplay(
+                        d.getSubject().getType(), d.getSubject().getPseudonymizedId());
+        sb.append("<div class=\"dossier-subject\">")
+                .append(escape(subjectDisplay))
+                .append("</div>\n");
+        // Decision + confidence — NaN handled via decisionDisplay → "(conf —)"
+        sb.append("<div class=\"dossier-decision\">")
+                .append(
+                        escape(
+                                RenderDecorations.decisionDisplay(
+                                        d.getDecision().getSelectedOption(),
+                                        d.getDecision().getConfidence())))
+                .append("</div>\n");
+        // CARVETRACE.LAW_INDEPENDENCE Phase A — InferTrust-parity chips. Each chip is rendered
+        // ONLY when the underlying signed-payload field is populated ; empty fields don't
+        // produce a phantom row. The full hashes appear in Layer 3 (Cryptographic Integrity
+        // Verification) ; here we show short prefixes so the regulator can spot-check.
+        renderParityChip(sb, "model", d.getReferences().getModelArtifactHash());
+        renderParityChip(sb, "input", d.getReferences().getDatasetHash());
+        renderParityChip(sb, "policy", d.getReferences().getPolicyVersion());
+        sb.append("</div>\n");
+    }
+
+    /**
+     * Render a small monospace chip on the AI side of the dossier surfacing one of the three
+     * InferTrust-parity hashes (model_artifact_hash / input_blob_hash / policy_hash). No-op when
+     * the field is empty — the renderer never fabricates a hash that isn't on the signed payload.
+     */
+    private static void renderParityChip(StringBuilder sb, String label, String hashHex) {
+        if (hashHex == null || hashHex.isEmpty()) return;
+        String shortHex = hashHex.length() > 16 ? hashHex.substring(0, 16) + "…" : hashHex;
+        sb.append("<div class=\"dossier-parity\"><span class=\"dossier-parity-label\">")
+                .append(escape(label))
+                .append("</span> <code class=\"hash\">")
+                .append(escape(shortHex))
+                .append("</code></div>\n");
+    }
+
+    private static void renderBindingRibbon(
+            StringBuilder sb, RepresentativeSample.SampleDecision d, DossierShape shape) {
+        String ribbonText =
+                switch (shape) {
+                    case EXCEPTION_OVERRIDE_OR_ESCALATE, ROUTINE_APPROVAL ->
+                            "cryptographically bound";
+                    case GAP_NO_OVERSIGHT -> "no human oversight bound";
+                    case OVERSIGHT_STANDALONE -> "bound to an inference outside the sample window";
+                    case NOT_A_DECISION ->
+                            throw new IllegalStateException(
+                                    "NOT_A_DECISION rows MUST be filtered before reaching the"
+                                            + " ribbon renderer");
+                };
+        String ribbonLabel =
+                switch (shape) {
+                    case EXCEPTION_OVERRIDE_OR_ESCALATE -> "override reviewed";
+                    case ROUTINE_APPROVAL -> "approved";
+                    case GAP_NO_OVERSIGHT -> "GAP";
+                    case OVERSIGHT_STANDALONE -> "review";
+                    case NOT_A_DECISION ->
+                            throw new IllegalStateException(
+                                    "NOT_A_DECISION rows MUST be filtered before reaching the"
+                                            + " ribbon renderer");
+                };
+        sb.append("<div class=\"dossier-binding\">\n");
+        sb.append("<div class=\"dossier-binding-label\">")
+                .append(escape(ribbonLabel))
+                .append("</div>\n");
+        sb.append("<div class=\"dossier-binding-text\">")
+                .append(escape(ribbonText))
+                .append("</div>\n");
+        sb.append("</div>\n");
+    }
+
+    private static void renderHumanSide(
+            StringBuilder sb, RepresentativeSample.SampleDecision d, DossierShape shape) {
+        sb.append("<div class=\"dossier-human\">\n");
+        sb.append("<div class=\"dossier-side-label\">Human oversight</div>\n");
+        if (shape == DossierShape.GAP_NO_OVERSIGHT) {
+            sb.append("<div class=\"dossier-gap-text\">No oversight event references this")
+                    .append(" decision on the chain. Re-derive via")
+                    .append(" <code>verify_oversight_binding</code> against the bundle's")
+                    .append(" <code>raw/events.proto</code> to confirm.</div>\n");
+        } else if (d.hasOversight()) {
+            String action = d.getOversight().getAction();
+            sb.append("<div class=\"dossier-verdict\">")
+                    .append(escape(action == null || action.isEmpty() ? "—" : action))
+                    .append("</div>\n");
+            sb.append("<div class=\"dossier-reviewer\">by reviewer ")
+                    .append(escape(shortHexString(d.getOversight().getReviewerPseudonym())))
+                    .append("</div>\n");
+            String ts = d.getOversight().getTimestampIso();
+            if (ts != null && !ts.isEmpty()) {
+                sb.append("<div class=\"dossier-when\">at ").append(escape(ts)).append("</div>\n");
+            }
+            String rationale = d.getOversight().getRationale();
+            if (rationale != null && !rationale.isEmpty()) {
+                sb.append("<div class=\"dossier-rationale\">“")
+                        .append(escape(truncate(rationale, 200)))
+                        .append("”</div>\n");
+            }
+        } else if (shape == DossierShape.OVERSIGHT_STANDALONE) {
+            sb.append("<div class=\"dossier-gap-text\">Standalone oversight event — the bound")
+                    .append(" inference is outside the sampled window. The event hash above is")
+                    .append(" re-verifiable against the producer's chain regardless.</div>\n");
+        } else {
+            sb.append("<div class=\"dossier-gap-text\">—</div>\n");
+        }
+        sb.append("</div>\n");
+    }
+
+    private static String truncate(String s, int max) {
+        if (s == null) return "";
+        return s.length() > max ? s.substring(0, max) + "…" : s;
     }
 
     // ------------------------------------------------------------------

@@ -127,10 +127,20 @@ public class AiEvidenceCoverageBuilder {
 
     public AiEvidenceCoverageReport build() {
         int covered = (int) verdicts.stream().filter(v -> "COVERED".equals(v.getVerdict())).count();
+        // CARVETRACE.LAW_INDEPENDENCE Phase D3 — roll-up bug fix. Pre-D3 the builder set
+        // overall = "GAP" whenever ANY capability returned GAP, even with 6/8 covered. That
+        // produced a header saying "no declared capability earned chain-resolved evidence" on
+        // a chain that DID earn evidence for 6 of 8 capabilities — a hard contradiction
+        // between the headline and the body table.
+        //
+        // Post-D3 :  none covered → GAP  ;  all covered → COVERED  ;  mixed → PARTIAL.
+        // Same shape as the reconciliation aggregator's all-VERIFIED / PASSED_WITH_GAPS split.
         String overall;
-        if (covered == verdicts.size() && !verdicts.isEmpty()) {
+        if (verdicts.isEmpty()) {
+            overall = "GAP";
+        } else if (covered == verdicts.size()) {
             overall = "COVERED";
-        } else if (verdicts.stream().anyMatch(v -> "GAP".equals(v.getVerdict()))) {
+        } else if (covered == 0) {
             overall = "GAP";
         } else {
             overall = "PARTIAL";

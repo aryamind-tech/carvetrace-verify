@@ -42,14 +42,21 @@ public final class MarkdownReportRenderer {
         CanonicalReport r = rendered.report();
         StringBuilder sb = new StringBuilder(4096);
         sb.append("# CarveTrace Reconciliation Report\n\n");
-        // CARVETRACE.LAW_INDEPENDENCE Phase D — verdict line carries a plain-language explanation
-        // so the regulator reads what was proved rather than a bare ALLCAPS enum.
+        // Phase A — explicit "secondary view" framing : per-decision evidence is the primary
+        // regulator-facing artefact ; this reconciliation report is a posture summary.
+        sb.append("> _Secondary view — chain-internal verification posture. The primary")
+                .append(" regulator-facing artefact is the AI Evidence Coverage report")
+                .append(" (per-decision bound pair)._\n\n");
+        // CARVETRACE.LAW_INDEPENDENCE Phase D3 — display label normalizes the wire enum into
+        // the shared user-facing vocab (VERIFIED / PARTIAL / GAP / TAMPERING_DETECTED), same
+        // set the AI Evidence Coverage report uses.
+        String display = overallDisplayLabel(r);
         sb.append("> ")
-                .append(verdictGlyph(r.getVerdict()))
+                .append(verdictGlyph(display))
                 .append(" **")
-                .append(r.getVerdict().name())
+                .append(display)
                 .append("** — ")
-                .append(verdictNarrative(r.getVerdict()))
+                .append(verdictNarrative(r, display))
                 .append("\n\n");
 
         // Layer 1 — executive view : value summary the prospect can read in 5 seconds.
@@ -90,20 +97,24 @@ public final class MarkdownReportRenderer {
         Article12Coverage cov = r.getArticle12Mapping();
         sb.append("## Capability coverage\n\n");
         sb.append("| Capability | Status |\n|---|---|\n");
-        sb.append("| Chain emission | ").append(cov.getArticle121().name()).append(" |\n");
+        sb.append("| Chain emission | ").append(statusLabel(cov.getArticle121())).append(" |\n");
         sb.append("| Operator-session integrity | ")
-                .append(cov.getArticle122A().name())
+                .append(statusLabel(cov.getArticle122A()))
                 .append(" |\n");
         sb.append("| Reference-data provenance | ")
-                .append(cov.getArticle122B().name())
+                .append(statusLabel(cov.getArticle122B()))
                 .append(" |\n");
-        sb.append("| AI decision recorded | ").append(cov.getArticle122C().name()).append(" |\n");
+        sb.append("| AI decision recorded | ")
+                .append(statusLabel(cov.getArticle122C()))
+                .append(" |\n");
         sb.append("| Human-oversight recorded | ")
-                .append(cov.getArticle122D().name())
+                .append(statusLabel(cov.getArticle122D()))
                 .append(" |\n");
-        sb.append("| Retention attestation | ").append(cov.getArticle123().name()).append(" |\n");
+        sb.append("| Retention attestation | ")
+                .append(statusLabel(cov.getArticle123()))
+                .append(" |\n");
         sb.append("| Biometric-match provenance | ")
-                .append(cov.getArticle124().name())
+                .append(statusLabel(cov.getArticle124()))
                 .append(" |\n\n");
 
         if (hasProducerInfo(r)) {
@@ -245,26 +256,99 @@ public final class MarkdownReportRenderer {
         return full.length() > 16 ? full.substring(0, 16) + "…" : full;
     }
 
-    private static String verdictGlyph(CanonicalReport.Verdict v) {
-        return switch (v) {
-            case VERIFIED -> "✓";
-            case PASSED_WITH_GAPS -> "△";
-            case TAMPERING_DETECTED -> "✗";
+    /**
+     * CARVETRACE.LAW_INDEPENDENCE Phase D2 — single status vocabulary across both report shapes.
+     * FAILED → GAP because "presence-without-binding" reads identically to the regulator as a
+     * coverage gap.
+     */
+    private static String statusLabel(Article12Coverage.ComplianceStatus s) {
+        return switch (s) {
+            case VERIFIED -> "VERIFIED";
+            case FAILED -> "GAP";
+            case NOT_OBSERVED -> "NOT_OBSERVED";
+            case NOT_APPLICABLE -> "NOT_APPLICABLE";
+            default -> "UNSPECIFIED";
+        };
+    }
+
+    private static String verdictGlyph(String displayLabel) {
+        return switch (displayLabel) {
+            case "VERIFIED" -> "✓";
+            case "PARTIAL" -> "△";
+            case "GAP", "TAMPERING_DETECTED" -> "✗";
             default -> "⌀";
         };
     }
 
-    private static String verdictNarrative(CanonicalReport.Verdict v) {
-        return switch (v) {
-            case VERIFIED ->
-                    "every declared capability earned chain-resolved evidence on the period.";
-            case PASSED_WITH_GAPS ->
-                    "some capabilities flagged gaps that need operator attention. See the"
-                            + " Capability coverage table below.";
-            case TAMPERING_DETECTED ->
+    private static String overallDisplayLabel(CanonicalReport r) {
+        return switch (r.getVerdict()) {
+            case VERIFIED -> "VERIFIED";
+            case PASSED_WITH_GAPS -> countCovered(r.getArticle12Mapping()) == 0 ? "GAP" : "PARTIAL";
+            case TAMPERING_DETECTED -> "TAMPERING_DETECTED";
+            default -> "UNSPECIFIED";
+        };
+    }
+
+    private static String verdictNarrative(CanonicalReport r, String displayLabel) {
+        int covered = countCovered(r.getArticle12Mapping());
+        int total = countTotal(r.getArticle12Mapping());
+        String gapList = gapCapabilityList(r.getArticle12Mapping());
+        return switch (displayLabel) {
+            case "VERIFIED" ->
+                    "all " + total + " declared capabilities earned chain-resolved evidence.";
+            case "PARTIAL" ->
+                    covered
+                            + " of "
+                            + total
+                            + " capabilities proven ; "
+                            + (total - covered)
+                            + " gap"
+                            + ((total - covered) == 1 ? "" : "s")
+                            + (gapList.isEmpty() ? "." : ": " + gapList + ".");
+            case "GAP" ->
+                    "no declared capability earned chain-resolved evidence on this chain"
+                            + (gapList.isEmpty()
+                                    ? "."
+                                    : " ; all " + total + " gaps: " + gapList + ".");
+            case "TAMPERING_DETECTED" ->
                     "tampering detected — investigate before relying on this evidence.";
             default -> "no verdict assigned ; check the producer's report build pipeline.";
         };
+    }
+
+    private static int countCovered(Article12Coverage c) {
+        int n = 0;
+        if (c.getArticle121() == Article12Coverage.ComplianceStatus.VERIFIED) n++;
+        if (c.getArticle122A() == Article12Coverage.ComplianceStatus.VERIFIED) n++;
+        if (c.getArticle122B() == Article12Coverage.ComplianceStatus.VERIFIED) n++;
+        if (c.getArticle122C() == Article12Coverage.ComplianceStatus.VERIFIED) n++;
+        if (c.getArticle122D() == Article12Coverage.ComplianceStatus.VERIFIED) n++;
+        if (c.getArticle123() == Article12Coverage.ComplianceStatus.VERIFIED) n++;
+        if (c.getArticle124() == Article12Coverage.ComplianceStatus.VERIFIED) n++;
+        return n;
+    }
+
+    private static int countTotal(Article12Coverage c) {
+        return 7;
+    }
+
+    private static String gapCapabilityList(Article12Coverage c) {
+        java.util.List<String> gaps = new java.util.ArrayList<>();
+        if (c.getArticle121() != Article12Coverage.ComplianceStatus.VERIFIED)
+            gaps.add("chain emission");
+        if (c.getArticle122A() != Article12Coverage.ComplianceStatus.VERIFIED)
+            gaps.add("operator-session integrity");
+        if (c.getArticle122B() != Article12Coverage.ComplianceStatus.VERIFIED)
+            gaps.add("reference-data provenance");
+        if (c.getArticle122C() != Article12Coverage.ComplianceStatus.VERIFIED)
+            gaps.add("AI decision recorded");
+        if (c.getArticle122D() != Article12Coverage.ComplianceStatus.VERIFIED)
+            gaps.add("human-oversight recorded");
+        if (c.getArticle123() != Article12Coverage.ComplianceStatus.VERIFIED)
+            gaps.add("retention attestation");
+        if (c.getArticle124() != Article12Coverage.ComplianceStatus.VERIFIED)
+            gaps.add("biometric-match provenance");
+        return String.join(", ", gaps);
     }
 
     /**

@@ -53,6 +53,9 @@ class RepresentativeDecisionsFixesTest {
                         .setChainSeq(1L)
                         .setEventHash(ByteString.copyFrom(new byte[32]))
                         .setTimestampIso("2026-06-05T12:00:00Z")
+                        // Phase D2 — event_type drives the dossier classifier ; ai.inference is
+                        // what makes a row eligible for the per-decision dossier section.
+                        .setEventType("ai.inference")
                         .setActor(
                                 Actor.newBuilder()
                                         .setId("scoring-svc")
@@ -143,10 +146,15 @@ class RepresentativeDecisionsFixesTest {
                         AiEvidenceCoverageMarkdownRenderer.render(
                                 new RenderedAiEvidenceCoverageReport(r)),
                         StandardCharsets.UTF_8);
-        assertTrue(md.contains("approve by"), "Markdown MUST surface oversight action");
+        // Phase D2 — the dossier layout uses uppercase verdict ("APPROVE") followed by
+        // "by reviewer" + the ISO timestamp on the link-back line.
+        assertTrue(
+                md.contains("APPROVE") && md.contains("by reviewer"),
+                "Markdown MUST surface oversight action + reviewer in the dossier block ; got :\n"
+                        + md);
         assertTrue(
                 md.contains("2026-06-05T12:30:00Z"),
                 "Markdown MUST surface oversight timestamp as the link-back handle into the"
-                        + " 'Human-oversight verified' section");
+                        + " Human-oversight verified section");
     }
 }

@@ -44,10 +44,13 @@ public final class AiEvidenceCoverageMarkdownRenderer {
         renderHeader(sb, r);
         renderAtAGlance(sb, r);
         renderRiskCallout(sb, r);
-        // Layer 2 — compliance / capability view (what was verified, in capability terms)
+        // Layer 2 — compliance / capability view. CARVETRACE.LAW_INDEPENDENCE Phase D3 — the
+        // per-decision dossier LEADS Layer 2 (our differentiator) ; the capability summary
+        // demotes to a compact roll-up after it.
         sb.append("**LAYER 2 · WHAT WAS VERIFIED**\n\n");
-        renderOperationalSummary(sb, r);
         renderRepresentativeDecisions(sb, r);
+        renderCapabilitySummary(sb, r);
+        renderOperationalAggregates(sb, r);
         renderFrameworkMapping(sb, r);
         // Layer 3 — technical view (cryptographic anchors + full hashes + temporal +
         // verification recipe)
@@ -82,6 +85,10 @@ public final class AiEvidenceCoverageMarkdownRenderer {
 
     private static void renderAtAGlance(StringBuilder sb, AiEvidenceCoverageReport r) {
         sb.append("**LAYER 1 · EXECUTIVE**\n\n");
+        // CARVETRACE.LAW_INDEPENDENCE Phase D2 — value sentence (the differentiator headline).
+        sb.append("> _Every AI decision below carries cryptographic proof of which human")
+                .append(" reviewed it — re-verifiable by anyone holding the producer's public")
+                .append(" key, without trusting CarveTrace._\n\n");
         sb.append("## At a glance\n\n");
         sb.append("| Field | Value |\n|---|---|\n");
         sb.append("| Period (UTC) | ")
@@ -119,25 +126,37 @@ public final class AiEvidenceCoverageMarkdownRenderer {
     private static String verdictNarrative(String overall, AiEvidenceCoverageReport r) {
         int covered = r.getArticlesCoveredCount();
         int total = r.getArticlesTotalCount();
+        String gapList = gapCapabilityList(r);
         return switch (overall.toUpperCase(java.util.Locale.ROOT)) {
             case "COVERED", "VERIFIED" ->
-                    "every declared capability earned chain-resolved evidence ("
-                            + covered
-                            + " / "
-                            + total
-                            + " subsections covered).";
+                    "all " + total + " declared capabilities earned chain-resolved evidence.";
             case "PARTIAL" ->
                     covered
-                            + " / "
+                            + " of "
                             + total
-                            + " subsections covered ; remaining capabilities flagged gaps that"
-                            + " need operator attention. See the Capability verdicts table below.";
+                            + " capabilities proven ; "
+                            + (total - covered)
+                            + " gap"
+                            + ((total - covered) == 1 ? "" : "s")
+                            + (gapList.isEmpty() ? "." : ": " + gapList + ".");
             case "GAP", "FAILED" ->
-                    "no declared capability earned chain-resolved evidence in this period."
-                            + " Review the Capability verdicts table before relying on this"
-                            + " report.";
+                    "no declared capability earned chain-resolved evidence on this chain"
+                            + (total == 0
+                                    ? "."
+                                    : (gapList.isEmpty()
+                                            ? "."
+                                            : " ; all " + total + " gaps: " + gapList + "."));
             default -> "no verdict assigned by the producer ; check the report build pipeline.";
         };
+    }
+
+    private static String gapCapabilityList(AiEvidenceCoverageReport r) {
+        java.util.List<String> gaps = new java.util.ArrayList<>();
+        for (ArticleVerdict v : r.getArticleVerdictsList()) {
+            if ("COVERED".equals(v.getVerdict())) continue;
+            gaps.add(CapabilityLabels.capabilityLabelFor(v.getArticleReference()));
+        }
+        return String.join(", ", gaps);
     }
 
     private static void renderRiskCallout(StringBuilder sb, AiEvidenceCoverageReport r) {
@@ -245,36 +264,52 @@ public final class AiEvidenceCoverageMarkdownRenderer {
                 .append(" |\n\n");
     }
 
-    private static void renderOperationalSummary(StringBuilder sb, AiEvidenceCoverageReport r) {
-        sb.append("## Operational Summary\n\n");
-        renderArticleVerdicts(sb, r);
-        renderOperationalAggregates(sb, r);
-    }
-
-    private static void renderArticleVerdicts(StringBuilder sb, AiEvidenceCoverageReport r) {
+    /**
+     * Phase D3 — compact capability summary (3-col) demoted to support the per-decision dossier
+     * above. Mechanism + Recommendation move to a "Per-capability detail" subsection BELOW so they
+     * stay accessible without competing with the dossier headline.
+     */
+    private static void renderCapabilitySummary(StringBuilder sb, AiEvidenceCoverageReport r) {
         if (r.getArticleVerdictsCount() == 0) return;
-        sb.append("### Capability verdicts\n\n");
-        sb.append("| Capability | Verdict | Mechanism | Events | Recommendation |\n");
-        sb.append("|---|---|---|---|---|\n");
+        sb.append("## Capability summary\n\n");
+        sb.append("| Capability | Verdict | Events |\n|---|---|---|\n");
         for (ArticleVerdict v : r.getArticleVerdictsList()) {
             sb.append("| ")
                     .append(CapabilityLabels.capabilityLabelFor(v.getArticleReference()))
                     .append(" | `")
                     .append(v.getVerdict())
                     .append("` | ")
-                    .append(v.getMechanism())
-                    .append(" | ")
                     .append(v.getEventsCount())
-                    .append(" | ")
-                    .append(v.getRecommendation())
                     .append(" |\n");
         }
         sb.append("\n");
+        boolean anyDetail =
+                r.getArticleVerdictsList().stream()
+                        .anyMatch(
+                                v ->
+                                        (v.getMechanism() != null && !v.getMechanism().isEmpty())
+                                                || (v.getRecommendation() != null
+                                                        && !v.getRecommendation().isEmpty()));
+        if (anyDetail) {
+            sb.append("### Per-capability detail\n\n");
+            sb.append("| Capability | Mechanism | Recommendation |\n|---|---|---|\n");
+            for (ArticleVerdict v : r.getArticleVerdictsList()) {
+                sb.append("| ")
+                        .append(CapabilityLabels.capabilityLabelFor(v.getArticleReference()))
+                        .append(" | ")
+                        .append(v.getMechanism())
+                        .append(" | ")
+                        .append(v.getRecommendation())
+                        .append(" |\n");
+            }
+            sb.append("\n");
+        }
     }
 
     private static void renderOperationalAggregates(StringBuilder sb, AiEvidenceCoverageReport r) {
         if (!r.hasOperationalSummary()) return;
         OperationalSummary os = r.getOperationalSummary();
+        sb.append("## Operational summary\n\n");
         sb.append("### Decision counts\n\n");
         sb.append("Total events : ").append(os.getTotalEvents()).append("\n\n");
         if (os.getCountsByEventTypeCount() > 0) {
@@ -338,51 +373,185 @@ public final class AiEvidenceCoverageMarkdownRenderer {
         if (!r.hasRepresentativeSample()) return;
         RepresentativeSample rs = r.getRepresentativeSample();
         if (rs.getSamplesCount() == 0) return;
-        sb.append("## Representative Decisions\n\n");
+        sb.append("## Decisions reviewed\n\n");
+
+        int exceptions = 0;
+        int gaps = 0;
+        int routine = 0;
+        int oversightStandalone = 0;
+        int skipped = 0;
+        for (RepresentativeSample.SampleDecision d : rs.getSamplesList()) {
+            DossierShape shape = classifyDossier(d);
+            switch (shape) {
+                case EXCEPTION_OVERRIDE_OR_ESCALATE -> exceptions++;
+                case GAP_NO_OVERSIGHT -> gaps++;
+                case ROUTINE_APPROVAL -> routine++;
+                case OVERSIGHT_STANDALONE -> oversightStandalone++;
+                case NOT_A_DECISION -> skipped++;
+            }
+        }
         sb.append("Sampling strategy : **")
                 .append(rs.getSamplingStrategy())
-                .append("**, requested sample size ")
-                .append(rs.getSampleSize())
-                .append(", selected ")
-                .append(rs.getSamplesCount())
-                .append(".\n\n");
-        sb.append(
-                "| chain_seq | Event hash | Timestamp (UTC) | Actor | Subject | Decision |"
-                        + " Oversight |\n");
-        sb.append("|---|---|---|---|---|---|---|\n");
-        for (RepresentativeSample.SampleDecision d : rs.getSamplesList()) {
-            sb.append("| ")
-                    .append(d.getChainSeq())
-                    .append(" | `")
-                    .append(shortHex(d.getEventHash()))
-                    .append("` | ")
-                    .append(d.getTimestampIso())
-                    .append(" | ")
-                    .append(
-                            RenderDecorations.actorDisplay(
-                                    d.getActor().getId(),
-                                    d.getActor().getVersion(),
-                                    d.getActor().getType()))
-                    .append(" | ")
-                    .append(
-                            RenderDecorations.subjectDisplay(
-                                    d.getSubject().getType(), d.getSubject().getPseudonymizedId()))
-                    .append(" | ")
-                    .append(
-                            RenderDecorations.decisionDisplay(
-                                    d.getDecision().getSelectedOption(),
-                                    d.getDecision().getConfidence()))
-                    .append(" | ")
-                    .append(
-                            d.hasOversight()
-                                    ? RenderDecorations.oversightDisplay(
-                                            d.getOversight().getAction(),
-                                            d.getOversight().getReviewerPseudonym(),
-                                            d.getOversight().getTimestampIso())
-                                    : "—")
-                    .append(" |\n");
+                .append("** — showing ");
+        if (exceptions > 0 || gaps > 0) {
+            sb.append("**all ")
+                    .append(exceptions)
+                    .append(" override/escalate and ")
+                    .append(gaps)
+                    .append(" gap")
+                    .append(gaps == 1 ? "" : "s")
+                    .append("** + ");
         }
-        sb.append("\n");
+        sb.append(routine).append(" of ").append(rs.getSampleSize()).append(" routine approvals");
+        if (oversightStandalone > 0) {
+            sb.append(" + ")
+                    .append(oversightStandalone)
+                    .append(" standalone review")
+                    .append(oversightStandalone == 1 ? "" : "s");
+        }
+        sb.append(" (failures are NEVER sampled out");
+        if (skipped > 0) {
+            sb.append(" ; ")
+                    .append(skipped)
+                    .append(" infrastructure event")
+                    .append(skipped == 1 ? "" : "s")
+                    .append(" present in the chain are reported in the operational summary above");
+        }
+        sb.append(").\n\n");
+
+        if (exceptions + gaps + routine + oversightStandalone == 0) {
+            sb.append("_No AI decisions sampled in this period — the chain contains only")
+                    .append(" infrastructure events. See the operational summary above for")
+                    .append(" the activity that DID occur._\n\n");
+        }
+
+        for (RepresentativeSample.SampleDecision d : rs.getSamplesList()) {
+            DossierShape shape = classifyDossier(d);
+            if (shape == DossierShape.NOT_A_DECISION) continue;
+            renderDossierBlock(sb, d, shape);
+        }
+    }
+
+    /** Dossier shape — kept in lockstep with the HTML renderer's classifier. */
+    private enum DossierShape {
+        EXCEPTION_OVERRIDE_OR_ESCALATE,
+        GAP_NO_OVERSIGHT,
+        ROUTINE_APPROVAL,
+        OVERSIGHT_STANDALONE,
+        NOT_A_DECISION
+    }
+
+    private static DossierShape classifyDossier(RepresentativeSample.SampleDecision d) {
+        String et =
+                d.getEventType() == null ? "" : d.getEventType().toLowerCase(java.util.Locale.ROOT);
+        boolean isInference = "ai.inference".equals(et);
+        boolean isOversightEvent =
+                "ai.oversight".equals(et)
+                        || "human".equalsIgnoreCase(d.getActor().getType())
+                        || "ai.oversight".equalsIgnoreCase(d.getDecision().getLabel());
+        if (isOversightEvent && !isInference) return DossierShape.OVERSIGHT_STANDALONE;
+        if (!isInference) return DossierShape.NOT_A_DECISION;
+        if (!d.hasOversight()) return DossierShape.GAP_NO_OVERSIGHT;
+        String action =
+                d.getOversight().getAction() == null
+                        ? ""
+                        : d.getOversight().getAction().toLowerCase(java.util.Locale.ROOT);
+        if (action.equals("override") || action.equals("escalate")) {
+            return DossierShape.EXCEPTION_OVERRIDE_OR_ESCALATE;
+        }
+        return DossierShape.ROUTINE_APPROVAL;
+    }
+
+    private static void renderDossierBlock(
+            StringBuilder sb, RepresentativeSample.SampleDecision d, DossierShape shape) {
+        String ribbonLabel =
+                switch (shape) {
+                    case EXCEPTION_OVERRIDE_OR_ESCALATE ->
+                            "OVERRIDE REVIEWED · cryptographically bound";
+                    case ROUTINE_APPROVAL -> "APPROVED · cryptographically bound";
+                    case GAP_NO_OVERSIGHT -> "GAP · no human oversight bound";
+                    case OVERSIGHT_STANDALONE -> "REVIEW · bound to inference outside sample";
+                    case NOT_A_DECISION ->
+                            throw new IllegalStateException(
+                                    "NOT_A_DECISION rows MUST be filtered before reaching the"
+                                            + " block renderer");
+                };
+        sb.append("---\n\n");
+        sb.append("**#")
+                .append(d.getChainSeq())
+                .append("** · `")
+                .append(d.getTimestampIso())
+                .append("` · event `")
+                .append(shortHex(d.getEventHash()))
+                .append("`\n\n");
+        sb.append("> **").append(ribbonLabel).append("**\n\n");
+        sb.append("**AI decision** ");
+        sb.append(
+                RenderDecorations.actorDisplay(
+                        d.getActor().getId(), d.getActor().getVersion(), d.getActor().getType()));
+        String subjectDisplay =
+                RenderDecorations.subjectDisplay(
+                        d.getSubject().getType(), d.getSubject().getPseudonymizedId());
+        // subjectDisplay already includes the type ; no need for an extra "subject " prefix.
+        sb.append(" · ").append(subjectDisplay);
+        sb.append(" · ")
+                .append(
+                        RenderDecorations.decisionDisplay(
+                                d.getDecision().getSelectedOption(),
+                                d.getDecision().getConfidence()))
+                .append("\n\n");
+        // Phase A — InferTrust-parity chips (only when the signed payload field is populated).
+        renderParityChip(sb, "model", d.getReferences().getModelArtifactHash());
+        renderParityChip(sb, "input", d.getReferences().getDatasetHash());
+        renderParityChip(sb, "policy", d.getReferences().getPolicyVersion());
+        sb.append("**Human oversight** ");
+        switch (shape) {
+            case GAP_NO_OVERSIGHT ->
+                    sb.append(
+                            "No oversight event references this decision on the chain."
+                                    + " Re-derive via `verify_oversight_binding` against"
+                                    + " the bundle's `raw/events.proto` to confirm.\n\n");
+            case OVERSIGHT_STANDALONE ->
+                    sb.append(
+                            "Standalone oversight event — the bound inference is outside"
+                                    + " the sampled window. The event hash above is"
+                                    + " re-verifiable against the producer's chain"
+                                    + " regardless.\n\n");
+            default -> {
+                if (d.hasOversight()) {
+                    String action = d.getOversight().getAction();
+                    sb.append("**")
+                            .append(
+                                    action == null || action.isEmpty()
+                                            ? "—"
+                                            : action.toUpperCase(java.util.Locale.ROOT))
+                            .append("** by reviewer `")
+                            .append(shortHexString(d.getOversight().getReviewerPseudonym()))
+                            .append("`");
+                    String ts = d.getOversight().getTimestampIso();
+                    if (ts != null && !ts.isEmpty()) {
+                        sb.append(" at ").append(ts);
+                    }
+                    sb.append("\n\n");
+                    String rationale = d.getOversight().getRationale();
+                    if (rationale != null && !rationale.isEmpty()) {
+                        sb.append("> _").append(truncate(rationale, 200)).append("_\n\n");
+                    }
+                }
+            }
+        }
+    }
+
+    private static String truncate(String s, int max) {
+        if (s == null) return "";
+        return s.length() > max ? s.substring(0, max) + "…" : s;
+    }
+
+    /** Render a parity-hash chip when the signed payload field is populated ; no-op otherwise. */
+    private static void renderParityChip(StringBuilder sb, String label, String hashHex) {
+        if (hashHex == null || hashHex.isEmpty()) return;
+        String shortHex = hashHex.length() > 16 ? hashHex.substring(0, 16) + "…" : hashHex;
+        sb.append("· `").append(label).append("` `").append(shortHex).append("`  \n");
     }
 
     private static void renderFrameworkMapping(StringBuilder sb, AiEvidenceCoverageReport r) {

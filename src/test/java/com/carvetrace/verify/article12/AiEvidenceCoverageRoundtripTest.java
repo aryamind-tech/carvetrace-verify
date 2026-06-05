@@ -63,7 +63,11 @@ class AiEvidenceCoverageRoundtripTest {
     }
 
     @Test
-    void one_gap_yields_overall_gap() throws Exception {
+    void one_gap_yields_overall_partial() throws Exception {
+        // CARVETRACE.LAW_INDEPENDENCE Phase D3 — pre-D3 the builder set overall = "GAP"
+        // whenever ANY capability was GAP, even with 6/7 covered. That headline contradicted
+        // the body table. Post-D3 : some covered + some gaps → PARTIAL ; only zero covered →
+        // GAP.
         KeyPair kp = p256();
         AiEvidenceCoverageBuilder b =
                 new AiEvidenceCoverageBuilder()
@@ -81,7 +85,7 @@ class AiEvidenceCoverageRoundtripTest {
         b.verdict(
                 ArticleVerdict.newBuilder().setArticleReference("12.4").setVerdict("GAP").build());
         AiEvidenceCoverageReport r = b.build();
-        assertEquals("GAP", r.getOverallStatus());
+        assertEquals("PARTIAL", r.getOverallStatus());
         assertEquals(6, r.getArticlesCoveredCount());
         assertEquals(7, r.getArticlesTotalCount());
     }
